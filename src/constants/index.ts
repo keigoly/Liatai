@@ -149,6 +149,9 @@ export const DEFAULTS: {
     ALWAYS_ON_TOP: true,
 };
 
+/** 「もっと見る」を 1 回押した時に、Yahoo! の続きを足す件数。 */
+export const LOAD_MORE_COUNT = 100;
+
 // ========== 通信 ==========
 /** Yahoo!リアルタイム検索の応答を待つ上限。過ぎたら失敗として扱い、読み込み中の表示を終わらせる。 */
 export const REALTIME_TIMEOUT_MS = 20000;

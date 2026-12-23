@@ -1,8 +1,28 @@
 diff --git a/node_modules/@formkit/auto-animate/index.mjs b/node_modules/@formkit/auto-animate/index.mjs
-index 7ad811c..f84de38 100644
+index 7ad811c..3ee9786 100644
 --- a/node_modules/@formkit/auto-animate/index.mjs
 +++ b/node_modules/@formkit/auto-animate/index.mjs
-@@ -146,6 +146,9 @@ function updatePos(el, debounce = true) {
+@@ -70,7 +70,18 @@ const handleMutations = (mutations) => {
+     const elements = getElements(mutations);
+     // If elements is "false" that means this mutation that should be ignored.
+     if (elements) {
+-        elements.forEach((el) => animate(el));
++        // 終わりに足しただけなら、前からある子も親も、位置は変わらない（親の大きさだけが変わる）。覚えた位置が古いと、
++        // そこから動かし直してしまい、行ったり来たりして見えるので、動かさない（ローカル修正）
++        const isAppend = mutations.every((m) => m.addedNodes.length > 0 && !m.nextSibling);
++        elements.forEach((el) => {
++            if (isAppend && coords.has(el)) {
++                if (!options.has(el))
++                    return;
++                const { top, left } = getCoords(el);
++                coords.set(el, { ...coords.get(el), top, left });
++            }
++            animate(el);
++        });
+     }
+ };
+ /**
+@@ -146,6 +157,9 @@ function updatePos(el, debounce = true) {
          const currentAnimation = animations.get(el);
          try {
              await (currentAnimation === null || currentAnimation === void 0 ? void 0 : currentAnimation.finished);
@@ -12,7 +32,7 @@ index 7ad811c..f84de38 100644
              coords.set(el, getCoords(el));
              observePosition(el);
          }
-@@ -173,9 +176,38 @@ function updateAllPos() {
+@@ -173,9 +187,38 @@ function updateAllPos() {
   */
  function poll(el) {
      setTimeout(() => {

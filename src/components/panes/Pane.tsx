@@ -132,12 +132,14 @@ export const Pane = ({
 
   // 自動更新（Yahoo!）。X は useXFeed、トレンドは useYahooTrends が別の間隔で行う
   const canRefresh = isActive && yahooRefreshMs > 0 && view === 'search' && keyword !== '' && source !== 'x' && !isRestoring && !replay.isActive;
+  const newestId = tweets[0]?.id;
   useEffect(() => {
     if (!canRefresh) return;
     const timer = window.setInterval(() => void loadTweets(true), yahooRefreshMs);
     return () => window.clearInterval(timer);
-    // tweets: 一覧が変わるたびに数え直す（押して取り直した直後に、続けて取りに行かない）
-  }, [canRefresh, yahooRefreshMs, loadTweets, tweets]);
+    // newestId: 新着が入るたびに数え直す（押して取り直した直後に、続けて取りに行かない）。
+    // 「もっと見る」で下に足した時は数え直さない（読み込んでいる間ずっと更新が止まり、間が抜ける）
+  }, [canRefresh, yahooRefreshMs, loadTweets, newestId]);
 
   const ngFilterFn = useCallback(
     (list: Tweet[]) => filterTweets(list, activeTab, settings.ngSettings),

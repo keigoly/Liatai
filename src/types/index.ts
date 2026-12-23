@@ -62,10 +62,19 @@ export interface Tweet {
   retweetCount?: string;
   likeCount?: string;
   isBest: boolean;
+  /** 前はベストポストだった。時刻の順に並んでいない。 */
+  wasBest?: boolean;
   replyTo?: string;
   hashtags?: TweetHashtag[]; // Yahoo JSONから取得した正確なハッシュタグ情報
   /** X の公式 API から取った投稿だけが持つ情報。無ければ Yahoo!リアルタイム検索から取った投稿。 */
   x?: XPostDetail;
+}
+
+/** Yahoo! の検索結果の一覧。 */
+export interface TweetList {
+  tweets: Tweet[];
+  /** 続きがあるかもしれない（「もっと見る」を出す）。 */
+  hasMore: boolean;
 }
 
 // ========== 検索結果の取得元 ==========

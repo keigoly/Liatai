@@ -86,6 +86,11 @@ export const PostFeed = ({
       )}
       {!feed.isLoading && canLoadMore && (
         <>
+          {source !== 'x' && yahoo.loadMoreFailed && (
+            <Notice actions={<NoticeButton onClick={() => void yahoo.loadMoreTweets()}>{t('retry')}</NoticeButton>}>
+              {t('loadFailed')}
+            </Notice>
+          )}
           {x.moreFailure && xNotice(x.moreFailure, () => void x.loadMore())}
           <LoadMore t={t} hasMore={feed.hasMore} isLoading={feed.isLoadingMore} onClick={feed.loadMore} />
         </>

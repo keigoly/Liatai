@@ -377,22 +377,26 @@ export const fetchTweetsAtTime = async (keyword: string, timestampMs: number): P
 };
 
 // ========== ページネーション（もっと見る機能用） ==========
+/** 指定した投稿より古い分を、1 回分（10 件ほど）取る。0 件なら続きは無い。取れなかった時は例外を投げる。 */
+export const fetchOlderTweets = async (keyword: string, oldestTweetId: string, signal?: AbortSignal, pageIndex: number = 0): Promise<Tweet[]> => {
+  const targetUrl = `https://search.yahoo.co.jp/realtime/api/v1/pagination?p=${encodeURIComponent(keyword)}&rkf=3&b=${pageIndex}&oldestTweetId=${oldestTweetId}&start=`;
+
+  const response = await fetch(targetUrl, { signal });
+  if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
+
+  const json = await response.json();
+  const entries: JsonEntry[] | undefined = json?.timeline?.entry;
+  if (!Array.isArray(entries)) throw new Error('Unexpected response');
+
+  console.log('[fetchOlderTweets] entries:', entries.length, 'total:', json.timeline.head?.totalResultsAvailable ?? 0);
+  return entries.map(entry => mapEntryToTweet(entry));
+};
+
 export const fetchMoreTweets = async (keyword: string, oldestTweetId: string, pageIndex: number = 0): Promise<Tweet[]> => {
   if (!keyword || !oldestTweetId) return [];
 
   try {
-    const targetUrl = `https://search.yahoo.co.jp/realtime/api/v1/pagination?p=${encodeURIComponent(keyword)}&rkf=3&b=${pageIndex}&oldestTweetId=${oldestTweetId}&start=`;
-
-    const response = await fetch(targetUrl);
-    if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
-
-    const json = await response.json();
-    const entries: JsonEntry[] = json?.timeline?.entry || [];
-    const total = json?.timeline?.head?.totalResultsAvailable || 0;
-
-    console.log('[fetchMoreTweets] entries:', entries.length, 'total:', total);
-    return entries.map(entry => mapEntryToTweet(entry));
-
+    return await fetchOlderTweets(keyword, oldestTweetId, undefined, pageIndex);
   } catch (error) {
     console.error('[Service] Fetch more tweets failed:', error);
     return [];
