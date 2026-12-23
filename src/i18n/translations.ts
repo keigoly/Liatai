@@ -232,7 +232,7 @@ export const translations = {
         lastSynced: '最終同期',
         syncNow: '今すぐ同期',
         signedInAs: 'サインイン中',
-        privacyNotice: '※検索内容やツイートデータはサーバーに保存されません。同期されるのは設定・登録ワード・NG設定・検索履歴のみです。',
+        privacyNotice: '※サインインすると、Googleアカウントのメールアドレス・名前・プロフィール画像と、設定・登録ワード・フォルダ・NG設定・検索履歴を、同期のためにサーバーへ保存します。表示したポストは保存しません。',
         chromeSignInRequired: 'Googleアカウントでサインインするには、Chromeにサインインしている必要があります。',
         signInError: 'サインインに失敗しました。',
 
@@ -472,7 +472,7 @@ export const translations = {
         lastSynced: 'Last synced',
         syncNow: 'Sync now',
         signedInAs: 'Signed in as',
-        privacyNotice: '* Search queries and tweet data are never stored on servers. Only settings, saved words, block settings, and search history are synced.',
+        privacyNotice: '* When you sign in, your Google account\'s email address, name, and profile image, along with your settings, saved words, folders, block settings, and search history, are stored on a server for syncing. Posts shown are not.',
         chromeSignInRequired: 'You need to be signed in to Chrome to use Google sign-in.',
         signInError: 'Sign-in failed.',
 
