@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { STORAGE_KEYS } from '../constants/index';
-import { clearXTrendsCache, hasXPermission, requestXPermission } from '../services/xService';
+import { hasXPermission, requestXPermission } from '../services/xService';
 import { loadStorage, saveStorage } from '../utils/storage';
 import { normalizeXKey } from '../utils/xApi';
 
@@ -70,7 +70,6 @@ export function useXAccess(): XAccess {
 
   const removeKey = useCallback(() => {
     localStorage.removeItem(STORAGE_KEYS.X_BEARER_TOKEN);
-    clearXTrendsCache();
     setKey(null);
   }, []);
 

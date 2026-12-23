@@ -2,18 +2,17 @@
 // メインアプリケーションコンポーネント
 
 import { useState, useEffect, useRef } from 'react';
-import type { TrendSource } from './types/index';
 import { STORAGE_KEYS } from './constants/index';
 
 // フック
 import {
-  useLocalStorage, usePanes, useSettings, useSearchHistory, useTheme, useXAccess, useXTrends, useYahooTrends,
+  useLocalStorage, usePanes, useSettings, useSearchHistory, useTheme, useXAccess, useYahooTrends,
   type InitialSearch,
 } from './hooks/index';
 import { useLanguage } from './hooks/useLanguage';
 import { PANES, REPLAY, X_INTERVAL_OPTIONS } from './constants/index';
 import { isNewWindow, keepSearchInUrl } from './utils/newWindow';
-import { isSourceMode, sourceOf } from './utils/panes';
+import { isSourceMode } from './utils/panes';
 
 // NextGenTV ブリッジ
 import { bridgeState, setBridgeOnInit, setBridgeOnTimeUpdate, setBridgeOnLiveCollect, getBroadcastTimestamp } from './lib/nextgentv-bridge';
@@ -61,7 +60,7 @@ function App() {
   // 1 つだけで見ている検索は、並びとしては保存しない。ウィンドウを最前面へ移す・戻す時に続きを出せるように、URL に残す
   const [leftPane] = board.panes;
   const keptKeyword = board.count === 1 && leftPane.view === 'search' ? leftPane.keyword : '';
-  const keptSource = sourceOf(leftPane);
+  const keptSource = leftPane.searchSource;
   useEffect(() => {
     if (isNewWindow) keepSearchInUrl(keptKeyword, keptSource);
   }, [keptKeyword, keptSource]);
@@ -89,16 +88,14 @@ function App() {
   const xRefreshMs = settings.autoRefresh ? xRefreshInterval : 0;
 
   // トレンドはどの画面でも同じなので、いくつ並べても取るのは 1 回だけにする
-  const isShowingTrends = (source: TrendSource) =>
-    !isSyncMode && activePanes.some((pane) => pane.view === 'home' && pane.homeTab === 'trends' && pane.trendSource === source);
+  const isShowingTrends = !isSyncMode && activePanes.some((pane) => pane.view === 'home' && pane.homeTab === 'trends');
   const yahooTrends = useYahooTrends({
-    isActive: isShowingTrends('yahoo'),
+    isActive: isShowingTrends,
     refreshMs: settings.autoRefresh ? settings.trendRefreshInterval : 0,
   });
-  const xTrends = useXTrends({ isActive: isShowingTrends('x'), access: xAccess, refreshMs: xRefreshMs });
 
   // 検索の自動更新は画面ごとに行う。並べた数だけ Yahoo! への要求が増えるので、多い時は間隔を空ける
-  const yahooSearchCount = activePanes.filter((pane) => pane.view === 'search' && sourceOf(pane) !== 'x').length;
+  const yahooSearchCount = activePanes.filter((pane) => pane.view === 'search' && pane.searchSource !== 'x').length;
   const yahooRefreshMs = settings.autoRefresh ? Math.max(settings.searchRefreshInterval, yahooSearchCount * PANES.REFRESH_SPACING_MS) : 0;
 
   const addNgUser = (handle: string) => {
@@ -163,7 +160,7 @@ function App() {
 
   const shared: SharedState = {
     t, language, setLanguage, settings, history: searchHistoryState,
-    yahooTrends, xTrends, xAccess, xRefreshInterval, setXRefreshInterval, yahooRefreshMs, xRefreshMs,
+    yahooTrends, xAccess, xRefreshInterval, setXRefreshInterval, yahooRefreshMs, xRefreshMs,
     addNgUser,
     isEmbedded: bridgeState.isEmbedded,
     replay: {

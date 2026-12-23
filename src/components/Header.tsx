@@ -21,7 +21,7 @@ interface HeaderProps {
   onSearch: () => void;
   onGoHome: () => void;
   trendUpdateTime: string;
-  /** 取得元の切り替え（トレンドと検索結果を見ている時だけ渡す）。 */
+  /** 取得元の切り替え（検索結果を見ている時だけ渡す）。 */
   sourceTabs?: ReactNode;
   searchSource: SourceMode;
   autoRefresh: boolean;

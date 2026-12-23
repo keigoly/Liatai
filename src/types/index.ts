@@ -68,11 +68,9 @@ export interface Tweet {
   x?: XPostDetail;
 }
 
-// ========== 出所（検索・トレンドの取得元） ==========
-/** 検索結果の取得元。both は Yahoo! と X を 1 本の一覧にまとめる。 */
+// ========== 検索結果の取得元 ==========
+/** both は Yahoo! と X を 1 本の一覧にまとめる。 */
 export type SourceMode = 'yahoo' | 'x' | 'both';
-/** トレンドの取得元。 */
-export type TrendSource = 'yahoo' | 'x';
 
 // ========== X の投稿（公式 API） ==========
 export interface XLink {
@@ -144,9 +142,6 @@ export interface PaneState {
   /** 検索中の語。検索していない時は空。 */
   keyword: string;
   searchSource: SourceMode;
-  trendSource: TrendSource;
-  /** いまの検索だけに使う取得元（X のトレンドから検索した時など）。次の検索からは searchSource に戻る。 */
-  onceSource: SourceMode | null;
 }
 
 // ========== トレンド関連 ==========
@@ -158,8 +153,6 @@ export interface TrendItem {
   state: TrendState;
   imageUrl?: string;
   description?: string;
-  /** 直近 24 時間のポスト数（X のトレンドだけ。1,000 件未満の時は X が返さない）。 */
-  postCount?: number;
 }
 
 export interface TrendResult {

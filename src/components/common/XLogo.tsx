@@ -1,5 +1,5 @@
 // src/components/common/XLogo.tsx
-// X のロゴ。X の投稿・トレンドには必ず添える（X の表示要件）
+// X のロゴ。X の投稿には必ず添える（X の表示要件）
 
 export const XLogo = ({ size = 16 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" role="img" aria-label="X">

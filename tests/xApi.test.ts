@@ -7,8 +7,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  buildXSearchUrl, buildXTrendsUrl, canAutoRefreshX, compactCount, hasNextPage, normalizeXKey, parseXSearch, parseXTrends,
-  splitXText, toXFailure, toXQuery, trendToKeyword, usableSinceId, xIdTime, xSearchPageUrl,
+  buildXSearchUrl, canAutoRefreshX, compactCount, hasNextPage, normalizeXKey, parseXSearch,
+  splitXText, toXFailure, toXQuery, usableSinceId, xIdTime, xSearchPageUrl,
 } from '../src/utils/xApi.ts';
 
 const NOW = Date.parse('2026-12-22T03:00:00.000Z');
@@ -59,10 +59,6 @@ test('buildXSearchUrl: 新着は since_id、続きは until_id', () => {
   assert.equal(new URL(buildXSearchUrl('a', { untilId: '5' })).searchParams.get('until_id'), '5');
 });
 
-test('buildXTrendsUrl: 日本のトレンドを 50 件', () => {
-  assert.equal(buildXTrendsUrl(23424856), 'https://api.x.com/2/trends/by/woeid/23424856?max_trends=50');
-});
-
 test('parseXSearch: 新しい順に並べ、投稿者が分からない投稿は出さない', () => {
   assert.deepEqual(parseXSearch(RESPONSE, NOW).map((p) => p.id), ['2003000000000000002', '2003000000000000001']);
 });
@@ -101,10 +97,9 @@ test('parseXSearch: 長い投稿は note_post の全文を出す', () => {
   assert.equal(post.text, '全文');
 });
 
-test('parseXSearch / parseXTrends: 0 件・形が違う応答は空', () => {
+test('parseXSearch: 0 件・形が違う応答は空', () => {
   for (const body of [null, 'x', [], {}, { meta: { result_count: 0 } }, { data: null }]) {
     assert.deepEqual(parseXSearch(body, NOW), []);
-    assert.deepEqual(parseXTrends(body), []);
   }
 });
 
@@ -112,21 +107,6 @@ test('hasNextPage', () => {
   assert.equal(hasNextPage(RESPONSE), true);
   assert.equal(hasNextPage({ meta: { result_count: 2 } }), false);
   assert.equal(hasNextPage(null), false);
-});
-
-test('parseXTrends: 順位を付け、件数が無いものは無いままにする', () => {
-  assert.deepEqual(
-    parseXTrends({ data: [{ trend_name: '#天気', tweet_count: 12345 }, { trend_name: '冬至' }] }),
-    [
-      { rank: 1, keyword: '#天気', state: 'keep', postCount: 12345 },
-      { rank: 2, keyword: '冬至', state: 'keep', postCount: undefined },
-    ],
-  );
-});
-
-test('trendToKeyword: 空白を含むトレンド名は引用符でくくる', () => {
-  assert.equal(trendToKeyword('Merry Christmas'), '"Merry Christmas"');
-  assert.equal(trendToKeyword('#天気'), '#天気');
 });
 
 test('toXQuery / xSearchPageUrl: 全角の記号と空白を X の書き方にそろえる', () => {

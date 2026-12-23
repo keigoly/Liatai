@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  addPane, hidePanes, isSourceMode, isTrendSource, newPane, openWithSearch, removePane, restorePanes, sourceOf, toSavedPanes, updatePane,
+  addPane, hidePanes, isSourceMode, newPane, openWithSearch, removePane, restorePanes, toSavedPanes, updatePane,
   type PaneRow,
 } from '../src/utils/panes.ts';
 import type { PaneState } from '../src/types/index.ts';
@@ -14,21 +14,12 @@ const searching = (id: string, keyword: string, patch: Partial<PaneState> = {}) 
 const row = (panes: PaneState[], count = panes.length): PaneRow => ({ panes, count });
 const ids = ({ panes }: PaneRow) => panes.map(({ id }) => id);
 
-test('開いたばかりの画面は、Yahoo! のトレンドから始まる', () => {
-  assert.deepEqual(newPane('a'), {
-    id: 'a', view: 'home', homeTab: 'trends', keyword: '', searchSource: 'yahoo', trendSource: 'yahoo', onceSource: null,
-  });
+test('開いたばかりの画面は、トレンドから始まる', () => {
+  assert.deepEqual(newPane('a'), { id: 'a', view: 'home', homeTab: 'trends', keyword: '', searchSource: 'yahoo' });
 });
 
 test('取得元の値を見分ける', () => {
   assert.deepEqual(['yahoo', 'x', 'both', 'X', '', null, 1].map(isSourceMode), [true, true, true, false, false, false, false]);
-  assert.deepEqual(['yahoo', 'x', 'both', null].map(isTrendSource), [true, true, false, false]);
-});
-
-test('いまの検索だけの取得元があれば、そちらを使う', () => {
-  assert.equal(sourceOf(searching('a', '地震')), 'yahoo');
-  assert.equal(sourceOf(searching('a', '地震', { searchSource: 'both' })), 'both');
-  assert.equal(sourceOf(searching('a', '地震', { searchSource: 'both', onceSource: 'x' })), 'x');
 });
 
 test('「＋」を押すと、開いたばかりの同じ画面が右端に並ぶ。上限を超えない', () => {
@@ -62,17 +53,17 @@ test('狭めると右端から隠れ、中身は残る。入るなら何も変�
 });
 
 test('変えるのは指定した画面だけ', () => {
-  const { panes: [a, b], count } = updatePane(row([pane('a'), pane('b')], 1), 'b', { homeTab: 'settings', trendSource: 'x' });
+  const { panes: [a, b], count } = updatePane(row([pane('a'), pane('b')], 1), 'b', { homeTab: 'settings', searchSource: 'x' });
   assert.deepEqual(a, newPane('a'));
-  assert.deepEqual(b, pane('b', { homeTab: 'settings', trendSource: 'x' }));
+  assert.deepEqual(b, pane('b', { homeTab: 'settings', searchSource: 'x' }));
   assert.equal(count, 1);
 });
 
-test('検索から開く時は、左端の画面だけを検索にする', () => {
+test('検索から開く時は、左端の画面だけを、渡された取得元の検索にする', () => {
   const { panes: [a, b], count } = openWithSearch(row([pane('a', { searchSource: 'both' }), searching('b', '天気')]), '地震', 'x');
-  assert.deepEqual(a, searching('a', '地震', { searchSource: 'both', onceSource: 'x' }));
+  assert.deepEqual(a, searching('a', '地震', { searchSource: 'x' }));
   assert.deepEqual([b.keyword, count], ['天気', 2]);
-  assert.equal(openWithSearch(row([pane('a')]), '地震', null).panes[0].onceSource, null);
+  assert.equal(openWithSearch(row([pane('a', { searchSource: 'both' })]), '地震', null).panes[0].searchSource, 'both');
 });
 
 const named = (...patches: Partial<PaneState>[]) => patches.map((patch, i) => pane(`pane-${i + 1}`, patch));
@@ -80,18 +71,18 @@ const search = (keyword: string, patch: Partial<PaneState> = {}): Partial<PaneSt
 const reopen = (current: PaneRow) => restorePanes(JSON.parse(JSON.stringify(toSavedPanes(current))), MAX);
 
 test('並べて使っていた時は、次に開いてもそのまま戻る', () => {
-  const current = row(named(search('地震', { searchSource: 'both' }), { trendSource: 'x' }, search('紅白', { onceSource: 'x' })));
+  const current = row(named(search('地震', { searchSource: 'both' }), { searchSource: 'x' }, search('紅白')));
   assert.deepEqual(reopen(current), current);
 });
 
 test('検索を見ていない画面は、語を残さない（次に開いた時はトレンドから）', () => {
-  const saved = toSavedPanes(row(named(search('地震'), { homeTab: 'settings', keyword: '天気', onceSource: 'x' })));
-  assert.deepEqual(saved[1], { keyword: '', searchSource: 'yahoo', trendSource: 'yahoo', onceSource: null });
+  const saved = toSavedPanes(row(named(search('地震'), { homeTab: 'settings', keyword: '天気' })));
+  assert.deepEqual(saved[1], { keyword: '', searchSource: 'yahoo' });
 });
 
 test('1 つだけで使っていた時は、検索中に閉じてもトレンドから始める。選んだ取得元は残す', () => {
-  const current = row(named(search('地震', { searchSource: 'both', trendSource: 'x', onceSource: 'x' })));
-  assert.deepEqual(reopen(current), row(named({ searchSource: 'both', trendSource: 'x' })));
+  const current = row(named(search('地震', { searchSource: 'both' })));
+  assert.deepEqual(reopen(current), row(named({ searchSource: 'both' })));
 });
 
 test('隠れた画面は、次に開いた時も隠れたままで、中身は残る', () => {
@@ -99,9 +90,14 @@ test('隠れた画面は、次に開いた時も隠れたままで、中身は�
   assert.deepEqual(reopen(row(named(search('地震'), {}, search('天気')), 2)), row(named(search('地震'), {}, search('天気')), 2));
 });
 
+test('無くした項目が入った、前の版の並びも読める', () => {
+  const saved = [{ keyword: '', searchSource: 'both', trendSource: 'x', onceSource: null }, { keyword: '地震', searchSource: 'yahoo', trendSource: 'yahoo', onceSource: 'x' }];
+  assert.deepEqual(restorePanes(saved, MAX), row(named({ searchSource: 'both' }, search('地震'))));
+});
+
 test('何も保存していない時や壊れた値の時は、開いたばかりの画面 1 つから始める', () => {
   for (const value of [null, '[]', {}, [], [null, 1]]) assert.deepEqual(restorePanes(value, MAX), row(named({})));
-  const broken = [{ keyword: 3, searchSource: 'z', trendSource: 'both', onceSource: 'x' }, null, { keyword: ' 地震 ', onceSource: 'z', isHidden: 'はい' }, ...Array(9).fill({ keyword: '余り' })];
+  const broken = [{ keyword: 3, searchSource: 'z' }, null, { keyword: ' 地震 ', isHidden: 'はい' }, ...Array(9).fill({ keyword: '余り' })];
   assert.deepEqual(restorePanes(broken, 2), row(named({}, search('地震'))));
   assert.equal(restorePanes([{ isHidden: true }], MAX).count, 1);
 });

@@ -6,12 +6,9 @@
 // 設定で鍵を保存する時に 1 回だけ許可する。
 // 鍵は api.x.com へのヘッダーにだけ載せる。画面・ログ・エラーの内容には出さない。
 
-import { STORAGE_KEYS, X_API } from '../constants/index';
-import type { TrendItem, Tweet, XFailure } from '../types/index';
-import { loadStorage, saveStorage } from '../utils/storage';
-import {
-  buildXSearchUrl, buildXTrendsUrl, hasNextPage, parseXSearch, parseXTrends, toXFailure, type XSearchRange,
-} from '../utils/xApi';
+import { X_API } from '../constants/index';
+import type { Tweet, XFailure } from '../types/index';
+import { buildXSearchUrl, hasNextPage, parseXSearch, toXFailure, type XSearchRange } from '../utils/xApi';
 
 export type XResult<T> = { ok: true; value: T } | { ok: false; failure: XFailure };
 
@@ -71,33 +68,4 @@ export const searchX = async (
   const result = await request(buildXSearchUrl(keyword, range), token);
   if (!result.ok) return result;
   return { ok: true, value: { posts: parseXSearch(result.value, Date.now()), hasMore: hasNextPage(result.value) } };
-};
-
-// ========== トレンド ==========
-
-export interface XTrends {
-  /** 取った時刻（ミリ秒）。 */
-  at: number;
-  items: TrendItem[];
-}
-
-const loadCachedTrends = (now: number): XTrends | null => {
-  const cached = loadStorage<Partial<XTrends> | null>(STORAGE_KEYS.X_TRENDS_CACHE, null);
-  if (!cached || typeof cached.at !== 'number' || !Array.isArray(cached.items) || cached.items.length === 0) return null;
-  const age = now - cached.at;
-  return age >= 0 && age < X_API.TRENDS_CACHE_MS ? { at: cached.at, items: cached.items } : null;
-};
-
-/** 手元のトレンドを捨てる（次の fetchXTrends で取り直す）。 */
-export const clearXTrendsCache = (): void => localStorage.removeItem(STORAGE_KEYS.X_TRENDS_CACHE);
-
-/** 日本のトレンド。1 回ごとに費用がかかるので、10 分以内に取ったものがあればそれを使う。 */
-export const fetchXTrends = async (token: string): Promise<XResult<XTrends>> => {
-  const cached = loadCachedTrends(Date.now());
-  if (cached) return { ok: true, value: cached };
-  const result = await request(buildXTrendsUrl(X_API.WOEID_JAPAN), token);
-  if (!result.ok) return result;
-  const trends = { at: Date.now(), items: parseXTrends(result.value) };
-  saveStorage(STORAGE_KEYS.X_TRENDS_CACHE, trends);
-  return { ok: true, value: trends };
 };

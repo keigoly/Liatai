@@ -4,6 +4,6 @@
 export { RelativeTime } from './RelativeTime';
 export { Notice, NoticeButton, NoticeLink } from './Notice';
 export { PostListSkeleton, TrendListSkeleton } from './Skeleton';
-export { SearchSourceTabs, TrendSourceTabs } from './SourceTabs';
+export { SourceTabs } from './SourceTabs';
 export { XLogo } from './XLogo';
 export { XNotice } from './XNotice';

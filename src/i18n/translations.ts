@@ -36,7 +36,6 @@ export const translations = {
         pullMore: 'もう少し引っ張ってください',
         addPane: '画面を追加',
         closePane: 'この画面を閉じる',
-        refresh: '更新',
 
         // ========== トレンド ==========
         updated: '更新',
@@ -45,9 +44,8 @@ export const translations = {
         // ========== 取得元（Yahoo! / X） ==========
         source: '取得元',
         sourceBoth: '両方',
-        updatedAt: '{time}更新',
 
-        // ========== X の投稿・トレンド ==========
+        // ========== X の投稿 ==========
         reply: '返信',
         repost: 'リポスト',
         like: 'いいね',
@@ -56,13 +54,9 @@ export const translations = {
         attachedMedia: '添付された画像',
         sensitiveMedia: 'センシティブな内容の可能性があるため、画像は X で表示します',
         openOnX: 'X で開く',
-        xTrendsInJapan: '日本のトレンド',
-        trendingInJapan: '日本のトレンド',
-        trendPosts: '{n}件のポスト',
-        noTrends: 'いま表示できるトレンドはありません。',
         openSettings: '設定を開く',
         xConsole: 'X の管理画面',
-        xKeyNeeded: 'X の投稿とトレンドをここに表示するには、X の API の鍵が必要です。',
+        xKeyNeeded: 'X の投稿をここに表示するには、X の API の鍵が必要です。',
         xPermissionNeeded: 'X（api.x.com）への接続が許可されていません。',
         xErrorUnauthorized: 'X の鍵が正しくないか、無効になっています。設定で入れ直してください。',
         xErrorCredits: 'X の API の残高がありません。X の管理画面で追加してください。',
@@ -118,7 +112,7 @@ export const translations = {
         xSettings: 'X の API',
         xKeyNotSet: '鍵なし',
         xKeySaved: '鍵を保存済み',
-        xKeyDescription: 'X の投稿とトレンドは、X の公式 API から取ります。X の管理画面でアプリを作り、「Bearer Token」をコピーして貼り付けてください。',
+        xKeyDescription: 'X の投稿は、X の公式 API から取ります。X の管理画面でアプリを作り、「Bearer Token」をコピーして貼り付けてください。',
         xKeyInvalid: '鍵に使えない文字が入っています。コピーし直してください。',
         xKeyDelete: '鍵を削除',
         xKeyPrivacy: '鍵はこのブラウザーの中だけに保存し、X（api.x.com）以外には送りません。Google アカウントの同期にも、設定のエクスポートにも含めません。',
@@ -126,7 +120,7 @@ export const translations = {
         xIntervalOff: 'しない',
         everyMinutes: '{n}分ごと',
         xIntervalNote: '※自動更新スイッチがONの場合に有効です。新しく届いた投稿の件数ぶん費用がかかります。',
-        xCost: '費用の目安（2026年12月時点）: 投稿 1 件 0.005 ドル（1 回に最大 10 件）、トレンド 1 回 0.01 ドル。投稿者の情報にも 1 人 0.01 ドルかかる場合があります。料金は X から、鍵を作ったご本人に請求されます。上限額は X の管理画面で決められます。',
+        xCost: '費用の目安（2026年12月時点）: 投稿 1 件 0.005 ドル（1 回に最大 10 件）。投稿者の情報にも 1 人 0.01 ドルかかる場合があります。料金は X から、鍵を作ったご本人に請求されます。上限額は X の管理画面で決められます。',
         xPricing: '料金表',
 
         latestUpdate: '最新のアップデート情報',
@@ -270,7 +264,6 @@ export const translations = {
         pullMore: 'Pull a little wider',
         addPane: 'Add a panel',
         closePane: 'Close this panel',
-        refresh: 'Refresh',
 
         // ========== Trends ==========
         updated: 'Updated',
@@ -279,9 +272,8 @@ export const translations = {
         // ========== Source (Yahoo! / X) ==========
         source: 'Source',
         sourceBoth: 'Both',
-        updatedAt: 'As of {time}',
 
-        // ========== Posts and trends from X ==========
+        // ========== Posts from X ==========
         reply: 'Reply',
         repost: 'Repost',
         like: 'Like',
@@ -290,13 +282,9 @@ export const translations = {
         attachedMedia: 'Attached image',
         sensitiveMedia: 'This may contain sensitive content. View the image on X.',
         openOnX: 'Open on X',
-        xTrendsInJapan: 'Trends in Japan',
-        trendingInJapan: 'Trending in Japan',
-        trendPosts: '{n} posts',
-        noTrends: 'No trends to show right now.',
         openSettings: 'Open settings',
         xConsole: 'X Developer Console',
-        xKeyNeeded: 'To show posts and trends from X here, you need an X API key.',
+        xKeyNeeded: 'To show posts from X here, you need an X API key.',
         xPermissionNeeded: 'Access to X (api.x.com) has not been allowed.',
         xErrorUnauthorized: 'The X key is wrong or no longer valid. Please enter it again in settings.',
         xErrorCredits: 'Your X API balance is empty. Add credits in the X Developer Console.',
@@ -352,7 +340,7 @@ export const translations = {
         xSettings: 'X API',
         xKeyNotSet: 'No key',
         xKeySaved: 'Key saved',
-        xKeyDescription: 'Posts and trends from X come from the official X API. Create an app in the X Developer Console, copy its Bearer Token and paste it here.',
+        xKeyDescription: 'Posts from X come from the official X API. Create an app in the X Developer Console, copy its Bearer Token and paste it here.',
         xKeyInvalid: 'The key contains characters that cannot be used. Please copy it again.',
         xKeyDelete: 'Delete key',
         xKeyPrivacy: 'The key is stored only in this browser and is sent only to X (api.x.com). It is not included in Google account sync or in exported settings.',
@@ -360,7 +348,7 @@ export const translations = {
         xIntervalOff: 'Off',
         everyMinutes: 'Every {n} min',
         xIntervalNote: '* Works when auto-refresh is on. You pay for each new post that arrives.',
-        xCost: 'Approximate cost (as of December 2026): $0.005 per post (up to 10 per request) and $0.01 per trends request. Author details may cost another $0.01 per person. X bills the owner of the key. You can set a spending limit in the X Developer Console.',
+        xCost: 'Approximate cost (as of December 2026): $0.005 per post (up to 10 per request). Author details may cost another $0.01 per person. X bills the owner of the key. You can set a spending limit in the X Developer Console.',
         xPricing: 'Pricing',
 
         latestUpdate: 'Latest Update',

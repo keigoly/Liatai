@@ -7,7 +7,7 @@
 
 import { X_API } from '../constants/index.ts';
 import { compareNewest } from './mergeFeeds.ts';
-import type { TrendItem, Tweet, XFailure, XMedia, XPostDetail } from '../types/index';
+import type { Tweet, XFailure, XMedia, XPostDetail } from '../types/index';
 
 type Json = Record<string, unknown>;
 
@@ -26,12 +26,6 @@ const texts = (list: unknown, key: string): string[] => [
 /** 検索欄の語を X の検索の書き方にそろえる（全角の空白・＃・＠ は X では区切りや記号として扱われない）。 */
 export const toXQuery = (keyword: string): string =>
   keyword.replace(/＃/g, '#').replace(/＠/g, '@').replace(/\s+/g, ' ').trim();
-
-/** トレンド名を検索語にする。空白を含む名前は、X と同じように引用符でひとまとまりにする。 */
-export const trendToKeyword = (name: string): string => {
-  const trimmed = name.trim();
-  return /\s/.test(trimmed) && !trimmed.includes('"') ? `"${trimmed}"` : trimmed;
-};
 
 export interface XSearchRange {
   /** この ID より新しい投稿だけ（新着の取得）。 */
@@ -55,14 +49,9 @@ export const buildXSearchUrl = (keyword: string, { sinceId, untilId }: XSearchRa
   return `${X_API.BASE_URL}/tweets/search/recent?${params.toString()}`;
 };
 
-export const buildXTrendsUrl = (woeid: number): string =>
-  `${X_API.BASE_URL}/trends/by/woeid/${woeid}?max_trends=${X_API.MAX_TRENDS}`;
-
 /** X のサイトの検索結果（最新）。鍵が無くても、ここを開けば X のタイムラインを見られる。 */
 export const xSearchPageUrl = (keyword: string): string =>
   `https://x.com/search?${new URLSearchParams({ q: toXQuery(keyword), src: 'typed_query', f: 'live' }).toString()}`;
-
-export const X_TRENDS_PAGE_URL = 'https://x.com/explore/tabs/trending';
 
 // ========== 投稿 ID ==========
 // X の投稿 ID は上位の桁が発行時刻（ミリ秒）になっている。
@@ -173,16 +162,6 @@ export const parseXSearch = (json: unknown, now: number): Tweet[] => {
 
 /** 続きがあるか（X は続きがある時だけ next_token を返す）。 */
 export const hasNextPage = (json: unknown): boolean => !!asText(asObject(asObject(json).meta).next_token);
-
-export const parseXTrends = (json: unknown): TrendItem[] =>
-  asList(asObject(json).data)
-    .filter((trend) => asText(trend.trend_name))
-    .map((trend, index) => ({
-      rank: index + 1,
-      keyword: decodeXText(asText(trend.trend_name)),
-      state: 'keep' as const,
-      postCount: asCount(trend.tweet_count ?? trend.post_count) || undefined,
-    }));
 
 // ========== エラー ==========
 

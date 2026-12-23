@@ -11,17 +11,14 @@ import { useTweetReplay } from '../../hooks/useTweetReplay';
 import { useTweets } from '../../hooks/useTweets';
 import type { XAccess } from '../../hooks/useXAccess';
 import { useXFeed } from '../../hooks/useXFeed';
-import type { XTrendsState } from '../../hooks/useXTrends';
 import type { YahooTrendsState } from '../../hooks/useYahooTrends';
 import { PANES } from '../../constants/index';
 import type { Language, TranslationKey } from '../../i18n/translations';
-import type { HomeTabType, PaneState, SourceMode, TabType, TrendSource, Tweet } from '../../types/index';
-import { sourceOf, type PanePatch } from '../../utils/panes';
-import { formatClock, trendToKeyword } from '../../utils/xApi';
-import { PostListSkeleton, SearchSourceTabs, TrendSourceTabs } from '../common';
+import type { HomeTabType, PaneState, SourceMode, TabType, Tweet } from '../../types/index';
+import type { PanePatch } from '../../utils/panes';
+import { PostListSkeleton, SourceTabs } from '../common';
 import { Header } from '../Header';
 import { TrendList } from '../home/TrendList';
-import { XTrendList } from '../home/XTrendList';
 import { RegisteredPanel } from '../RegisteredPanel';
 import { JumpToLatest, PostFeed, TweetCard } from '../search';
 import { TweetGraph } from '../search/TweetGraph';
@@ -51,7 +48,6 @@ export interface SharedState {
   settings: SettingsState;
   history: SearchHistoryState;
   yahooTrends: YahooTrendsState;
-  xTrends: XTrendsState;
   xAccess: XAccess;
   /** 設定で選んだ X の自動更新の間隔。 */
   xRefreshInterval: number;
@@ -89,9 +85,8 @@ interface PaneProps {
 export const Pane = ({
   ref, shared, pane, label, isVisible, isActive, paneCount, loadDelayMs, openMenuId, onMenuToggle, onChange, onClose,
 }: PaneProps) => {
-  const { t, language, settings, history, yahooTrends, xTrends, xAccess, xRefreshInterval, yahooRefreshMs, addNgUser, isEmbedded, replay } = shared;
-  const { view, homeTab, keyword, trendSource } = pane;
-  const source = sourceOf(pane);
+  const { t, language, settings, history, yahooTrends, xAccess, xRefreshInterval, yahooRefreshMs, addNgUser, isEmbedded, replay } = shared;
+  const { view, homeTab, keyword, searchSource: source } = pane;
 
   // ========== この画面だけの状態 ==========
   const [inputValue, setInputValue] = useState(keyword);
@@ -135,7 +130,7 @@ export const Pane = ({
     return () => window.clearTimeout(timer);
   }, [isRestoring, hasBeenActive, loadTweets, loadDelayMs]);
 
-  // 自動更新（Yahoo!）。X は useXFeed、トレンドは useYahooTrends / useXTrends が別の間隔で行う
+  // 自動更新（Yahoo!）。X は useXFeed、トレンドは useYahooTrends が別の間隔で行う
   const canRefresh = isActive && yahooRefreshMs > 0 && view === 'search' && keyword !== '' && source !== 'x' && !isRestoring && !replay.isActive;
   useEffect(() => {
     if (!canRefresh) return;
@@ -160,23 +155,21 @@ export const Pane = ({
   // ========== 操作 ==========
   const scrollToTop = () => scrollRef.current?.scrollTo({ top: 0 });
 
-  /** 検索を始める。once を渡すと、この検索だけ取得元を変える。 */
-  const startSearch = (word: string, once: SourceMode | null = null) => {
-    const nextSource = once ?? pane.searchSource;
+  const startSearch = (word: string) => {
     const isSameSearch = view === 'search' && word === keyword;
     scrollToTop();
     history.addToHistory(word);
     setIsRestoring(false);
     resetTweets();
-    onChange({ view: 'search', keyword: word, onceSource: once });
-    if (nextSource !== 'x') void loadTweets(false, word);
+    onChange({ view: 'search', keyword: word });
+    if (source !== 'x') void loadTweets(false, word);
     // X は語が変わった時に自動で取り直す。同じ語なら、費用をかけないように新着だけを取る
-    if (nextSource !== 'yahoo' && isSameSearch) void xFeed.refresh();
+    if (source !== 'yahoo' && isSameSearch) void xFeed.refresh();
   };
 
-  const searchFor = (word: string, once: SourceMode | null = null) => {
+  const searchFor = (word: string) => {
     setInputValue(word);
-    startSearch(word, once);
+    startSearch(word);
   };
 
   const goHome = () => {
@@ -184,8 +177,8 @@ export const Pane = ({
     setInputValue('');
     setIsRestoring(false);
     resetTweets();
-    onChange({ view: 'home', keyword: '', onceSource: null });
-    if (trendSource === 'yahoo') yahooTrends.load();
+    onChange({ view: 'home', keyword: '' });
+    yahooTrends.load();
   };
 
   const changeHomeTab = (tab: HomeTabType) => {
@@ -193,15 +186,9 @@ export const Pane = ({
     onChange({ homeTab: tab });
   };
 
-  const changeTrendSource = (next: TrendSource) => {
-    scrollToTop();
-    onChange({ trendSource: next });
-    if (next === 'yahoo') yahooTrends.load();
-  };
-
   const changeSearchSource = (next: SourceMode) => {
     scrollToTop();
-    onChange({ searchSource: next, onceSource: null });
+    onChange({ searchSource: next });
     // X だけを見ている間は Yahoo! を取っていないので、戻した時に追いつく
     if (source === 'x' && next !== 'x') void loadTweets(tweets.length > 0);
   };
@@ -214,14 +201,6 @@ export const Pane = ({
   useImperativeHandle(ref, () => ({ search: searchFor }));
 
   // ========== 表示 ==========
-  const xTrendTime = !xAccess.missing && xTrends.updatedAt ? t('updatedAt').replace('{time}', formatClock(xTrends.updatedAt)) : '';
-  const sourceTabs =
-    view === 'search' ? (
-      <SearchSourceTabs t={t} value={source} onChange={changeSearchSource} />
-    ) : homeTab === 'trends' ? (
-      <TrendSourceTabs t={t} value={trendSource} onChange={changeTrendSource} />
-    ) : null;
-
   return (
     <section
       aria-label={label}
@@ -243,8 +222,8 @@ export const Pane = ({
         setInputValue={setInputValue}
         onSearch={() => (inputValue.trim() ? startSearch(inputValue) : goHome())}
         onGoHome={goHome}
-        trendUpdateTime={trendSource === 'x' ? xTrendTime : yahooTrends.updateTime}
-        sourceTabs={isEmbedded ? null : sourceTabs}
+        trendUpdateTime={yahooTrends.updateTime}
+        sourceTabs={view === 'search' && !isEmbedded && <SourceTabs t={t} value={source} onChange={changeSearchSource} />}
         searchSource={source}
         autoRefresh={settings.autoRefresh}
         setAutoRefresh={settings.setAutoRefresh}
@@ -277,7 +256,7 @@ export const Pane = ({
       >
         {view === 'home' && !replay.isActive && (
           <div key="home-view" className="h-full flex flex-col">
-            {homeTab === 'trends' && trendSource === 'yahoo' && (
+            {homeTab === 'trends' && (
               <TrendList
                 key={yahooTrends.updateTime}
                 t={t}
@@ -285,16 +264,6 @@ export const Pane = ({
                 isLoading={yahooTrends.isLoading}
                 onTrendClick={searchFor}
                 onRetry={yahooTrends.load}
-              />
-            )}
-            {homeTab === 'trends' && trendSource === 'x' && (
-              <XTrendList
-                t={t}
-                language={language}
-                trends={xTrends}
-                access={xAccess}
-                onTrendClick={(name) => searchFor(trendToKeyword(name), 'x')}
-                onOpenSettings={openXSettings}
               />
             )}
             {homeTab === 'registered' && <RegisteredPanel t={t} onSearch={searchFor} />}

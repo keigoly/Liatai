@@ -13,5 +13,4 @@ export { usePanes, type InitialSearch, type PanesState } from './usePanes';
 export { useSourceFeed, type SourceFeed } from './useSourceFeed';
 export { useXAccess, type XAccess } from './useXAccess';
 export { useXFeed, type XFeedState } from './useXFeed';
-export { useXTrends, type XTrendsState } from './useXTrends';
 export { useYahooTrends, type YahooTrendsState } from './useYahooTrends';

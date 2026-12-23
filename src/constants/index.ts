@@ -96,7 +96,6 @@ export const STORAGE_KEYS = {
     // X の公式 API。鍵は**同期にもエクスポートにも入れない**（このデバイスの中だけに置く）
     X_BEARER_TOKEN: 'sidestream_x_bearer_token',
     X_REFRESH_INTERVAL: 'sidestream_x_refreshInterval',
-    X_TRENDS_CACHE: 'sidestream_x_trends_cache',
 } as const;
 
 // ストレージキー → Firestoreドキュメントのマッピング
@@ -196,11 +195,8 @@ export const X_API = {
     ORIGIN: 'https://api.x.com/*',
     CONSOLE_URL: 'https://console.x.com',
     PRICING_URL: 'https://docs.x.com/x-api/getting-started/pricing',
-    WOEID_JAPAN: 23424856,
     PAGE_SIZE: 10,           // 1 回に取る件数。件数ぶん課金されるので API の最小にする
-    MAX_TRENDS: 50,          // トレンドは件数によらず 1 回いくらなので、Yahoo! 側の表示と同じ数にする
     TIMEOUT_MS: 15000,
-    TRENDS_CACHE_MS: 600000, // 10 分以内のトレンドは取り直さない（X 側の件数も最大 10 分遅れ）
     // since_id は 7 日より前を指すとエラーになる。余裕を見てこれより古ければ付けない
     SINCE_ID_MAX_AGE_MS: 6 * 86400000,
 } as const;
