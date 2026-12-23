@@ -17,6 +17,24 @@
 ■ 邪魔にならない「サイドパネル」表示
 わざわざ新しいタブを開いて検索する必要はありません。ブラウザの横にスッと表示されるので、メインの作業を邪魔することなく、トレンドの急上昇ワードや特定のキーワードの盛り上がりを「ながら見」できます。
 
+■ 📑 画面を横に並べる
+サイドパネルの端を横に引っ張ると、右に「もう少し引っ張ってください」と表示され、もう 1 つ入る幅になると「＋」に変わります。「＋」を押すと、同じ画面を最大 6 画面まで横に並べられます（実際に並べられる数は、ウィンドウやディスプレイの幅で変わります）。
+・画面ごとに別々で表示: 検索・トレンド・登録ワード・設定を画面ごとに開けるため、推し活やスポーツの試合で複数の話題を同時に追えます。不要な画面は「×」で閉じられます。
+・並びを記憶: 2 つ以上並べている時は、閉じて開き直しても並びと検索ワードが戻ります。「新しいウィンドウで開く」でも並びごと開けます。
+・画面ごとの自動更新: 自動更新は画面ごとに動き、検索元への負担を増やさないよう検索中の画面が増えると間隔が長くなります（全画面を合わせて 1 秒に 1 回まで）。
+
+■ 🕒 過去のポスト
+検索した画面の「過去のポスト」から日付と時刻を決めると、その間のポストを新しい順に読めます。さかのぼれるのは 30 日前までで、30 日より前は、このデバイスで表示して保存した分だけ表示されます。
+・グラフから開く: ポスト数グラフの点を押しても、その時間帯のポストを開けます。
+・時間帯の移動: 「前の時間帯」「次の時間帯」のボタンで、前後の時間帯へ移れます。
+・まとめて読み込み: 「残りをすべて読み込む」を押すと、1 回 1,000 件までまとめて読み込めます。
+
+■ 💾 表示したポストの保存
+検索で表示したポストを、検索した言葉と一緒にこのデバイス（ブラウザの中）に保存します。これから表示する分が保存されるため、バージョン 2.0.0 を入れた直後から 30 日より前が見られるわけではありませんが、使い始めてから 30 日が過ぎると、保存した分を「過去のポスト」で見返せます。保存したポストを外へ送ることはありません。
+・オン/オフと削除: 最初からオンになっており、設定の「表示したポストの保存」からオフにしたり、保存した分をすべて削除したりできます。
+・保存の上限: 100 万件（約 900MB）まで保存でき、超えると古いポストから消えます（この拡張機能を削除するとすべて消えます）。
+・書き出し・読み込み: 「ポストをエクスポート」でファイルに書き出し、「ポストをインポート」でほかのブラウザに読み込めます。
+
 ■ 徹底的な「自動更新」カスタマイズ
 最新情報を逃さないための自動更新機能を搭載。更新間隔は、用途に合わせて細かく設定可能です。
 ・トレンド情報の更新: 1分 / 3分 / 5分 / 10分
@@ -47,7 +65,7 @@
 設定画面から日本語・英語を切り替えられます。
 
 ■ 🪟 ポップアップウィンドウ
-サイドパネルからポップアップウィンドウへ切り替え可能。検索状態を引き継いだまま独立ウィンドウで表示できます。
+「新しいウィンドウで開く」を押すと、サイドパネルから独立ウィンドウへ切り替えられ、検索状態や横に並べた画面の並びごと引き継げます。開いたウィンドウは、ほかのウィンドウやアプリより手前に表示し続けられるため、動画を見ながらや仕事をしながらでも後ろに隠れません（Chrome 116 以降）。最前面表示は最初はオンになっており、自動更新の隣の「最前面」や、設定の「新しいウィンドウを最前面で開く」から切り替えられます。
 
 ◇ デザインも自分好みに
 ・背景モード: 「デフォルト」「ダークブルー」「完全ブラック（有機EL向け）」の3種類
@@ -55,9 +73,10 @@
 ・文字サイズ: 13px〜18pxまで5段階で調整可能
 
 ◇ 安心のプライバシー設計
-この拡張機能は、設定情報をブラウザ内にのみ保存し、外部サーバーへ個人データを送信することはありません。Googleアカウント連携時も、同期されるのは設定・登録ワード・NG設定・検索履歴のみです。
+設定・登録ワード・検索履歴・表示したポストなどは、このデバイスの中に保存します。Google アカウントでサインインした時だけ、メールアドレス・名前・プロフィール画像と、設定・登録ワード・フォルダ・NG 設定・検索履歴を、同期のために Google のクラウドサービス（Firebase）に保存しますが、表示したポストは同期しません。閲覧履歴や Cookie は集めず、情報を売ったり広告に使ったりもしません。くわしくは、プライバシーポリシーをご覧ください。
 
 ◇ 更新履歴
+v2.0.0: 画面を横に並べる機能、「過去のポスト」（30 日前まで）、表示したポストの保存を追加、新しいウィンドウの最前面表示に対応、「もっと見る」の件数を拡大（1 回 100 件）、読み込み中とエラー時の表示を改善
 v1.3.3: 検索欄に入力候補（サジェスト）を表示（Yahoo!リアルタイム検索と同じ候補・初回のみ許可が必要）
 v1.3.2: 長時間使うと動作が重くなる問題を修正（メモリ使用量を改善）、フォルダ間のワード移動・フォルダから外す操作・並べ替えがデバイス間で同期されない問題を修正
 v1.3.1: フォルダにサブカラー追加（2色表示）、登録ワード・フォルダの同期の不具合修正、SNSシェアの重複表示を修正
@@ -90,6 +109,24 @@ The ultimate tool for staying updated and monitoring trends, bringing real-time 
 ■ Unobtrusive "Side Panel" Display
 No need to open a new tab to search. It appears smoothly on the side of your browser, allowing you to watch trending topics and keyword excitement without interrupting your main work.
 
+■ 📑 Side-by-Side Panels
+Pull the edge of the side panel wider to see "Pull a little wider" on the right, and once there is room for another panel it changes to "+". Click "+" to line up to 6 panels side by side (the actual number depends on your window or display width).
+・Independent views: Open separate searches, trends, saved words, or settings in each panel to follow multiple topics at once, such as sports games or your favorite topics. Close any panel you don't need with "×".
+・Saved layout: When 2 or more panels are open, closing and reopening the side panel restores your layout and search words. "Open in new window" carries the layout over too.
+・Per-panel auto-refresh: Auto-refresh runs for each panel and slows down as more panels are searching (up to once per second across all panels) to keep the load on the search source down.
+
+■ 🕒 Past Posts
+Pick a date and time range under "Past posts" on a search screen to read posts from that period in newest-first order. You can go back up to 30 days; beyond 30 days, only posts displayed and saved on this device are shown.
+・Open from the graph: Click a point on the post count graph to open posts from that time window directly.
+・Move through time: Use the "Earlier" and "Later" buttons to move to the previous or next time window.
+・Load in bulk: Click "Load the rest" to load up to 1,000 posts at once.
+
+■ 💾 Save Displayed Posts
+Posts shown in your searches are saved on this device (inside your browser) along with the search words. Because only posts shown from now on are saved, installing v2.0.0 won't immediately show posts older than 30 days, but once 30 days pass you can look back at your saved posts under "Past posts". Saved posts are never sent anywhere.
+・Control and delete: On by default; turn it off or delete all saved posts anytime under "Save displayed posts" in Settings.
+・Storage limit: Holds up to 1 million posts (about 900 MB), deleting the oldest ones once full (removing this extension deletes them all).
+・Export and import: Use "Export saved posts" to save a file and "Import saved posts" to load it in another browser.
+
 ■ Comprehensive "Auto-Refresh" Customization
 Equipped with auto-refresh features so you don't miss the latest info. Refresh intervals can be finely tuned to suit your needs.
 ・Trend Refresh: 1 min / 3 min / 5 min / 10 min
@@ -120,7 +157,7 @@ Automatically displays the best post related to your search keyword. Refresh int
 Switch between Japanese and English from the settings screen.
 
 ■ 🪟 Popup Window
-Switch from the side panel to a popup window. Your current search state is carried over to the independent window.
+Click "Open in new window" to switch from the side panel to an independent window, carrying over your search state and side-by-side panel layout. The window can stay in front of other windows and apps so it doesn't get hidden while you watch videos or work (Chrome 116 or later). Always-on-top is on by default and can be toggled with "On top" next to Auto-refresh, or changed under "Open new windows on top" in Settings.
 
 ◇ Customize Your Design
 ・Background Mode: Choose from "Default", "Dark Blue", and "True Black (for OLED)"
@@ -128,9 +165,10 @@ Switch from the side panel to a popup window. Your current search state is carri
 ・Font Size: Adjustable in 5 stages from 13px to 18px
 
 ◇ Privacy First Design
-This extension saves setting information only within your browser and does not send personal data to external servers.
+Your settings, saved words, search history, displayed posts, and similar data are stored on this device. Only when you sign in with a Google account does this extension save your email address, name, profile image, settings, saved words, folders, block settings, and search history to Google's cloud service (Firebase) for sync; displayed posts are not synced. This extension does not collect browsing history or cookies, and never sells your data or uses it for ads. See the Privacy Policy for details.
 
 ◇ Changelog
+v2.0.0: Added side-by-side panels, added "Past posts" (up to 30 days back), added "Save displayed posts", added always-on-top for new windows, expanded "Load more" (100 at a time), improved loading and error displays
 v1.3.3: Search suggestions in the search box (same as Yahoo! Real-time Search; permission requested on first use)
 v1.3.2: Fixed slowdown during long sessions (reduced memory usage), fixed moving words between folders, removing words from folders, and reordering not syncing across devices
 v1.3.1: Added folder sub colors (two-tone labels), fixed sync for saved words and folders, fixed duplicated SNS share section

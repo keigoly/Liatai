@@ -7,6 +7,20 @@
 
 ---
 
+## 🆕 v2.0.0 Updates
+
+### New Features
+* **📑 Side-by-side panels**: Pull the edge of the side panel wider and click "+" to line up to 6 panels side by side. The actual number depends on your window width.
+* **🕒 Past posts**: Open "Past posts" on a search screen and pick a date and time range to read posts in newest-first order. You can go back up to 30 days.
+* **💾 Save displayed posts**: Posts shown in searches are saved on this device and are never sent anywhere. Saved posts remain viewable under "Past posts" beyond 30 days, and you can turn this off under "Save displayed posts" in Settings.
+* **📌 Keep new windows on top**: Windows opened with "Open in new window" can stay in front of other windows and apps. Switch it with "On top" next to Auto-refresh (Chrome 116 or later).
+
+### Improvements
+* **🔽 More posts per "Load more"**: Clicking "Load more" on search results now loads up to 100 posts at a time (up from 10).
+* **🔄 Loading and error displays**: Placeholder frames matching the final layout appear while loading, and failed loads show the reason with a "Try again" button.
+
+---
+
 ## 🆕 v1.3.3 Updates
 
 ### New Features
@@ -165,7 +179,28 @@ View the post count trend for your search keyword. Switch between 6-hour, 24-hou
 Switch between Japanese and English from the settings screen. Chrome Web Store also auto-displays based on your browser language.
 
 ### 7. 🪟 Popup Window
-Switch from the side panel to a popup window. Your current search state is carried over to the independent window.
+Click "Open in new window" to switch from the side panel to an independent window, carrying over your search state and side-by-side panel layout. The window can stay in front of other windows and apps so it doesn't get hidden while you watch videos or work (Chrome 116 or later). Always-on-top is on by default and can be toggled with "On top" next to Auto-refresh, or changed under "Open new windows on top" in Settings.
+
+### 8. 📑 Side-by-Side Panels
+Pull the edge of the side panel wider to see "Pull a little wider" on the right, and once there is room for another panel it changes to "+". Click "+" to line up to 6 panels side by side (the actual number depends on your window or display width).
+
+* **Independent views**: Open separate searches, trends, saved words, or settings in each panel to follow multiple topics at once, such as sports games or your favorite topics. Close any panel you don't need with "×".
+* **Saved layout**: When 2 or more panels are open, closing and reopening the side panel restores your layout and search words. "Open in new window" carries the layout over too.
+* **Per-panel auto-refresh**: Auto-refresh runs for each panel and slows down as more panels are searching (up to once per second across all panels) to keep the load on Yahoo! Real-time Search down.
+
+### 9. 🕒 Past Posts
+Pick a date and time range under "Past posts" on a search screen to read posts from that period in newest-first order. You can go back up to 30 days; beyond 30 days, only posts displayed and saved on this device are shown.
+
+* **Open from the graph**: Click a point on the post count graph to open posts from that time window directly.
+* **Move through time**: Use the "Earlier" and "Later" buttons to move to the previous or next time window.
+* **Load in bulk**: Click "Load the rest" to load up to 1,000 posts at once.
+
+### 10. 💾 Save Displayed Posts
+Posts shown in your searches are saved on this device (inside your browser) along with the search words. Because only posts shown from now on are saved, installing v2.0.0 won't immediately show posts older than 30 days, but once 30 days pass you can look back at your saved posts under "Past posts". Saved posts are never sent anywhere.
+
+* **Control and delete**: On by default; turn it off or delete all saved posts anytime under "Save displayed posts" in Settings.
+* **Storage limit**: Holds up to 1 million posts (about 900 MB), deleting the oldest ones once full (removing this extension deletes them all).
+* **Export and import**: Use "Export saved posts" to save a file and "Import saved posts" to load it in another browser.
 
 ---
 
@@ -181,7 +216,7 @@ We've enriched the design settings so you don't get tired even after watching fo
 
 ## ◇ Privacy First Design
 
-This extension saves setting information only within your browser and does not send personal data to external servers. You can use it with peace of mind.
+Your settings, saved words, search history, displayed posts, and similar data are stored on this device. Only when you sign in with a Google account does this extension save your email address, name, profile image, settings, saved words, folders, block settings, and search history to Google's cloud service (Firebase) for sync; displayed posts are not synced. This extension does not collect browsing history or cookies, and never sells your data or uses it for ads.
 
 For details, please see our [Privacy Policy](PRIVACY_EN.md).
 
