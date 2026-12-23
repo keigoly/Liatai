@@ -158,6 +158,8 @@ export const PastControls = ({ t, language, keyword, period, onChange }: PastCon
         )}
         {/* 入りきらない時は、「〜」の後ろで 2 行にする（日付と時刻の間では折り返さない）。行の高さは、2 行でも変わらない */}
         <span className="leading-[14px]">{period ? formatPeriod(period, language).replace(/ (?=\d+:)/g, '\u00a0') : t('pastPosts')}</span>
+        {/* 日時を押すと変えられることを示す */}
+        {period && <svg className="flex-shrink-0" width="8" height="8" viewBox="0 0 8 8" fill="currentColor" aria-hidden="true"><path d="M0 2h8L4 7z" /></svg>}
       </button>
       {shiftButton(1)}
       {period && (
