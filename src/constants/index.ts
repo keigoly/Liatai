@@ -89,6 +89,12 @@ export const STORAGE_KEYS = {
     DEVICE_ID: 'sidestream_device_id',
     AUTH_LAST_SYNC: 'sidestream_auth_last_sync',
     WELCOME_COMPLETED: 'sidestream_welcome_completed',
+    // 横に並べた画面と、それぞれの検索ワード・取得元（このデバイスだけに保存する）
+    PANES: 'sidestream_panes',
+    // X の公式 API。鍵は**同期にもエクスポートにも入れない**（このデバイスの中だけに置く）
+    X_BEARER_TOKEN: 'sidestream_x_bearer_token',
+    X_REFRESH_INTERVAL: 'sidestream_x_refreshInterval',
+    X_TRENDS_CACHE: 'sidestream_x_trends_cache',
 } as const;
 
 // ストレージキー → Firestoreドキュメントのマッピング
@@ -139,6 +145,51 @@ export const DEFAULTS: {
     GRAPH_DEFAULT_PERIOD: '6h',
     BEST_POST_INTERVAL: 300000, // 5分
 };
+
+// ========== 通信 ==========
+/** Yahoo!リアルタイム検索の応答を待つ上限。過ぎたら失敗として扱い、読み込み中の表示を終わらせる。 */
+export const REALTIME_TIMEOUT_MS = 20000;
+
+/** 一覧の自動更新は、応答待ちを入れても 30 秒に 1 回はある。これより長く空いたら、止まっていた間の投稿を取り切れていないことがある。 */
+export const FEED_PAUSED_MS = 30000;
+
+/** 表示していない間はトレンドを取り直さないので、これより古くなっていたら、次に表示する時に取り直す。 */
+export const TRENDS_STALE_MS = 60000;
+
+// ========== 画面（横に並べる、同じ画面の 1 つ分） ==========
+export const PANES = {
+    MAX: 6,                   // 並べられる数の上限
+    WIDTH_PX: 360,            // 1 画面の元の幅（サイドパネルの最小の幅）。これがもう 1 つ入る所まで引っ張ると「＋」が出る
+    MAX_WIDTH_PX: 450,        // 1 画面の幅の上限
+    MIN_ADD_PX: 280,          // 枠をそこまで広げられない時に、足した画面がこれより細くなるなら「＋」を出さない
+    MIN_KEEP_PX: 250,         // 並べた画面がこれより細くなったら、右端から隠す
+    MIN_LAYOUT_PX: 345,       // ヘッダーの文字が、日本語でも英語でも切れずに並ぶ幅。これより狭い場所には、全体を縮めて収める
+    ADD_PX: 72,               // 「＋」を置くために、画面の右にいつも残す幅
+    MIN_GAP_PX: 28,           // 案内の文字が入る幅。これより細い残りは、画面を広げて埋める
+    EDGE_PX: 24,              // 枠を広げ切る、これだけ手前で「＋」を出す（広げられる幅の見込みが外れても、届くように）
+    SETTLE_DELAY_MS: 180,     // 幅が変わらなくなってから、止まったとみなすまでの時間
+    SETTLE_MS: 220,           // 画面を足した・閉じた時などに、ちょうど収まる幅へ揃える動きの長さ
+    REFRESH_SPACING_MS: 1000, // 全画面を合わせた Yahoo! への自動更新が、この間隔より詰まらないようにする
+    INITIAL_STAGGER_MS: 400,  // 開いた直後に全画面が同時に取りに行かないためのずらし
+} as const;
+
+// ========== X（公式 API） ==========
+export const X_API = {
+    BASE_URL: 'https://api.x.com/2',
+    ORIGIN: 'https://api.x.com/*',
+    CONSOLE_URL: 'https://console.x.com',
+    PRICING_URL: 'https://docs.x.com/x-api/getting-started/pricing',
+    WOEID_JAPAN: 23424856,
+    PAGE_SIZE: 10,           // 1 回に取る件数。件数ぶん課金されるので API の最小にする
+    MAX_TRENDS: 50,          // トレンドは件数によらず 1 回いくらなので、Yahoo! 側の表示と同じ数にする
+    TIMEOUT_MS: 15000,
+    TRENDS_CACHE_MS: 600000, // 10 分以内のトレンドは取り直さない（X 側の件数も最大 10 分遅れ）
+    // since_id は 7 日より前を指すとエラーになる。余裕を見てこれより古ければ付けない
+    SINCE_ID_MAX_AGE_MS: 6 * 86400000,
+} as const;
+
+/** X の自動更新の間隔。0 = しない。1 回ごとに費用がかかるので、既定は「しない」。 */
+export const X_INTERVAL_OPTIONS: readonly number[] = [0, 60000, 300000, 600000, 1800000];
 
 // ========== ランクカラー ==========
 export const RANK_COLORS = {

@@ -8,6 +8,11 @@ import { pushToRemote, onSyncChange, setLocalChangeTimestamp, addTombstones } fr
 import { collectIds, diffDeleted, isTombstoneDoc } from '../utils/tombstones';
 import { SYNC_KEY_MAP } from '../constants/index';
 
+// 同じキーを使っている他の場所へ、変わった値を伝える。
+// 画面を横に並べると、登録ワードの一覧が同時に 2 つ以上出る。伝えないと、後から保存した方がもう片方の変更を消してしまう。
+type PeerListener = (value: unknown, json: string) => void;
+const peers = new Map<string, Set<PeerListener>>();
+
 /**
  * ローカルストレージ + Firestore同期付きの状態管理フック
  * useLocalStorageと同じシグネチャ — ドロップイン置換可能
@@ -27,14 +32,46 @@ export function useSyncedStorage<T>(
     syncMapping && isTombstoneDoc(syncMapping.doc) ? collectIds(syncMapping.doc, value) : []
   );
 
+  // 最後に伝え合った値。同じ値を伝え返さないために覚えておく
+  const sharedJsonRef = useRef<string | null>(null);
+  // 他の場所から受け取った値。クラウドへ送るのは、変えた側だけが行う
+  const receivedRef = useRef<{ value: T } | null>(null);
+  useEffect(() => {
+    const receive: PeerListener = (next, json) => {
+      if (json === sharedJsonRef.current) return;
+      sharedJsonRef.current = json;
+      receivedRef.current = { value: next as T };
+      setValue(next as T);
+    };
+    const listeners = peers.get(key) ?? new Set<PeerListener>();
+    peers.set(key, listeners.add(receive));
+    return () => {
+      listeners.delete(receive);
+    };
+  }, [key]);
+
   // ローカルストレージへの保存
   useEffect(() => {
     saveStorage(key, value);
+
+    const json = JSON.stringify(value);
+    const isFirst = sharedJsonRef.current === null; // 開いた時の値は保存してあったものなので、伝えなくてよい
+    if (json === sharedJsonRef.current) return;
+    sharedJsonRef.current = json;
+    if (!isFirst) peers.get(key)?.forEach((receive) => receive(value, json));
   }, [key, value]);
 
   // Firestoreへのプッシュ（サインイン中 & ローカル起因の変更のみ）
   useEffect(() => {
+    const isReceived = receivedRef.current?.value === value;
+    receivedRef.current = null;
     if (!isSignedIn || !user || !syncMapping) return;
+
+    // 他の場所で変えた分は、そちらが墓標を付けて送る。ここでは次の差分の基準だけを合わせる
+    if (isReceived) {
+      if (isTombstoneDoc(syncMapping.doc)) prevIdsRef.current = collectIds(syncMapping.doc, value);
+      return;
+    }
 
     // リモート起因の変更ならスキップ
     if (JSON.stringify(value) === lastRemoteValueRef.current) {

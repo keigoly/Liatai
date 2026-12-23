@@ -15,7 +15,8 @@
     "https://search.yahoo.co.jp/*"
   ],
   "optional_host_permissions": [
-    "https://assist-search.yahooapis.jp/*"
+    "https://assist-search.yahooapis.jp/*",
+    "https://api.x.com/*"
   ],
   "side_panel": {
     "default_path": "index.html"

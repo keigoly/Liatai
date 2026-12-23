@@ -2,6 +2,7 @@
 
 import type { Tweet, TweetHashtag, TrendItem, TrendResult, FetchTweetsResult, TrendState, TransitionResult, GraphPeriod } from '../types/index';
 import { generateHashId, parseRelativeTime } from '../utils/helpers';
+import { REALTIME_TIMEOUT_MS } from '../constants/index';
 
 // Re-export types for backward compatibility
 export type { Tweet, TrendItem, TrendResult, FetchTweetsResult, TrendState, TransitionResult, GraphPeriod };
@@ -328,7 +329,7 @@ export const fetchRealtimeTweets = async (keyword: string, start: number = 1): P
   try {
     const targetUrl = `https://search.yahoo.co.jp/realtime/search?p=${encodeURIComponent(keyword)}&ei=UTF-8&ord=new${start > 1 ? `&b=${start}` : ''}`;
     console.log('[fetchRealtimeTweets] URL:', targetUrl, 'start:', start);
-    const response = await fetch(targetUrl);
+    const response = await fetch(targetUrl, { signal: AbortSignal.timeout(REALTIME_TIMEOUT_MS) });
     if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
 
     const htmlText = await response.text();
@@ -358,7 +359,7 @@ export const fetchRealtimeTweets = async (keyword: string, start: number = 1): P
 
   } catch (error) {
     console.error('[Service] Fetch tweets failed:', error);
-    return { best: null, timeline: [] };
+    return { best: null, timeline: [], failed: true };
   }
 };
 
@@ -474,7 +475,7 @@ export const fetchRealtimeTrends = async (): Promise<TrendResult> => {
   // 省略 (変更なし)
   try {
     const targetUrl = 'https://search.yahoo.co.jp/realtime';
-    const response = await fetch(targetUrl);
+    const response = await fetch(targetUrl, { signal: AbortSignal.timeout(REALTIME_TIMEOUT_MS) });
     if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
 
     const htmlText = await response.text();

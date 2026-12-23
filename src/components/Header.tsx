@@ -1,8 +1,9 @@
 // src/components/Header.tsx
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, type ReactNode } from 'react';
 import { useAutoAnimate } from '@formkit/auto-animate/react';
 import type { TranslationKey } from '../i18n/translations';
-import type { ViewType, HomeTabType, TabType } from '../types/index';
+import type { ViewType, HomeTabType, SourceMode, TabType } from '../types/index';
+import { PANES } from '../constants/index';
 import { useSuggest } from '../hooks/useSuggest';
 import { buildAssistItems } from '../utils/searchAssist';
 
@@ -18,6 +19,9 @@ interface HeaderProps {
   onSearch: () => void;
   onGoHome: () => void;
   trendUpdateTime: string;
+  /** 取得元の切り替え（トレンドと検索結果を見ている時だけ渡す）。 */
+  sourceTabs?: ReactNode;
+  searchSource: SourceMode;
   autoRefresh: boolean;
   setAutoRefresh: (val: boolean) => void;
   searchHistory: string[];
@@ -25,6 +29,10 @@ interface HeaderProps {
   onSuggestionClick: (word: string) => void;
   onClearAllHistory: () => void;
   isSyncMode?: boolean;  // 録画リプレイ中: ホーム非表示・検索ロック
+  /** いま横に並んでいる、同じ画面の数。 */
+  paneCount?: number;
+  /** この画面を閉じる。渡さない時は「×」を出さない。 */
+  onClose?: () => void;
 }
 
 export const Header = ({
@@ -39,6 +47,8 @@ export const Header = ({
   onSearch,
   onGoHome,
   trendUpdateTime,
+  sourceTabs,
+  searchSource,
   autoRefresh,
   setAutoRefresh,
   searchHistory,
@@ -46,6 +56,8 @@ export const Header = ({
   onSuggestionClick,
   onClearAllHistory,
   isSyncMode = false,
+  paneCount = 1,
+  onClose,
 }: HeaderProps) => {
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const searchContainerRef = useRef<HTMLDivElement>(null);
@@ -221,6 +233,12 @@ export const Header = ({
             {t('search')}
           </button>
         )}
+
+        {onClose && (
+          <button onClick={onClose} title={t('closePane')} aria-label={t('closePane')} className="flex-shrink-0 -mx-1 p-1.5 rounded-full text-gray-400 hover:text-white hover:bg-[var(--card-bg-color)] transition-colors">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+          </button>
+        )}
       </div>
 
       {/* 下段: タブ切り替え（録画リプレイ中は常にフィルタタブのみ表示） */}
@@ -243,7 +261,10 @@ export const Header = ({
       {/* 更新情報バー（録画リプレイ中は非表示） */}
       {!isSyncMode && (
       <div className="flex justify-between items-center px-4 py-1 bg-[var(--card-bg-color)] border-b border-[var(--border-color)] text-xs text-gray-400">
-        <span>{currentView === 'home' && homeTab === 'trends' ? trendUpdateTime : ''}</span>
+        <div className="flex items-center gap-2 min-w-0">
+          {sourceTabs}
+          <span className="truncate">{currentView === 'home' && homeTab === 'trends' ? trendUpdateTime : ''}</span>
+        </div>
 
         {showAutoRefresh && (
           <div className="flex items-center gap-3">
@@ -251,22 +272,26 @@ export const Header = ({
             {!window.location.search.includes('popup=true') && (
               <button
                 onClick={() => {
-                  // 現在の検索キーワードをURLパラメータに含める
                   const params = new URLSearchParams({ popup: 'true' });
-                  const currentInput = document.querySelector<HTMLInputElement>('input[type="text"]');
-                  if (currentInput?.value) params.set('q', currentInput.value);
+                  // 現在の検索キーワードをURLパラメータに含める。横に並んでいる時は、保存してある並びごと開く
+                  const isSideBySide = paneCount > 1;
+                  if (!isSideBySide) {
+                    if (inputValue) params.set('q', inputValue);
+                    if (currentView === 'search') params.set('source', searchSource);
+                  }
+                  const popupWidth = isSideBySide ? Math.max(paneCount * PANES.WIDTH_PX, window.innerWidth) : 420;
                   const popupHeight = Math.min(screen.availHeight - 40, 1200);
 
                   if (typeof chrome !== 'undefined' && chrome.windows) {
                     chrome.windows.create({
                       url: chrome.runtime.getURL(`index.html?${params.toString()}`),
                       type: 'popup',
-                      width: 420,
+                      width: popupWidth,
                       height: popupHeight,
                     });
                     window.close();
                   } else {
-                    window.open(`${window.location.pathname}?${params.toString()}`, '_blank', `width=420,height=${popupHeight},popup=true`);
+                    window.open(`${window.location.pathname}?${params.toString()}`, '_blank', `width=${popupWidth},height=${popupHeight},popup=true`);
                   }
                 }}
                 className="p-1.5 rounded-full hover:bg-[var(--bg-color)] transition-colors text-gray-400 hover:text-[var(--theme-color)]"
@@ -286,7 +311,7 @@ export const Header = ({
                 <div className={`block w-8 h-5 rounded-full transition-colors ${autoRefresh ? 'bg-[var(--theme-color)]' : 'bg-gray-600'}`}></div>
                 <div className={`dot absolute left-1 top-1 bg-white w-3 h-3 rounded-full transition-transform ${autoRefresh ? 'transform translate-x-3' : ''}`}></div>
               </div>
-              <span className="ml-2">{t('autoRefresh')}</span>
+              <span className="ml-2 whitespace-nowrap">{t('autoRefresh')}</span>
             </label>
           </div>
         )}

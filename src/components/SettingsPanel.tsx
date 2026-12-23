@@ -1,10 +1,12 @@
 // src/components/SettingsPanel.tsx
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useId, useRef } from 'react';
 import { useAutoAnimate } from '@formkit/auto-animate/react';
 import type { ThemeColor, BgMode, FontSize, NgSettings, NgWord, GraphPeriod } from '../types';
 import { STORAGE_KEYS, GRAPH_PERIOD_OPTIONS, BEST_POST_INTERVAL_OPTIONS } from '../constants/index';
 import type { Language, TranslationKey } from '../i18n/translations';
 import { useAuthContext } from '../contexts/AuthContext';
+import type { XAccess } from '../hooks/useXAccess';
+import { XSettings } from './XSettings';
 
 const RegExpSwitch: React.FC<{ checked: boolean; onChange: (checked: boolean) => void }> = ({ checked, onChange }) => {
   return (
@@ -157,6 +159,11 @@ interface SettingsPanelProps {
   setGraphDefaultPeriod: (period: GraphPeriod) => void;
   bestPostInterval: number;
   setBestPostInterval: (val: number) => void;
+  xAccess: XAccess;
+  xRefreshInterval: number;
+  setXRefreshInterval: (val: number) => void;
+  /** 「X の API」を開いた状態で出す（X の案内の「設定を開く」から来た時）。 */
+  startsAtX: boolean;
 }
 
 export const SettingsPanel: React.FC<SettingsPanelProps> = ({
@@ -165,8 +172,10 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   themeColor, setThemeColor, bgMode, setBgMode, fontSize, setFontSize,
   ngSettings, setNgSettings,
   graphDefaultPeriod, setGraphDefaultPeriod,
-  bestPostInterval, setBestPostInterval
+  bestPostInterval, setBestPostInterval,
+  xAccess, xRefreshInterval, setXRefreshInterval, startsAtX
 }) => {
+  const groupId = useId(); // 設定を並べて開いても、選択肢が画面ごとに分かれるようにする
   const [isLanguageSettingOpen, setIsLanguageSettingOpen] = useState(false);
   const [isTrendSettingOpen, setIsTrendSettingOpen] = useState(false);
   const [isSearchSettingOpen, setIsSearchSettingOpen] = useState(false);
@@ -176,6 +185,11 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   const [isDesignSettingOpen, setIsDesignSettingOpen] = useState(false);
   const [isStorageSettingOpen, setIsStorageSettingOpen] = useState(false);
   const [isOtherSettingOpen, setIsOtherSettingOpen] = useState(false);
+  const [isXSettingOpen, setIsXSettingOpen] = useState(startsAtX);
+  const xSectionRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (startsAtX) xSectionRef.current?.scrollIntoView({ block: 'start' });
+  }, [startsAtX]);
 
   // ★追加: アップデート情報用のState
   const [isUpdateInfoOpen, setIsUpdateInfoOpen] = useState(false);
@@ -205,6 +219,8 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
     STORAGE_KEYS.FOLDERS,
     STORAGE_KEYS.SEARCH_HISTORY,
     STORAGE_KEYS.REGISTERED_PANEL_TAB,
+    STORAGE_KEYS.PANES,
+    STORAGE_KEYS.X_REFRESH_INTERVAL,
   ];
 
   // ストレージ使用量を計算
@@ -267,7 +283,9 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
         const data = JSON.parse(text);
         for (const [key, value] of Object.entries(data)) {
           if ((ALL_STORAGE_KEYS as string[]).includes(key)) {
-            localStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value));
+            // 読む側（loadStorage）は JSON を期待する。登録タブの位置だけは、文字列のまま保存されている
+            const isPlainText = key === STORAGE_KEYS.REGISTERED_PANEL_TAB;
+            localStorage.setItem(key, isPlainText ? String(value) : JSON.stringify(value));
           }
         }
         alert('設定をインポートしました。ページを再読み込みしてください。');
@@ -296,6 +314,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   const clearAllStorage = () => {
     if (!confirm('全てのデータを削除しますか？\n登録ワード、フォルダ、検索履歴も全て削除されます。')) return;
     for (const key of ALL_STORAGE_KEYS) localStorage.removeItem(key);
+    xAccess.removeKey(); // X の鍵はエクスポートに入れないので、上の一覧には載せていない
     location.reload();
   };
 
@@ -519,7 +538,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
             ].map((option) => (
               <label key={option.value} className="flex items-center justify-between p-3 rounded-lg cursor-pointer border border-[var(--border-color)] hover:bg-[var(--card-bg-color)] transition-colors">
                 <div className="flex items-center gap-3">
-                  <input type="radio" name="language" value={option.value} checked={language === option.value} onChange={() => setLanguage(option.value)} className="accent-[var(--theme-color)] w-4 h-4" />
+                  <input type="radio" name={`${groupId}-language`} value={option.value} checked={language === option.value} onChange={() => setLanguage(option.value)} className="accent-[var(--theme-color)] w-4 h-4" />
                   <span className="text-sm text-white">{option.label}</span>
                 </div>
               </label>
@@ -572,7 +591,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
             {trendIntervalOptions.map((option) => (
               <label key={`trend-${option.value}`} className="flex items-center justify-between p-3 rounded-lg cursor-pointer border border-[var(--border-color)] hover:bg-[var(--card-bg-color)] transition-colors">
                 <div className="flex items-center gap-3">
-                  <input type="radio" name="trendRefreshInterval" value={option.value} checked={trendRefreshInterval === option.value} onChange={() => setTrendRefreshInterval(option.value)} className="accent-[var(--theme-color)] w-4 h-4" />
+                  <input type="radio" name={`${groupId}-trendRefreshInterval`} value={option.value} checked={trendRefreshInterval === option.value} onChange={() => setTrendRefreshInterval(option.value)} className="accent-[var(--theme-color)] w-4 h-4" />
                   <span className="text-sm text-white">{option.label}</span>
                 </div>
               </label>
@@ -592,7 +611,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
             {searchIntervalOptions.map((option, idx) => (
               <label key={`search-${option.value}-${idx}`} className="flex items-center justify-between p-3 rounded-lg cursor-pointer border border-[var(--border-color)] hover:bg-[var(--card-bg-color)] transition-colors">
                 <div className="flex items-center gap-3">
-                  <input type="radio" name="searchRefreshInterval" value={option.value} checked={searchRefreshInterval === option.value} onChange={() => setSearchRefreshInterval(option.value)} className="accent-[var(--theme-color)] w-4 h-4" />
+                  <input type="radio" name={`${groupId}-searchRefreshInterval`} value={option.value} checked={searchRefreshInterval === option.value} onChange={() => setSearchRefreshInterval(option.value)} className="accent-[var(--theme-color)] w-4 h-4" />
                   <span className="text-sm text-white">{option.label}</span>
                 </div>
               </label>
@@ -613,7 +632,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
             {GRAPH_PERIOD_OPTIONS.map((option) => (
               <label key={option.value} className="flex items-center justify-between p-3 rounded-lg cursor-pointer border border-[var(--border-color)] hover:bg-[var(--card-bg-color)] transition-colors">
                 <div className="flex items-center gap-3">
-                  <input type="radio" name="graphDefaultPeriod" value={option.value} checked={graphDefaultPeriod === option.value} onChange={() => setGraphDefaultPeriod(option.value)} className="accent-[var(--theme-color)] w-4 h-4" />
+                  <input type="radio" name={`${groupId}-graphDefaultPeriod`} value={option.value} checked={graphDefaultPeriod === option.value} onChange={() => setGraphDefaultPeriod(option.value)} className="accent-[var(--theme-color)] w-4 h-4" />
                   <span className="text-sm text-white">{option.label}</span>
                 </div>
               </label>
@@ -634,7 +653,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
             {BEST_POST_INTERVAL_OPTIONS.map((option, idx) => (
               <label key={`best-${option.value}-${idx}`} className="flex items-center justify-between p-3 rounded-lg cursor-pointer border border-[var(--border-color)] hover:bg-[var(--card-bg-color)] transition-colors">
                 <div className="flex items-center gap-3">
-                  <input type="radio" name="bestPostInterval" value={option.value} checked={bestPostInterval === option.value} onChange={() => setBestPostInterval(option.value)} className="accent-[var(--theme-color)] w-4 h-4" />
+                  <input type="radio" name={`${groupId}-bestPostInterval`} value={option.value} checked={bestPostInterval === option.value} onChange={() => setBestPostInterval(option.value)} className="accent-[var(--theme-color)] w-4 h-4" />
                   <span className="text-sm text-white">{option.label}</span>
                 </div>
               </label>
@@ -642,6 +661,20 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
           </div>
           <p className="text-xs text-gray-500 mt-3 px-1">{language === 'ja' ? 'ベストポストが更新される間隔です。短くすると頻繁に新しいベストポストが表示されます。' : 'How often the best post updates. Shorter intervals show new best posts more frequently.'}</p>
         </SettingsAccordion>
+
+        {/* X の API（鍵・自動更新の間隔・費用） */}
+        <div ref={xSectionRef}>
+          <SettingsAccordion
+            title={t('xSettings')}
+            currentValueLabel={xAccess.hasKey ? t('xKeySaved') : t('xKeyNotSet')}
+            currentLabelText={t('currentLabel')}
+            isOpen={isXSettingOpen}
+            onToggle={() => setIsXSettingOpen(!isXSettingOpen)}
+            isNew
+          >
+            <XSettings t={t} access={xAccess} refreshInterval={xRefreshInterval} setRefreshInterval={setXRefreshInterval} />
+          </SettingsAccordion>
+        </div>
 
         <SettingsAccordion
           title={t('ngSettings')}

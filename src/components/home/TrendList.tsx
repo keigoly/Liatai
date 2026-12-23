@@ -1,13 +1,18 @@
 // src/components/home/TrendList.tsx
 // トレンド一覧表示コンポーネント
 
+import type { TranslationKey } from '../../i18n/translations';
 import type { TrendItem } from '../../types/index';
 import { RANK_COLORS } from '../../constants/index';
+import { Notice, NoticeButton } from '../common/Notice';
+import { TrendListSkeleton } from '../common/Skeleton';
 
 interface TrendListProps {
+    t: (key: TranslationKey) => string;
     trends: TrendItem[];
     isLoading: boolean;
     onTrendClick: (keyword: string) => void;
+    onRetry: () => void;
 }
 
 const getRankColor = (rank: number): string => {
@@ -64,21 +69,15 @@ const TrendStatus = ({ state }: { state: string }) => {
     }
 };
 
-export const TrendList = ({ trends, isLoading, onTrendClick }: TrendListProps) => {
-    if (isLoading) {
-        return (
-            <div className="text-center py-10 text-gray-500">
-                <div className="animate-spin h-6 w-6 border-4 border-gray-500 rounded-full border-t-transparent mx-auto mb-2"></div>
-                トレンド取得中...
-            </div>
-        );
-    }
-
+export const TrendList = ({ t, trends, isLoading, onTrendClick, onRetry }: TrendListProps) => {
+    // 更新のたびに一覧を消さないよう、枠を出すのはまだ 1 件も無い時だけにする
     if (trends.length === 0) {
-        return (
-            <div className="text-center py-10 text-gray-500">
-                トレンドを取得できませんでした。
-            </div>
+        return isLoading ? (
+            <TrendListSkeleton label={t('loading')} />
+        ) : (
+            <Notice actions={<NoticeButton onClick={onRetry}>{t('retry')}</NoticeButton>}>
+                {t('trendsFailed')}
+            </Notice>
         );
     }
 
