@@ -1,7 +1,7 @@
 // 過去のポストを見る期間（作る・ずらす・見せ方・読み直し）のテスト。時刻はどの時差でも同じ結果になるように、その場所の時計で書く
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fieldsOf, formatDay, formatPeriod, formatPostTime, parsePeriod, periodOf, periodProblem, recentDays, shiftPeriod } from '../src/utils/period.ts';
+import { dayAfter, dayOf, fieldsOf, formatDay, formatPeriod, formatPostTime, isBeyondReach, parsePeriod, periodOf, periodProblem, recentDays, shiftPeriod } from '../src/utils/period.ts';
 
 const at = (day: number, hour = 0, minute = 0) => new Date(2026, 11, day, hour, minute).getTime();
 const seconds = (ms: number) => ms / 1000;
@@ -50,10 +50,39 @@ test('まだ来ていない期間と、30 日より前の期間は見られな�
   assert.equal(periodProblem(period(at(23 - 30), at(24 - 30)), NOW), null);
 });
 
+test('30 日より前でも、保存したポストがある一番古い日までは見られる', () => {
+  const [day41, day40, day39] = [41, 40, 39].map((ago) => period(at(23 - ago), at(24 - ago)));
+  const saved = dayOf(at(23 - 40));
+  assert.deepEqual([day41, day40, day39].map((p) => periodProblem(p, NOW, saved)), ['tooOld', null, null]);
+  assert.equal(periodProblem(day39, NOW), 'tooOld');
+  // 保存した日が新しくても、Yahoo! で見られる範囲は狭まらない
+  assert.equal(periodProblem(period(at(23 - 30), at(24 - 30)), NOW, dayOf(at(23))), null);
+  assert.equal(periodProblem(period(at(24), at(25)), NOW, saved), 'future');
+});
+
+test('Yahoo! から出すのは、一部でも 30 日以内に掛かっている期間だけ', () => {
+  assert.equal(isBeyondReach(period(at(23 - 30), at(24 - 30)), NOW), false);
+  assert.equal(isBeyondReach(period(at(23 - 30, 21), at(23 - 30, 22)), NOW), true);
+});
+
+test('次の日の始まり。月をまたいでも合う', () => {
+  assert.equal(dayAfter(dayOf(at(20, 23, 59))), at(21));
+  assert.equal(dayAfter('2026-12-31'), new Date(2027, 0, 1).getTime());
+});
+
+test('去年より前の日には、曜日の代わりに年を付ける。Yahoo! で見られる先月の日には付けない', () => {
+  const [old, january] = [new Date(2025, 11, 20, 21, 34, 5).getTime(), new Date(2027, 0, 5, 12).getTime()];
+  assert.equal(formatDay('2025-12-20', 'ja', NOW), '2025/12/20');
+  assert.equal(formatPeriod(period(old - 5000, old + 55000), 'ja', NOW), '2025/12/20 21:34〜21:35');
+  assert.equal(formatPostTime(old, NOW), '2025/12/20 21:34:05');
+  assert.equal(formatDay('2026-12-20', 'ja', january), '12/20(日)');
+  assert.equal(formatDay('2026-02-20', 'ja', NOW), '2/20(金)');
+});
+
 test('見せ方。0:00 に終わる時はその日の 24:00 とし、日をまたぐ時だけ終わりの日付も出す', () => {
   assert.equal(formatPeriod(period(at(20, 21), at(20, 22, 5)), 'ja'), '12/20(日) 21:00〜22:05');
   assert.equal(formatPeriod(period(at(20), at(21)), 'ja'), '12/20(日) 0:00〜24:00');
-  assert.equal(formatPeriod(period(at(20, 23, 30), at(21, 0, 30)), 'ja'), '12/20(日) 23:30〜12/21 0:30');
+  assert.equal(formatPeriod(period(at(20, 23, 30), at(21, 0, 30)), 'ja'), '12/20 23:30〜12/21 0:30');
   assert.equal(formatPeriod(period(at(20, 21), at(20, 22)), 'en'), 'Sun, 12/20 21:00 – 22:00');
 });
 
@@ -68,11 +97,12 @@ test('選べる日は、今日から 30 日前まで。新しい順', () => {
   assert.equal(formatDay('2026-12-20', 'en'), 'Sun, 12/20');
 });
 
-test('保存した値や URL の値の読み直し。壊れた値と、もうさかのぼれない期間は無し（最新に戻る）', () => {
+test('保存した値や URL の値の読み直し。壊れた値と、まだ来ていない期間は無し（最新に戻る）', () => {
   const saved = period(at(20, 21), at(20, 22));
   assert.deepEqual(parsePeriod({ ...saved, other: 1 }, NOW), saved);
   assert.deepEqual(parsePeriod({ since: String(saved.since), until: String(saved.until) }, NOW), saved);
-  assert.equal(parsePeriod(saved, NOW + 31 * 86400000), undefined);
+  assert.deepEqual(parsePeriod(saved, NOW + 400 * 86400000), saved);
+  assert.equal(parsePeriod(saved, at(19)), undefined);
   for (const broken of [undefined, null, 'abc', 1, [], {}, { since: saved.since }, { since: null, until: null }, { since: 'x', until: saved.until }, { since: saved.until, until: saved.since }, { since: saved.since + 0.5, until: saved.until }]) {
     assert.equal(parsePeriod(broken, NOW), undefined);
   }

@@ -9,7 +9,8 @@
     "sidePanel",
     "windows",
     "tabs",
-    "identity"
+    "identity",
+    "unlimitedStorage"
   ],
   "host_permissions": [
     "https://search.yahoo.co.jp/*"

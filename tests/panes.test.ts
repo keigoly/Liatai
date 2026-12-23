@@ -94,10 +94,10 @@ test('隠れた画面は、次に開いた時も隠れたままで、中身は�
 
 const period = { since: NOW / 1000 - 7200, until: NOW / 1000 - 3601 };
 
-test('過去のポストを見ていた画面は、その期間のまま戻る。もうさかのぼれない期間は、最新に戻す', () => {
+test('過去のポストを見ていた画面は、何日経っても、その期間のまま戻る（30 日を過ぎたら、保存したポストが出る）', () => {
   const current = row(named({ ...search('地震'), period }, search('天気')));
   assert.deepEqual(reopen(current), current);
-  assert.deepEqual(reopen(current, NOW + 31 * 86400000), row(named(search('地震'), search('天気'))));
+  assert.deepEqual(reopen(current, NOW + 31 * 86400000), current);
 });
 
 test('期間は、検索を見ている画面にだけ残す', () => {

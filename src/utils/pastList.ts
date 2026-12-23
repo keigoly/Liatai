@@ -20,12 +20,13 @@ export const EMPTY_PAST: PastList = { blocks: [], count: 0, left: 0 };
 export const appendPast = (list: PastList, posts: Tweet[], left: number): PastList => {
   const fresh = withoutKnown(posts, list.blocks.flat());
   if (fresh.length === 0) return { ...list, left: 0 };
-  const last = list.blocks.at(-1);
-  const blocks = last && last.length < PAST.BLOCK_SIZE
-    ? [...list.blocks.slice(0, -1), [...last, ...fresh]]
-    : [...list.blocks, fresh];
+  const last = list.blocks.at(-1) ?? [];
+  const isFull = last.length >= PAST.BLOCK_SIZE;
+  const blocks = isFull ? [...list.blocks] : list.blocks.slice(0, -1);
+  const rest = isFull ? fresh : [...last, ...fresh];
+  for (let i = 0; i < rest.length; i += PAST.BLOCK_SIZE) blocks.push(rest.slice(i, i + PAST.BLOCK_SIZE));
   return { blocks, count: list.count + fresh.length, left: Math.max(0, left) };
 };
 
-/** 続きを取る起点（一番下の投稿の番号）。まだ無ければ空。 */
-export const oldestPastId = ({ blocks }: PastList): string => blocks.at(-1)?.at(-1)?.id ?? '';
+/** 続きを取る起点（一番下の投稿）。 */
+export const oldestPast = ({ blocks }: PastList): Tweet | undefined => blocks.at(-1)?.at(-1);

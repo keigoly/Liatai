@@ -29,6 +29,8 @@ interface HeaderProps {
   onRemoveHistory: (word: string) => void;
   onSuggestionClick: (word: string) => void;
   onClearAllHistory: () => void;
+  /** 検索中の語（検索欄に打ちかけの語ではない）。 */
+  keyword: string;
   /** 過去のポストを見ている時の期間。 */
   period?: PostPeriod;
   /** 過去のポストを見る期間を変える（渡さなければ最新に戻る）。過去を見られない所では渡さない。 */
@@ -59,6 +61,7 @@ export const Header = ({
   onRemoveHistory,
   onSuggestionClick,
   onClearAllHistory,
+  keyword,
   period,
   onPeriodChange,
   isSyncMode = false,
@@ -283,7 +286,7 @@ export const Header = ({
       {!isSyncMode && (
       <div className="relative flex justify-between items-center gap-2 px-4 py-1 bg-[var(--card-bg-color)] border-b border-[var(--border-color)] text-xs text-gray-400 [container-type:inline-size]">
         {currentView === 'search' && onPeriodChange
-          ? <PastControls t={t} language={language} period={period} onChange={onPeriodChange} />
+          ? <PastControls t={t} language={language} keyword={keyword} period={period} onChange={onPeriodChange} />
           : <span className="truncate">{currentView === 'home' && homeTab === 'trends' ? trendUpdateTime : ''}</span>}
 
         {showAutoRefresh && (

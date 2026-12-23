@@ -2,6 +2,7 @@
 // ツイート取得・管理フック
 
 import { useState, useRef, useCallback, useEffect } from 'react';
+import { logPosts } from '../lib/postLog';
 import { fetchRealtimeTweets, fetchMoreTweets, fetchOlderTweets, fetchTweetsAtTime } from '../services/realtimeService';
 import { sortNewestFirst, isRelevantToKeyword } from '../utils/helpers';
 import { appendOlder, oldestIdOf, prependNewer } from '../utils/tweetList';
@@ -36,6 +37,8 @@ interface UseTweetsProps {
     scrollContainerRef: React.RefObject<HTMLDivElement | null>;
     setIsScrolled: (value: boolean) => void;
     bestPostInterval: number;
+    /** 表示した投稿を、このデバイスに保存する（設定で切れる）。 */
+    isLogging: boolean;
 }
 
 const EMPTY_LIST: TweetList = { tweets: [], hasMore: true };
@@ -46,6 +49,7 @@ export function useTweets({
     scrollContainerRef,
     setIsScrolled,
     bestPostInterval,
+    isLogging,
 }: UseTweetsProps): UseTweetsState {
     const [list, setList] = useState<TweetList>(EMPTY_LIST);
     const { tweets, hasMore: hasMoreTweets } = list;
@@ -162,6 +166,10 @@ export function useTweets({
             }
 
             const initialList = (effectiveBest ? [effectiveBest, ...sortedTimeline] : sortedTimeline).slice(0, DEFAULTS.MAX_TWEETS);
+            if (isLogging) {
+                // 自動更新では同じ投稿が何度も届くので、初めて届いた分だけを保存する
+                void logPosts(query, isBackground ? initialList.filter(t => !tweetIdsRef.current.has(t.id) && !pendingIdsRef.current.has(t.id)) : initialList);
+            }
 
             if (isReplacing && isScrolled) {
                 // 読んでいる場所は動かさず、「最新のポストへ」を押した時に入れ替える
@@ -191,7 +199,7 @@ export function useTweets({
         } finally {
             if (!isBackground && seq === searchSeq.current) setIsTweetLoading(false);
         }
-    }, [searchKeyword, isScrolled, bestPostInterval, addNewer, queuePending, resetLoadMore, clearPending]);
+    }, [searchKeyword, isScrolled, bestPostInterval, isLogging, addNewer, queuePending, resetLoadMore, clearPending]);
 
     // SYNC モード用: Snowflake ID で特定時刻のツイートを直接取得する
     // 放送時間帯にジャンプし、3ページ分（約60件）を連続取得して一括セットする
@@ -301,6 +309,7 @@ export function useTweets({
                 if (seq !== moreSeq.current) return;
                 setList(prev => appendOlder(prev, older));
                 if (older.length === 0) break;
+                if (isLogging) void logPosts(searchKeyword, older);
                 loadedCount += older.length;
                 fromId = older[older.length - 1].id;
             }
@@ -311,7 +320,7 @@ export function useTweets({
         }
         keepCount.current = shownCount + loadedCount;
         setIsLoadingMore(false);
-    }, [searchKeyword, isLoadingMore, tweets]);
+    }, [searchKeyword, isLoadingMore, tweets, isLogging]);
 
     return {
         tweets,

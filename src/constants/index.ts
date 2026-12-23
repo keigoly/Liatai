@@ -88,6 +88,8 @@ export const STORAGE_KEYS = {
     BEST_POST_INTERVAL: 'sidestream_settings_bestPostInterval',
     // 新しいウィンドウを最前面で開くか（ディスプレイの大きさなどで変わるので、このデバイスだけに保存する）
     ALWAYS_ON_TOP: 'sidestream_settings_alwaysOnTop',
+    // 表示したポストを保存するか（保存する場所がこのデバイスなので、設定もこのデバイスだけに保存する）
+    SAVE_POSTS: 'sidestream_settings_savePosts',
     DEVICE_ID: 'sidestream_device_id',
     AUTH_LAST_SYNC: 'sidestream_auth_last_sync',
     WELCOME_COMPLETED: 'sidestream_welcome_completed',
@@ -129,6 +131,7 @@ export const DEFAULTS: {
     GRAPH_DEFAULT_PERIOD: GraphPeriod;
     BEST_POST_INTERVAL: number;
     ALWAYS_ON_TOP: boolean;
+    SAVE_POSTS: boolean;
 } = {
     LANGUAGE: 'ja',
     AUTO_REFRESH: true,
@@ -144,6 +147,7 @@ export const DEFAULTS: {
     GRAPH_DEFAULT_PERIOD: '6h',
     BEST_POST_INTERVAL: 300000, // 5分
     ALWAYS_ON_TOP: true,
+    SAVE_POSTS: true,
 };
 
 /** 「もっと見る」を 1 回押した時に足す件数。 */
@@ -156,6 +160,15 @@ export const PAST = {
     BULK_COUNT: 1000,         // 残りをまとめて読み込む時に、1 回押すごとに足す件数の上限
     BLOCK_SIZE: 100,          // 一覧を描き直す単位
     REQUEST_SPACING_MS: 200,  // 続けて取る時に、これより詰めて頼まない
+} as const;
+
+// ========== 表示したポストの保存 ==========
+export const POST_LOG = {
+    FORMAT: 'riatai-posts',   // 書き出したファイルの 1 行目に入れる、形式の名前
+    VERSION: 1,               // 書き出す項目の意味を変えたら上げる（前の版のファイルも、読めるようにしておく）
+    MAX_POSTS: 1_000_000,     // これを超えたら、古いポストから消す
+    POST_BYTES: 900,          // 1 件が使う容量の目安（2026-12-24 に、実物と同じ大きさの 10 万件で実測）
+    BATCH_SIZE: 1000,         // 書き出し・読み込みで、1 回に扱う件数
 } as const;
 
 // ========== 通信 ==========

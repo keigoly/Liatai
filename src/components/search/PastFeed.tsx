@@ -86,7 +86,7 @@ const ROW_BUTTON = 'flex-shrink-0 px-2.5 py-1 rounded-full border border-[var(--
 export const PastFeed = ({
   t, language, keyword, period, isReady, activeTab, filter, openMenuId, isScrolled, scrollRef, onMenuToggle, onHashtagClick, onAddNgUser,
 }: PastFeedProps) => {
-  const { list: { blocks, count, left }, status, loadMore, stop } = usePastPosts({ keyword, period, isReady });
+  const { list: { blocks, count, left }, status, isSaved, loadMore, stop } = usePastPosts({ keyword, period, isReady });
   const isLoading = status === 'loading';
   const total = count + left;
   const hasShown = blocks.some((posts) => filter(posts).length > 0);
@@ -134,10 +134,11 @@ export const PastFeed = ({
 
       {total === 0 && isLoading && <PostListSkeleton label={t('loading')} />}
       {total === 0 && status === 'failed' && failure(() => loadMore(PAST.FIRST_COUNT))}
-      {total === 0 && status === 'idle' && <p className="text-center py-20 text-gray-500 text-sm">{t('noPastPosts')}</p>}
+      {total === 0 && status === 'idle' && <p className="text-center py-20 text-gray-500 text-sm">{t(isSaved ? 'noSavedPosts' : 'noPastPosts')}</p>}
 
       {total > 0 && (
         <>
+          {isSaved && <p className="px-4 py-3 border-b border-[var(--border-color)] text-xs leading-relaxed text-gray-400">{t('savedNote')}</p>}
           {/* タブを替えたら、束ごと作り直す（1 件も合わずに縮んでいた束が、一度に中身を出さないように） */}
           <div key={activeTab} className={openMenuId ? undefined : 'isolate'} style={{ animation: 'tweet-list-in 0.5s ease-out' }}>
             {blocks.map((posts, index) => (

@@ -101,6 +101,7 @@ export const Pane = ({
     scrollContainerRef: scrollRef,
     setIsScrolled,
     bestPostInterval: settings.bestPostInterval,
+    isLogging: !isEmbedded,
   });
   const { tweets, loadTweets, resetTweets, filterTweets } = tweetsState;
 
@@ -206,6 +207,7 @@ export const Pane = ({
         onRemoveHistory={history.removeFromHistory}
         onSuggestionClick={searchFor}
         onClearAllHistory={history.clearAllHistory}
+        keyword={keyword}
         period={period}
         onPeriodChange={isEmbedded ? undefined : showPeriod}
         isSyncMode={replay.isActive}
@@ -267,6 +269,8 @@ export const Pane = ({
                 setBestPostInterval={settings.setBestPostInterval}
                 alwaysOnTop={settings.alwaysOnTop}
                 setAlwaysOnTop={settings.setAlwaysOnTop}
+                savePosts={settings.savePosts}
+                setSavePosts={settings.setSavePosts}
               />
             )}
           </div>

@@ -39,6 +39,10 @@ export interface SettingsState {
     // 新しいウィンドウを最前面で開く
     alwaysOnTop: boolean;
     setAlwaysOnTop: React.Dispatch<React.SetStateAction<boolean>>;
+
+    // 表示したポストの保存
+    savePosts: boolean;
+    setSavePosts: React.Dispatch<React.SetStateAction<boolean>>;
 }
 
 export function useSettings(): SettingsState {
@@ -92,6 +96,11 @@ export function useSettings(): SettingsState {
         DEFAULTS.ALWAYS_ON_TOP
     );
 
+    const [savePosts, setSavePosts] = useSyncedStorage<boolean>(
+        STORAGE_KEYS.SAVE_POSTS,
+        DEFAULTS.SAVE_POSTS
+    );
+
     // NG設定用のラッパー関数
     const setNgSettings = (newSettings: NgSettings | ((prev: NgSettings) => NgSettings)) => {
         setNgSettingsState(prev => {
@@ -120,5 +129,7 @@ export function useSettings(): SettingsState {
         setBestPostInterval,
         alwaysOnTop,
         setAlwaysOnTop,
+        savePosts,
+        setSavePosts,
     };
 }
