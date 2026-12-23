@@ -167,7 +167,6 @@ const parseTweetElement = (el: Element): Omit<Tweet, 'isBest'> | null => {
 
     const timeEl = el.querySelector('[class*="Tweet_time__"]');
     const timestamp = timeEl?.textContent?.trim() || "";
-    const createdAt = parseRelativeTime(timestamp);
 
     let tweetId = "";
     let url = "";
@@ -190,6 +189,8 @@ const parseTweetElement = (el: Element): Omit<Tweet, 'isBest'> | null => {
       }
     }
 
+    // 「3秒前」や「昨日 18:07」からは正しい時刻が読めないので、番号から出す（保存すると、ずれたまま残る）
+    const createdAt = tweetId ? snowflakeIdToTimestamp(tweetId) : parseRelativeTime(timestamp);
     if (!tweetId) tweetId = generateHashId(handle + text);
 
     const searchScope = bodyContainer || el;
@@ -372,6 +373,9 @@ export const timestampToSnowflakeId = (timestampMs: number): string => {
   const ts = BigInt(Math.floor(timestampMs));
   return ((ts - TWITTER_EPOCH) << 22n).toString();
 };
+/** 番号から、投稿した時刻（ミリ秒）を出す。Yahoo! の JSON の時刻と同じく、秒より下は切り捨てる。 */
+const snowflakeIdToTimestamp = (id: string): number =>
+  Math.floor(Number((BigInt(id) >> 22n) + TWITTER_EPOCH) / 1000) * 1000;
 export const fetchTweetsAtTime = async (keyword: string, timestampMs: number): Promise<Tweet[]> => {
   const syntheticId = timestampToSnowflakeId(timestampMs);
   return fetchMoreTweets(keyword, syntheticId, 0);
