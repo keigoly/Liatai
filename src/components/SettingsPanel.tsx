@@ -1,13 +1,11 @@
 // src/components/SettingsPanel.tsx
-import React, { useState, useEffect, useId, useRef } from 'react';
+import React, { useState, useEffect, useId } from 'react';
 import { useAutoAnimate } from '@formkit/auto-animate/react';
 import type { ThemeColor, BgMode, FontSize, NgSettings, NgWord, GraphPeriod } from '../types';
 import { STORAGE_KEYS, GRAPH_PERIOD_OPTIONS, BEST_POST_INTERVAL_OPTIONS } from '../constants/index';
 import type { Language, TranslationKey } from '../i18n/translations';
 import { useAuthContext } from '../contexts/AuthContext';
-import type { XAccess } from '../hooks/useXAccess';
 import { canStayOnTop } from '../utils/newWindow';
-import { XSettings } from './XSettings';
 
 const RegExpSwitch: React.FC<{ checked: boolean; onChange: (checked: boolean) => void }> = ({ checked, onChange }) => {
   return (
@@ -162,11 +160,6 @@ interface SettingsPanelProps {
   setBestPostInterval: (val: number) => void;
   alwaysOnTop: boolean;
   setAlwaysOnTop: (val: boolean) => void;
-  xAccess: XAccess;
-  xRefreshInterval: number;
-  setXRefreshInterval: (val: number) => void;
-  /** 「X の API」を開いた状態で出す（X の案内の「設定を開く」から来た時）。 */
-  startsAtX: boolean;
 }
 
 export const SettingsPanel: React.FC<SettingsPanelProps> = ({
@@ -176,8 +169,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   ngSettings, setNgSettings,
   graphDefaultPeriod, setGraphDefaultPeriod,
   bestPostInterval, setBestPostInterval,
-  alwaysOnTop, setAlwaysOnTop,
-  xAccess, xRefreshInterval, setXRefreshInterval, startsAtX
+  alwaysOnTop, setAlwaysOnTop
 }) => {
   const groupId = useId(); // 設定を並べて開いても、選択肢が画面ごとに分かれるようにする
   const [isLanguageSettingOpen, setIsLanguageSettingOpen] = useState(false);
@@ -189,11 +181,6 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   const [isDesignSettingOpen, setIsDesignSettingOpen] = useState(false);
   const [isStorageSettingOpen, setIsStorageSettingOpen] = useState(false);
   const [isOtherSettingOpen, setIsOtherSettingOpen] = useState(false);
-  const [isXSettingOpen, setIsXSettingOpen] = useState(startsAtX);
-  const xSectionRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (startsAtX) xSectionRef.current?.scrollIntoView({ block: 'start' });
-  }, [startsAtX]);
 
   // ★追加: アップデート情報用のState
   const [isUpdateInfoOpen, setIsUpdateInfoOpen] = useState(false);
@@ -224,7 +211,6 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
     STORAGE_KEYS.SEARCH_HISTORY,
     STORAGE_KEYS.REGISTERED_PANEL_TAB,
     STORAGE_KEYS.PANES,
-    STORAGE_KEYS.X_REFRESH_INTERVAL,
     STORAGE_KEYS.ALWAYS_ON_TOP,
   ];
 
@@ -319,7 +305,6 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   const clearAllStorage = () => {
     if (!confirm('全てのデータを削除しますか？\n登録ワード、フォルダ、検索履歴も全て削除されます。')) return;
     for (const key of ALL_STORAGE_KEYS) localStorage.removeItem(key);
-    xAccess.removeKey(); // X の鍵はエクスポートに入れないので、上の一覧には載せていない
     location.reload();
   };
 
@@ -680,20 +665,6 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
           </div>
           <p className="text-xs text-gray-500 mt-3 px-1">{language === 'ja' ? 'ベストポストが更新される間隔です。短くすると頻繁に新しいベストポストが表示されます。' : 'How often the best post updates. Shorter intervals show new best posts more frequently.'}</p>
         </SettingsAccordion>
-
-        {/* X の API（鍵・自動更新の間隔・費用） */}
-        <div ref={xSectionRef}>
-          <SettingsAccordion
-            title={t('xSettings')}
-            currentValueLabel={xAccess.hasKey ? t('xKeySaved') : t('xKeyNotSet')}
-            currentLabelText={t('currentLabel')}
-            isOpen={isXSettingOpen}
-            onToggle={() => setIsXSettingOpen(!isXSettingOpen)}
-            isNew
-          >
-            <XSettings t={t} access={xAccess} refreshInterval={xRefreshInterval} setRefreshInterval={setXRefreshInterval} />
-          </SettingsAccordion>
-        </div>
 
         <SettingsAccordion
           title={t('ngSettings')}

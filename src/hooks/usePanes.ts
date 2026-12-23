@@ -3,17 +3,11 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { PANES, STORAGE_KEYS } from '../constants/index';
-import type { SourceMode } from '../types/index';
 import { addPane, hidePanes, openWithSearch, removePane, restorePanes, toSavedPanes, updatePane, type PanePatch, type PaneRow } from '../utils/panes';
 import { loadStorage, saveStorage } from '../utils/storage';
 
-export interface InitialSearch {
-  keyword: string;
-  source: SourceMode | null;
-}
-
 export interface PanesState extends PaneRow {
-  /** 取得を始めてよい数。開いてから枠に入る数が分かるまでは、左端の 1 つだけ（入らない画面で、X の費用がかからないように）。 */
+  /** 取得を始めてよい数。開いてから枠に入る数が分かるまでは、左端の 1 つだけ（入らない画面のために、取りに行かないように）。 */
   activeCount: number;
   update: (id: string, patch: PanePatch) => void;
   /** もう 1 つ出す。 */
@@ -25,16 +19,16 @@ export interface PanesState extends PaneRow {
 }
 
 interface UsePanesProps {
-  /** 開いてすぐ左端の画面で検索する語（新しいウィンドウで開いた時）。 */
-  initialSearch: InitialSearch | null;
+  /** 開いてすぐ左端の画面で検索する語（新しいウィンドウで開いた時）。無い時は空。 */
+  initialKeyword: string;
   /** 他の画面に埋め込まれている時。画面は 1 つだけで、並びの保存もしない。 */
   isEmbedded: boolean;
 }
 
-export function usePanes({ initialSearch, isEmbedded }: UsePanesProps): PanesState {
+export function usePanes({ initialKeyword, isEmbedded }: UsePanesProps): PanesState {
   const [row, setRow] = useState<PaneRow>(() => {
     const restored = restorePanes(isEmbedded ? [] : loadStorage<unknown>(STORAGE_KEYS.PANES, []), PANES.MAX);
-    return initialSearch ? openWithSearch(restored, initialSearch.keyword, initialSearch.source) : restored;
+    return initialKeyword ? openWithSearch(restored, initialKeyword) : restored;
   });
   const [isFitted, setIsFitted] = useState(false);
 

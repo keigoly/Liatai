@@ -1,12 +1,10 @@
 // src/utils/panes.ts
 // 画面（横に並べる、同じ画面の 1 つ分）の並びを扱う純粋関数
 
-import type { PaneState, SourceMode } from '../types/index';
-
-export const isSourceMode = (value: unknown): value is SourceMode => value === 'yahoo' || value === 'x' || value === 'both';
+import type { PaneState } from '../types/index';
 
 /** 開いたばかりの画面。拡張機能を開いた時と同じく、トレンドから始める。 */
-export const newPane = (id: string): PaneState => ({ id, view: 'home', homeTab: 'trends', keyword: '', searchSource: 'yahoo' });
+export const newPane = (id: string): PaneState => ({ id, view: 'home', homeTab: 'trends', keyword: '' });
 
 /** 横に並んだ画面の全部。 */
 export interface PaneRow {
@@ -18,27 +16,21 @@ export interface PaneRow {
 
 // ========== 保存と復元 ==========
 
-export type SavedPane = Pick<PaneState, 'keyword' | 'searchSource'> & { isHidden?: true };
+export type SavedPane = Pick<PaneState, 'keyword'> & { isHidden?: true };
 
 /**
  * 保存する形。検索を見ていない画面は、次に開いた時もトレンドから始まる。
  * 1 つだけで使っている間は、並べる機能が入る前と同じく、見ている検索も残さない。
  */
 export const toSavedPanes = ({ panes, count }: PaneRow): SavedPane[] =>
-  panes.map(({ view, keyword, searchSource }, index) => ({
+  panes.map(({ view, keyword }, index) => ({
     keyword: view === 'search' && (index > 0 || count > 1) ? keyword : '',
-    searchSource,
     ...(index >= count && { isHidden: true }),
   }));
 
 const restorePane = (saved: Record<string, unknown>, index: number): PaneState => {
   const keyword = typeof saved.keyword === 'string' ? saved.keyword.trim() : '';
-  return {
-    ...newPane(`pane-${index + 1}`),
-    view: keyword ? 'search' : 'home',
-    keyword,
-    searchSource: isSourceMode(saved.searchSource) ? saved.searchSource : 'yahoo',
-  };
+  return { ...newPane(`pane-${index + 1}`), view: keyword ? 'search' : 'home', keyword };
 };
 
 /** 保存してあった並びに戻す。何も無い時は 1 つから始める。手で書き換えられた値が入っていても壊れないようにする。 */
@@ -55,9 +47,8 @@ export type PanePatch = Partial<Omit<PaneState, 'id'>>;
 export const updatePane = ({ panes, count }: PaneRow, id: string, patch: PanePatch): PaneRow =>
   ({ panes: panes.map((pane) => (pane.id === id ? { ...pane, ...patch } : pane)), count });
 
-/** 左端の画面を検索から始める（新しいウィンドウで開いた時など）。source が無い時は、前に選んでいた取得元を使う。 */
-export const openWithSearch = (row: PaneRow, keyword: string, source: SourceMode | null): PaneRow =>
-  updatePane(row, row.panes[0].id, { view: 'search', keyword, ...(source && { searchSource: source }) });
+/** 左端の画面を検索から始める（新しいウィンドウで開いた時など）。 */
+export const openWithSearch = (row: PaneRow, keyword: string): PaneRow => updatePane(row, row.panes[0].id, { view: 'search', keyword });
 
 /** もう 1 つ出す。隠れている画面があればそれを戻し、無ければ開いたばかりの画面を右端に足す。 */
 export const addPane = (row: PaneRow, id: string, max: number): PaneRow => {

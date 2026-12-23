@@ -5,14 +5,10 @@ import { useState, useEffect, useRef } from 'react';
 import { STORAGE_KEYS } from './constants/index';
 
 // フック
-import {
-  useLocalStorage, usePanes, useSettings, useSearchHistory, useTheme, useXAccess, useYahooTrends,
-  type InitialSearch,
-} from './hooks/index';
+import { usePanes, useSettings, useSearchHistory, useTheme, useYahooTrends } from './hooks/index';
 import { useLanguage } from './hooks/useLanguage';
-import { PANES, REPLAY, X_INTERVAL_OPTIONS } from './constants/index';
+import { PANES, REPLAY } from './constants/index';
 import { isNewWindow, keepSearchInUrl } from './utils/newWindow';
-import { isSourceMode } from './utils/panes';
 
 // NextGenTV ブリッジ
 import { bridgeState, setBridgeOnInit, setBridgeOnTimeUpdate, setBridgeOnLiveCollect, getBroadcastTimestamp } from './lib/nextgentv-bridge';
@@ -21,14 +17,6 @@ import { useLiveCollector } from './hooks/useLiveCollector';
 // コンポーネント
 import { PaneBoard, type PaneHandle, type SharedState } from './components/panes';
 import { WelcomeScreen } from './components/WelcomeScreen';
-
-/** URL に付いている検索（新しいウィンドウで開いた時）。 */
-const readInitialSearch = (): InitialSearch | null => {
-  const params = new URLSearchParams(window.location.search);
-  const keyword = params.get('q');
-  const source = params.get('source');
-  return keyword ? { keyword, source: isSourceMode(source) ? source : null } : null;
-};
 
 function App() {
   // ========== ウェルカム画面 ==========
@@ -49,10 +37,11 @@ function App() {
   });
 
   // ========== 画面の並び ==========
-  const [initialSearch] = useState(readInitialSearch);
+  // URL に付いている検索ワード（新しいウィンドウで開いた時）
+  const [initialKeyword] = useState(() => new URLSearchParams(window.location.search).get('q') ?? '');
   const leftPaneRef = useRef<PaneHandle>(null);
   // 横に引っ張って「＋」を押すと、同じ画面が並ぶ（他の画面に埋め込まれている時は 1 つだけ）
-  const board = usePanes({ initialSearch, isEmbedded: bridgeState.isEmbedded });
+  const board = usePanes({ initialKeyword, isEmbedded: bridgeState.isEmbedded });
   const activePanes = board.panes.slice(0, board.activeCount);
   // 開いている投稿のメニュー。開いたまま枠を狭めて、その画面が隠れた時は閉じる（戻した時に、勝手に開かないように）
   const [openMenu, setOpenMenu] = useState<string | null>(null);
@@ -60,10 +49,9 @@ function App() {
   // 1 つだけで見ている検索は、並びとしては保存しない。ウィンドウを最前面へ移す・戻す時に続きを出せるように、URL に残す
   const [leftPane] = board.panes;
   const keptKeyword = board.count === 1 && leftPane.view === 'search' ? leftPane.keyword : '';
-  const keptSource = leftPane.searchSource;
   useEffect(() => {
-    if (isNewWindow) keepSearchInUrl(keptKeyword, keptSource);
-  }, [keptKeyword, keptSource]);
+    if (isNewWindow) keepSearchInUrl(keptKeyword);
+  }, [keptKeyword]);
 
   // ========== ローカル状態 ==========
   // SYNC モード: 録画再生時の放送時刻タイムスタンプ
@@ -81,12 +69,6 @@ function App() {
   // ========== 全部の画面で共有するもの ==========
   const isSyncMode = bridgeState.mode === 'video' && broadcastTs > 0;
 
-  const xAccess = useXAccess();
-  const [savedXInterval, setXRefreshInterval] = useLocalStorage<number>(STORAGE_KEYS.X_REFRESH_INTERVAL, 0);
-  // 費用がかかるので、選べる間隔以外の値（手で書き換えた設定など）では自動更新しない
-  const xRefreshInterval = X_INTERVAL_OPTIONS.find((ms) => ms === savedXInterval) ?? 0;
-  const xRefreshMs = settings.autoRefresh ? xRefreshInterval : 0;
-
   // トレンドはどの画面でも同じなので、いくつ並べても取るのは 1 回だけにする
   const isShowingTrends = !isSyncMode && activePanes.some((pane) => pane.view === 'home' && pane.homeTab === 'trends');
   const yahooTrends = useYahooTrends({
@@ -95,8 +77,8 @@ function App() {
   });
 
   // 検索の自動更新は画面ごとに行う。並べた数だけ Yahoo! への要求が増えるので、多い時は間隔を空ける
-  const yahooSearchCount = activePanes.filter((pane) => pane.view === 'search' && pane.searchSource !== 'x').length;
-  const yahooRefreshMs = settings.autoRefresh ? Math.max(settings.searchRefreshInterval, yahooSearchCount * PANES.REFRESH_SPACING_MS) : 0;
+  const searchingCount = activePanes.filter((pane) => pane.view === 'search').length;
+  const searchRefreshMs = settings.autoRefresh ? Math.max(settings.searchRefreshInterval, searchingCount * PANES.REFRESH_SPACING_MS) : 0;
 
   const addNgUser = (handle: string) => {
     const exists = settings.ngSettings.userIds.some(u => u.text === handle);
@@ -111,7 +93,7 @@ function App() {
 
   // ========== Effects ==========
   useEffect(() => {
-    if (initialSearch) searchHistoryState.addToHistory(initialSearch.keyword);
+    if (initialKeyword) searchHistoryState.addToHistory(initialKeyword);
 
     // NextGenTV iframe 埋め込み時: NEXTGENTV_INIT で受信したキーワードで自動検索
     if (bridgeState.isEmbedded) {
@@ -160,8 +142,7 @@ function App() {
 
   const shared: SharedState = {
     t, language, setLanguage, settings, history: searchHistoryState,
-    yahooTrends, xAccess, xRefreshInterval, setXRefreshInterval, yahooRefreshMs, xRefreshMs,
-    addNgUser,
+    yahooTrends, searchRefreshMs, addNgUser,
     isEmbedded: bridgeState.isEmbedded,
     replay: {
       isActive: isSyncMode,

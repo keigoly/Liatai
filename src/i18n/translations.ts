@@ -40,32 +40,6 @@ export const translations = {
         // ========== トレンド ==========
         updated: '更新',
         trendsFailed: 'トレンドを取得できませんでした。',
-
-        // ========== 取得元（Yahoo! / X） ==========
-        source: '取得元',
-        sourceBoth: '両方',
-
-        // ========== X の投稿 ==========
-        reply: '返信',
-        repost: 'リポスト',
-        like: 'いいね',
-        views: '表示回数',
-        showMore: 'さらに表示',
-        attachedMedia: '添付された画像',
-        sensitiveMedia: 'センシティブな内容の可能性があるため、画像は X で表示します',
-        openOnX: 'X で開く',
-        openSettings: '設定を開く',
-        xConsole: 'X の管理画面',
-        xKeyNeeded: 'X の投稿をここに表示するには、X の API の鍵が必要です。',
-        xPermissionNeeded: 'X（api.x.com）への接続が許可されていません。',
-        xErrorUnauthorized: 'X の鍵が正しくないか、無効になっています。設定で入れ直してください。',
-        xErrorCredits: 'X の API の残高がありません。X の管理画面で追加してください。',
-        xErrorCapped: 'X の API の上限（自分で決めた上限額、または 1 か月に取れる件数）に達しています。',
-        xErrorForbidden: 'この鍵では使えない機能です。X の管理画面でアプリの設定を確かめてください。',
-        xErrorRateLimit: '短い時間に取りすぎたため、X が受け付けていません。しばらく待ってからお試しください。',
-        xErrorRateLimitUntil: '短い時間に取りすぎたため、X が受け付けていません。{time} を過ぎてからお試しください。',
-        xErrorBadRequest: 'X では、この検索ワードの書き方を使えません。',
-        xErrorServer: 'X 側で問題が起きています。しばらく待ってからお試しください。',
         new: 'NEW',
 
         // ========== 登録パネル ==========
@@ -108,20 +82,6 @@ export const translations = {
         autoRefreshNote: '※自動更新スイッチがONの場合に有効です。',
         openOnTop: '新しいウィンドウを最前面で開く',
         openOnTopNote: '「新しいウィンドウで開く」を押すと、ほかのウィンドウやアプリより手前に表示し続けます。開いた後は、自動更新の隣の「最前面」で切り替えられます。',
-
-        xSettings: 'X の API',
-        xKeyNotSet: '鍵なし',
-        xKeySaved: '鍵を保存済み',
-        xKeyDescription: 'X の投稿は、X の公式 API から取ります。X の管理画面でアプリを作り、「Bearer Token」をコピーして貼り付けてください。',
-        xKeyInvalid: '鍵に使えない文字が入っています。コピーし直してください。',
-        xKeyDelete: '鍵を削除',
-        xKeyPrivacy: '鍵はこのブラウザーの中だけに保存し、X（api.x.com）以外には送りません。Google アカウントの同期にも、設定のエクスポートにも含めません。',
-        xInterval: 'X の自動更新の間隔',
-        xIntervalOff: 'しない',
-        everyMinutes: '{n}分ごと',
-        xIntervalNote: '※自動更新スイッチがONの場合に有効です。新しく届いた投稿の件数ぶん費用がかかります。',
-        xCost: '費用の目安（2026年12月時点）: 投稿 1 件 0.005 ドル（1 回に最大 10 件）。投稿者の情報にも 1 人 0.01 ドルかかる場合があります。料金は X から、鍵を作ったご本人に請求されます。上限額は X の管理画面で決められます。',
-        xPricing: '料金表',
 
         latestUpdate: '最新のアップデート情報',
         viewOnGitHub: 'GitHubで詳細を見る',
@@ -268,32 +228,6 @@ export const translations = {
         // ========== Trends ==========
         updated: 'Updated',
         trendsFailed: 'Could not load trends.',
-
-        // ========== Source (Yahoo! / X) ==========
-        source: 'Source',
-        sourceBoth: 'Both',
-
-        // ========== Posts from X ==========
-        reply: 'Reply',
-        repost: 'Repost',
-        like: 'Like',
-        views: 'Views',
-        showMore: 'Show more',
-        attachedMedia: 'Attached image',
-        sensitiveMedia: 'This may contain sensitive content. View the image on X.',
-        openOnX: 'Open on X',
-        openSettings: 'Open settings',
-        xConsole: 'X Developer Console',
-        xKeyNeeded: 'To show posts from X here, you need an X API key.',
-        xPermissionNeeded: 'Access to X (api.x.com) has not been allowed.',
-        xErrorUnauthorized: 'The X key is wrong or no longer valid. Please enter it again in settings.',
-        xErrorCredits: 'Your X API balance is empty. Add credits in the X Developer Console.',
-        xErrorCapped: 'You have reached an X API limit (your own spending limit or the monthly post limit).',
-        xErrorForbidden: 'This key cannot use this feature. Check your app settings in the X Developer Console.',
-        xErrorRateLimit: 'X is not accepting requests because there were too many. Please wait and try again.',
-        xErrorRateLimitUntil: 'X is not accepting requests because there were too many. Please try again after {time}.',
-        xErrorBadRequest: 'X cannot search with this keyword as written.',
-        xErrorServer: 'Something went wrong on X. Please wait and try again.',
         new: 'NEW',
 
         // ========== Registered Panel ==========
@@ -336,20 +270,6 @@ export const translations = {
         autoRefreshNote: '* Applies when auto-refresh is ON.',
         openOnTop: 'Open new windows on top',
         openOnTopNote: 'Windows opened with "Open in new window" stay in front of other windows and apps. Once open, switch it with "On top" next to Auto-refresh.',
-
-        xSettings: 'X API',
-        xKeyNotSet: 'No key',
-        xKeySaved: 'Key saved',
-        xKeyDescription: 'Posts from X come from the official X API. Create an app in the X Developer Console, copy its Bearer Token and paste it here.',
-        xKeyInvalid: 'The key contains characters that cannot be used. Please copy it again.',
-        xKeyDelete: 'Delete key',
-        xKeyPrivacy: 'The key is stored only in this browser and is sent only to X (api.x.com). It is not included in Google account sync or in exported settings.',
-        xInterval: 'Auto-refresh interval for X',
-        xIntervalOff: 'Off',
-        everyMinutes: 'Every {n} min',
-        xIntervalNote: '* Works when auto-refresh is on. You pay for each new post that arrives.',
-        xCost: 'Approximate cost (as of December 2026): $0.005 per post (up to 10 per request). Author details may cost another $0.01 per person. X bills the owner of the key. You can set a spending limit in the X Developer Console.',
-        xPricing: 'Pricing',
 
         latestUpdate: 'Latest Update',
         viewOnGitHub: 'View on GitHub',

@@ -66,80 +66,12 @@ export interface Tweet {
   wasBest?: boolean;
   replyTo?: string;
   hashtags?: TweetHashtag[]; // Yahoo JSONから取得した正確なハッシュタグ情報
-  /** X の公式 API から取った投稿だけが持つ情報。無ければ Yahoo!リアルタイム検索から取った投稿。 */
-  x?: XPostDetail;
 }
 
 /** Yahoo! の検索結果の一覧。 */
 export interface TweetList {
   tweets: Tweet[];
   /** 続きがあるかもしれない（「もっと見る」を出す）。 */
-  hasMore: boolean;
-}
-
-// ========== 検索結果の取得元 ==========
-/** both は Yahoo! と X を 1 本の一覧にまとめる。 */
-export type SourceMode = 'yahoo' | 'x' | 'both';
-
-// ========== X の投稿（公式 API） ==========
-export interface XLink {
-  /** 本文に現れる t.co の URL。リンク先もこれを使う（X の表示要件）。 */
-  url: string;
-  /** 画面に出す短い形（例: example.com/abc）。 */
-  displayUrl: string;
-}
-
-export interface XMedia {
-  type: 'photo' | 'video' | 'animated_gif';
-  /** 写真の URL、または動画の静止画の URL。 */
-  imageUrl: string;
-  alt?: string;
-}
-
-export interface XPostDetail {
-  links: XLink[];
-  /** 本文中のメンション（@ なし）。 */
-  mentions: string[];
-  /** 本文中のハッシュタグ（# なし）。 */
-  hashtags: string[];
-  /** 本文中の銘柄コード（$ なし）。 */
-  cashtags: string[];
-  media: XMedia[];
-  /** センシティブな内容の可能性がある投稿（画像は出さず X へ案内する）。 */
-  sensitive: boolean;
-  replyCount: number;
-  repostCount: number;
-  likeCount: number;
-  viewCount: number;
-}
-
-/** X から取れなかった理由。画面に出す案内と、再試行できるかを決める。 */
-export type XFailureKind =
-  | 'unauthorized'   // 鍵が正しくない
-  | 'credits'        // 残高が無い
-  | 'capped'         // 上限額・月の上限に達した
-  | 'forbidden'      // アプリの権限が足りない
-  | 'rateLimit'      // 短時間に呼びすぎ
-  | 'badRequest'     // 検索ワードが X の書き方に合わない
-  | 'server'         // X 側の障害
-  | 'network';       // 通信できない・時間切れ
-
-export interface XFailure {
-  kind: XFailureKind;
-  /** X が返した説明（英語）。検索ワードの誤りの時だけ画面に添える。 */
-  detail?: string;
-  /** 再試行できる時刻（ミリ秒）。 */
-  retryAt?: number;
-}
-
-/** X から取った投稿の一覧。 */
-export interface XFeed {
-  posts: Tweet[];
-  /** スクロール中に届いた新着（「最新のポストへ」を押すまで出さない）。 */
-  pending: Tweet[];
-  /** 新着を出す時に、いまの一覧へ足さずに入れ替える（間に取り切れなかった投稿がある）。 */
-  pendingReplaces: boolean;
-  /** 「もっと見る」で続きが取れる。 */
   hasMore: boolean;
 }
 
@@ -150,7 +82,6 @@ export interface PaneState {
   homeTab: HomeTabType;
   /** 検索中の語。検索していない時は空。 */
   keyword: string;
-  searchSource: SourceMode;
 }
 
 // ========== トレンド関連 ==========

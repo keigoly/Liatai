@@ -59,10 +59,10 @@ export function useTweets({
     const [fullRefreshKey, setFullRefreshKey] = useState(0);
     const lastBestPostTime = useRef<number>(0);
     const currentPage = useRef<number>(1); // 現在のページ（1 = 最初の20件）
-    // 何回目の検索か。語や取得元を変えた後に、前の検索の応答が遅れて届いても混ぜないために使う
+    // 何回目の検索か。語を変えた後に、前の検索の応答が遅れて届いても混ぜないために使う
     const searchSeq = useRef(0);
     const lastReceivedAt = useRef(0); // 最後に投稿を受け取った時刻
-    // 更新が止まっていた間（画面が隠れていた・X だけを見ていた・スリープ）の投稿を取り切れず、いまの一覧と新着が繋がらない。
+    // 更新が止まっていた間（画面が隠れていた・スリープなど）の投稿を取り切れず、いまの一覧と新着が繋がらない。
     // 足すと途中が黙って抜けるので、新着だけの一覧に入れ替える
     const hasGap = useRef(false);
     // 一覧に残す件数。「もっと見る」で出した分だけ増やし、新着が届いても、出した分を消さない

@@ -6,4 +6,3 @@ export { TweetText } from './TweetText';
 export { JumpToLatest } from './JumpToLatest';
 export { LoadMore } from './LoadMore';
 export { PostFeed } from './PostFeed';
-export { XPostCard } from './XPostCard';

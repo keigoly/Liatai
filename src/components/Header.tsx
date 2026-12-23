@@ -1,8 +1,8 @@
 // src/components/Header.tsx
-import { useState, useRef, useEffect, type ReactNode } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useAutoAnimate } from '@formkit/auto-animate/react';
 import type { TranslationKey } from '../i18n/translations';
-import type { ViewType, HomeTabType, SourceMode, TabType } from '../types/index';
+import type { ViewType, HomeTabType, TabType } from '../types/index';
 import { useSuggest } from '../hooks/useSuggest';
 import { hasOnTopSwitch, openNewWindow } from '../utils/newWindow';
 import { newWindowSize } from '../utils/newWindowSize';
@@ -21,9 +21,6 @@ interface HeaderProps {
   onSearch: () => void;
   onGoHome: () => void;
   trendUpdateTime: string;
-  /** 取得元の切り替え（検索結果を見ている時だけ渡す）。 */
-  sourceTabs?: ReactNode;
-  searchSource: SourceMode;
   autoRefresh: boolean;
   setAutoRefresh: (val: boolean) => void;
   searchHistory: string[];
@@ -49,8 +46,6 @@ export const Header = ({
   onSearch,
   onGoHome,
   trendUpdateTime,
-  sourceTabs,
-  searchSource,
   autoRefresh,
   setAutoRefresh,
   searchHistory,
@@ -94,10 +89,7 @@ export const Header = ({
   const openWindow = async () => {
     const params = new URLSearchParams({ popup: 'true' });
     // 現在の検索キーワードをURLパラメータに含める。横に並んでいる時は、保存してある並びごと開く
-    if (paneCount === 1) {
-      if (inputValue) params.set('q', inputValue);
-      if (currentView === 'search') params.set('source', searchSource);
-    }
+    if (paneCount === 1 && inputValue) params.set('q', inputValue);
     setIsOpening(true);
     try {
       await openNewWindow(params, newWindowSize(paneCount, window.innerWidth, screen.availHeight), paneCount);
@@ -280,10 +272,7 @@ export const Header = ({
       {/* 更新情報バー（録画リプレイ中は非表示） */}
       {!isSyncMode && (
       <div className="flex justify-between items-center px-4 py-1 bg-[var(--card-bg-color)] border-b border-[var(--border-color)] text-xs text-gray-400 [container-type:inline-size]">
-        <div className="flex items-center gap-2 min-w-0">
-          {sourceTabs}
-          <span className="truncate">{currentView === 'home' && homeTab === 'trends' ? trendUpdateTime : ''}</span>
-        </div>
+        <span className="truncate">{currentView === 'home' && homeTab === 'trends' ? trendUpdateTime : ''}</span>
 
         {showAutoRefresh && (
           <div className="flex items-center gap-3">

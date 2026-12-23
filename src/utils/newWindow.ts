@@ -9,7 +9,6 @@
 // しまってある土台のタイマーを Chrome が間引くので、自動更新が遅れる。
 
 import { DEFAULTS, NEW_WINDOW, STORAGE_KEYS } from '../constants/index';
-import type { SourceMode } from '../types/index';
 import { onTopSize, type Size } from './newWindowSize';
 import { loadStorage, saveStorage } from './storage';
 
@@ -46,14 +45,10 @@ const setPlace = (next: Place): void => {
 };
 
 /** 見ている検索を URL に残す。場所を移す時は画面を開き直すので、そこから続きを出す。 */
-export const keepSearchInUrl = (keyword: string, source: SourceMode): void => {
+export const keepSearchInUrl = (keyword: string): void => {
   const params = readParams();
-  params.delete('q');
-  params.delete('source');
-  if (keyword) {
-    params.set('q', keyword);
-    params.set('source', source);
-  }
+  if (keyword) params.set('q', keyword);
+  else params.delete('q');
   window.history.replaceState(null, '', `?${params}`);
 };
 
