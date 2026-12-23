@@ -1,17 +1,20 @@
 // src/utils/frameLimit.ts
 // 枠（サイドパネル・ウィンドウ）を、どこまで広げられるか。それが変わるのはいつか
 
+import { NEW_WINDOW } from '../constants/index';
+import { isOnTopWindow } from './newWindow';
 import { widestSidePanel } from './paneLayout';
 
 /** 広げ切った時の、中身の幅（px）。これより先まで引っ張るようには案内しない。 */
 export const findFrameLimit = async (): Promise<number> => {
-  const screenWidth = window.screen.availWidth;
+  const screenWidth = isOnTopWindow ? window.screen.width * NEW_WINDOW.ON_TOP_SIDE_RATIO : window.screen.availWidth;
   // 拡張機能として開いていない時（開発用のサーバーなど）
   if (typeof chrome === 'undefined' || !chrome.tabs || !chrome.windows) return screenWidth;
 
   // 新しいウィンドウかタブで開いている時は、自分のタブが返る。サイドパネルでは返らない
   const ownTab = await chrome.tabs.getCurrent();
   if (ownTab?.id !== undefined) return screenWidth / (await chrome.tabs.getZoom(ownTab.id));
+  if (isOnTopWindow) return screenWidth;
 
   const [{ width: windowWidth = screenWidth }, [page]] = await Promise.all([
     chrome.windows.getCurrent(),

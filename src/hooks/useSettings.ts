@@ -35,6 +35,10 @@ export interface SettingsState {
     // ベストポスト更新間隔
     bestPostInterval: number;
     setBestPostInterval: React.Dispatch<React.SetStateAction<number>>;
+
+    // 新しいウィンドウを最前面で開く
+    alwaysOnTop: boolean;
+    setAlwaysOnTop: React.Dispatch<React.SetStateAction<boolean>>;
 }
 
 export function useSettings(): SettingsState {
@@ -83,6 +87,11 @@ export function useSettings(): SettingsState {
         DEFAULTS.BEST_POST_INTERVAL
     );
 
+    const [alwaysOnTop, setAlwaysOnTop] = useSyncedStorage<boolean>(
+        STORAGE_KEYS.ALWAYS_ON_TOP,
+        DEFAULTS.ALWAYS_ON_TOP
+    );
+
     // NG設定用のラッパー関数
     const setNgSettings = (newSettings: NgSettings | ((prev: NgSettings) => NgSettings)) => {
         setNgSettingsState(prev => {
@@ -109,5 +118,7 @@ export function useSettings(): SettingsState {
         setGraphDefaultPeriod,
         bestPostInterval,
         setBestPostInterval,
+        alwaysOnTop,
+        setAlwaysOnTop,
     };
 }

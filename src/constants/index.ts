@@ -86,6 +86,8 @@ export const STORAGE_KEYS = {
     REGISTERED_PANEL_TAB: 'sidestream_registered_panel_tab',
     GRAPH_DEFAULT_PERIOD: 'sidestream_settings_graphDefaultPeriod',
     BEST_POST_INTERVAL: 'sidestream_settings_bestPostInterval',
+    // 新しいウィンドウを最前面で開くか（ディスプレイの大きさなどで変わるので、このデバイスだけに保存する）
+    ALWAYS_ON_TOP: 'sidestream_settings_alwaysOnTop',
     DEVICE_ID: 'sidestream_device_id',
     AUTH_LAST_SYNC: 'sidestream_auth_last_sync',
     WELCOME_COMPLETED: 'sidestream_welcome_completed',
@@ -130,6 +132,7 @@ export const DEFAULTS: {
     MAX_HISTORY: number;
     GRAPH_DEFAULT_PERIOD: GraphPeriod;
     BEST_POST_INTERVAL: number;
+    ALWAYS_ON_TOP: boolean;
 } = {
     LANGUAGE: 'ja',
     AUTO_REFRESH: true,
@@ -144,6 +147,7 @@ export const DEFAULTS: {
     MAX_HISTORY: 20,
     GRAPH_DEFAULT_PERIOD: '6h',
     BEST_POST_INTERVAL: 300000, // 5分
+    ALWAYS_ON_TOP: true,
 };
 
 // ========== 通信 ==========
@@ -171,6 +175,19 @@ export const PANES = {
     SETTLE_MS: 220,           // 画面を足した・閉じた時などに、ちょうど収まる幅へ揃える動きの長さ
     REFRESH_SPACING_MS: 1000, // 全画面を合わせた Yahoo! への自動更新が、この間隔より詰まらないようにする
     INITIAL_STAGGER_MS: 400,  // 開いた直後に全画面が同時に取りに行かないためのずらし
+} as const;
+
+// ========== 新しいウィンドウ ==========
+export const NEW_WINDOW = {
+    WIDTH_PX: 420,            // 1 画面で開く時の幅
+    MAX_HEIGHT_PX: 1200,
+    // 最前面のウィンドウは、Chrome が大きさを抑える。開く時はディスプレイの面積の 4 分の 1 まで、手で広げる時は縦横それぞれ 8 割まで
+    ON_TOP_AREA_RATIO: 0.25,
+    ON_TOP_SIDE_RATIO: 0.8,
+    ON_TOP_FRAME_PX: 34,      // 最前面のウィンドウの上の帯。面積には、これも入る
+    ON_TOP_HEIGHT_PX: 640,    // 面積が足りない時に、幅を譲ってでも残す高さ
+    ON_TOP_MIN_HEIGHT_PX: 400, // 並べた画面が入りきらなくなっても残す高さ
+    SWAP_MS: 300,             // 最前面のウィンドウとふつうのウィンドウを入れ替える時に、出てくる方が出きるのを待つ時間
 } as const;
 
 // ========== X（公式 API） ==========

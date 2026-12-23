@@ -12,6 +12,7 @@ import {
 } from './hooks/index';
 import { useLanguage } from './hooks/useLanguage';
 import { PANES, REPLAY, X_INTERVAL_OPTIONS } from './constants/index';
+import { isNewWindow, keepSearchInUrl } from './utils/newWindow';
 import { isSourceMode, sourceOf } from './utils/panes';
 
 // NextGenTV ブリッジ
@@ -57,6 +58,13 @@ function App() {
   // 開いている投稿のメニュー。開いたまま枠を狭めて、その画面が隠れた時は閉じる（戻した時に、勝手に開かないように）
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   if (openMenu && !activePanes.some((pane) => openMenu.startsWith(`${pane.id}:`))) setOpenMenu(null);
+  // 1 つだけで見ている検索は、並びとしては保存しない。ウィンドウを最前面へ移す・戻す時に続きを出せるように、URL に残す
+  const [leftPane] = board.panes;
+  const keptKeyword = board.count === 1 && leftPane.view === 'search' ? leftPane.keyword : '';
+  const keptSource = sourceOf(leftPane);
+  useEffect(() => {
+    if (isNewWindow) keepSearchInUrl(keptKeyword, keptSource);
+  }, [keptKeyword, keptSource]);
 
   // ========== ローカル状態 ==========
   // SYNC モード: 録画再生時の放送時刻タイムスタンプ

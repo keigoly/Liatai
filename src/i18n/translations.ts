@@ -13,6 +13,10 @@ export const translations = {
         settings: '設定',
         autoRefresh: '自動更新',
         openInNewWindow: '新しいウィンドウで開く',
+        alwaysOnTop: '最前面',
+        alwaysOnTopHint: 'このウィンドウを、ほかのウィンドウやアプリより手前に表示し続けます',
+        shownOnTop: '最前面のウィンドウに表示しています。',
+        showHere: 'このウィンドウに戻す',
 
         // ========== 検索タブ ==========
         all: 'すべて',
@@ -108,6 +112,8 @@ export const translations = {
         trendAutoRefreshInterval: 'トレンドの自動更新の間隔',
         searchAutoRefreshInterval: '検索ワード時の自動更新の間隔',
         autoRefreshNote: '※自動更新スイッチがONの場合に有効です。',
+        openOnTop: '新しいウィンドウを最前面で開く',
+        openOnTopNote: '「新しいウィンドウで開く」を押すと、ほかのウィンドウやアプリより手前に表示し続けます。開いた後は、自動更新の隣の「最前面」で切り替えられます。',
 
         xSettings: 'X の API',
         xKeyNotSet: '鍵なし',
@@ -241,6 +247,10 @@ export const translations = {
         settings: 'Settings',
         autoRefresh: 'Auto-refresh',
         openInNewWindow: 'Open in new window',
+        alwaysOnTop: 'On top',
+        alwaysOnTopHint: 'Keep this window in front of other windows and apps',
+        shownOnTop: 'Showing in the always-on-top window.',
+        showHere: 'Move back to this window',
 
         // ========== Search Tabs ==========
         all: 'All',
@@ -336,6 +346,8 @@ export const translations = {
         trendAutoRefreshInterval: 'Trend auto-refresh interval',
         searchAutoRefreshInterval: 'Search auto-refresh interval',
         autoRefreshNote: '* Applies when auto-refresh is ON.',
+        openOnTop: 'Open new windows on top',
+        openOnTopNote: 'Windows opened with "Open in new window" stay in front of other windows and apps. Once open, switch it with "On top" next to Auto-refresh.',
 
         xSettings: 'X API',
         xKeyNotSet: 'No key',

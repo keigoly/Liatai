@@ -6,6 +6,7 @@ import { STORAGE_KEYS, GRAPH_PERIOD_OPTIONS, BEST_POST_INTERVAL_OPTIONS } from '
 import type { Language, TranslationKey } from '../i18n/translations';
 import { useAuthContext } from '../contexts/AuthContext';
 import type { XAccess } from '../hooks/useXAccess';
+import { canStayOnTop } from '../utils/newWindow';
 import { XSettings } from './XSettings';
 
 const RegExpSwitch: React.FC<{ checked: boolean; onChange: (checked: boolean) => void }> = ({ checked, onChange }) => {
@@ -159,6 +160,8 @@ interface SettingsPanelProps {
   setGraphDefaultPeriod: (period: GraphPeriod) => void;
   bestPostInterval: number;
   setBestPostInterval: (val: number) => void;
+  alwaysOnTop: boolean;
+  setAlwaysOnTop: (val: boolean) => void;
   xAccess: XAccess;
   xRefreshInterval: number;
   setXRefreshInterval: (val: number) => void;
@@ -173,6 +176,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   ngSettings, setNgSettings,
   graphDefaultPeriod, setGraphDefaultPeriod,
   bestPostInterval, setBestPostInterval,
+  alwaysOnTop, setAlwaysOnTop,
   xAccess, xRefreshInterval, setXRefreshInterval, startsAtX
 }) => {
   const groupId = useId(); // 設定を並べて開いても、選択肢が画面ごとに分かれるようにする
@@ -221,6 +225,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
     STORAGE_KEYS.REGISTERED_PANEL_TAB,
     STORAGE_KEYS.PANES,
     STORAGE_KEYS.X_REFRESH_INTERVAL,
+    STORAGE_KEYS.ALWAYS_ON_TOP,
   ];
 
   // ストレージ使用量を計算
@@ -579,6 +584,20 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
             </div>
           )}
         </SettingsAccordion>
+
+        {/* 新しいウィンドウを最前面で開く */}
+        {canStayOnTop && (
+          <div className="flex items-center gap-3 p-3 border border-[var(--border-color)] rounded-lg bg-[var(--card-bg-color)]">
+            <div className="flex-1">
+              <div className="flex items-center gap-2">
+                <div className="text-sm font-bold text-white">{t('openOnTop')}</div>
+                <span className="bg-red-500 text-white text-[0.6rem] font-bold px-1.5 py-0.5 rounded animate-pulse">NEW</span>
+              </div>
+              <p className="text-xs text-gray-400 mt-1 leading-relaxed">{t('openOnTopNote')}</p>
+            </div>
+            <RegExpSwitch checked={alwaysOnTop} onChange={setAlwaysOnTop} />
+          </div>
+        )}
 
         <SettingsAccordion
           title={t('trendAutoRefreshInterval')}

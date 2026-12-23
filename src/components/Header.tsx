@@ -3,9 +3,11 @@ import { useState, useRef, useEffect, type ReactNode } from 'react';
 import { useAutoAnimate } from '@formkit/auto-animate/react';
 import type { TranslationKey } from '../i18n/translations';
 import type { ViewType, HomeTabType, SourceMode, TabType } from '../types/index';
-import { PANES } from '../constants/index';
 import { useSuggest } from '../hooks/useSuggest';
+import { hasOnTopSwitch, openNewWindow } from '../utils/newWindow';
+import { newWindowSize } from '../utils/newWindowSize';
 import { buildAssistItems } from '../utils/searchAssist';
+import { OnTopSwitch } from './OnTopSwitch';
 
 interface HeaderProps {
   t: (key: TranslationKey) => string;
@@ -87,6 +89,23 @@ export const Header = ({
   }, []);
 
   const showAutoRefresh = (currentView === 'home' && homeTab === 'trends') || currentView === 'search';
+
+  const [isOpening, setIsOpening] = useState(false);
+  const openWindow = async () => {
+    const params = new URLSearchParams({ popup: 'true' });
+    // 現在の検索キーワードをURLパラメータに含める。横に並んでいる時は、保存してある並びごと開く
+    if (paneCount === 1) {
+      if (inputValue) params.set('q', inputValue);
+      if (currentView === 'search') params.set('source', searchSource);
+    }
+    setIsOpening(true);
+    try {
+      await openNewWindow(params, newWindowSize(paneCount, window.innerWidth, screen.availHeight), paneCount);
+    } catch (error) {
+      console.error('新しいウィンドウを開けませんでした', error);
+    }
+    setIsOpening(false);
+  };
 
   return (
     <header className="flex-shrink-0 bg-[var(--bg-color)] border-b border-[var(--border-color)] z-20 relative transition-colors duration-300">
@@ -260,7 +279,7 @@ export const Header = ({
 
       {/* 更新情報バー（録画リプレイ中は非表示） */}
       {!isSyncMode && (
-      <div className="flex justify-between items-center px-4 py-1 bg-[var(--card-bg-color)] border-b border-[var(--border-color)] text-xs text-gray-400">
+      <div className="flex justify-between items-center px-4 py-1 bg-[var(--card-bg-color)] border-b border-[var(--border-color)] text-xs text-gray-400 [container-type:inline-size]">
         <div className="flex items-center gap-2 min-w-0">
           {sourceTabs}
           <span className="truncate">{currentView === 'home' && homeTab === 'trends' ? trendUpdateTime : ''}</span>
@@ -271,30 +290,9 @@ export const Header = ({
             {/* 新しいウィンドウで開くボタン（サイドパネルのみ表示） */}
             {!window.location.search.includes('popup=true') && (
               <button
-                onClick={() => {
-                  const params = new URLSearchParams({ popup: 'true' });
-                  // 現在の検索キーワードをURLパラメータに含める。横に並んでいる時は、保存してある並びごと開く
-                  const isSideBySide = paneCount > 1;
-                  if (!isSideBySide) {
-                    if (inputValue) params.set('q', inputValue);
-                    if (currentView === 'search') params.set('source', searchSource);
-                  }
-                  const popupWidth = isSideBySide ? Math.max(paneCount * PANES.WIDTH_PX, window.innerWidth) : 420;
-                  const popupHeight = Math.min(screen.availHeight - 40, 1200);
-
-                  if (typeof chrome !== 'undefined' && chrome.windows) {
-                    chrome.windows.create({
-                      url: chrome.runtime.getURL(`index.html?${params.toString()}`),
-                      type: 'popup',
-                      width: popupWidth,
-                      height: popupHeight,
-                    });
-                    window.close();
-                  } else {
-                    window.open(`${window.location.pathname}?${params.toString()}`, '_blank', `width=${popupWidth},height=${popupHeight},popup=true`);
-                  }
-                }}
-                className="p-1.5 rounded-full hover:bg-[var(--bg-color)] transition-colors text-gray-400 hover:text-[var(--theme-color)]"
+                onClick={() => void openWindow()}
+                disabled={isOpening}
+                className="p-1.5 rounded-full hover:bg-[var(--bg-color)] transition-colors text-gray-400 hover:text-[var(--theme-color)] disabled:animate-pulse"
                 title={t('openInNewWindow')}
               >
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -303,6 +301,9 @@ export const Header = ({
                 </svg>
               </button>
             )}
+
+            {/* 最前面スイッチ（新しいウィンドウのみ表示） */}
+            {hasOnTopSwitch && <OnTopSwitch t={t} paneCount={paneCount} />}
 
             {/* 自動更新スイッチ */}
             <label className="flex items-center cursor-pointer">

@@ -195,6 +195,16 @@ export type TabType = 'all' | 'text' | 'media';
 export type ViewType = 'home' | 'search';
 export type HomeTabType = 'trends' | 'registered' | 'settings';
 
+// ========== 最前面のウィンドウ ==========
+declare global {
+  interface Window {
+    /** ピクチャー イン ピクチャーのウィンドウに、好きなページを出す機能（TypeScript の標準の型には、まだ無い）。 */
+    readonly documentPictureInPicture?: {
+      requestWindow(options?: { width?: number; height?: number; disallowReturnToOpener?: boolean }): Promise<Window>;
+    };
+  }
+}
+
 // ========== 認証関連 ==========
 export interface AuthUser {
   uid: string;

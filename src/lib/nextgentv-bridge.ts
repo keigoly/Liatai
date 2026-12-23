@@ -1,3 +1,5 @@
+import { isOnTopWindow } from '../utils/newWindow';
+
 // NextGenTV から受信するメッセージの型
 type NextGenTVMessage =
   | { type: 'NEXTGENTV_PING' }
@@ -82,7 +84,7 @@ export function cleanBroadcastKeyword(raw: string): string {
 
 // NextGenTV から受信したデータを保持する
 export const bridgeState = {
-  isEmbedded: window.parent !== window,
+  isEmbedded: window.parent !== window && !isOnTopWindow,
   mode: null as 'live' | 'video' | null,
   keyword: '',
   currentTime: 0,
