@@ -57,13 +57,21 @@ test('変えるのは指定した画面だけ', () => {
 
 test('検索から開く時は、左端の画面だけを、その語の検索にする', () => {
   const { panes: [a, b], count } = openWithSearch(row([pane('a'), searching('b', '天気')]), '地震');
-  assert.deepEqual(a, searching('a', '地震'));
+  assert.deepEqual(a, { ...searching('a', '地震'), period: undefined });
   assert.deepEqual([b.keyword, count], ['天気', 2]);
+});
+
+test('検索から開く時に期間があれば、過去のポストから始める。無ければ、前の期間は残さない', () => {
+  const past = { since: 100, until: 200 };
+  const opened = openWithSearch(row([pane('a')]), '地震', past);
+  assert.deepEqual(opened.panes[0], { ...searching('a', '地震'), period: past });
+  assert.equal(openWithSearch(opened, '天気').panes[0].period, undefined);
 });
 
 const named = (...patches: Partial<PaneState>[]) => patches.map((patch, i) => pane(`pane-${i + 1}`, patch));
 const search = (keyword: string): Partial<PaneState> => ({ view: 'search', keyword });
-const reopen = (current: PaneRow) => restorePanes(JSON.parse(JSON.stringify(toSavedPanes(current))), MAX);
+const NOW = new Date(2026, 11, 23, 22).getTime();
+const reopen = (current: PaneRow, now = NOW) => restorePanes(JSON.parse(JSON.stringify(toSavedPanes(current))), MAX, now);
 
 test('並べて使っていた時は、次に開いてもそのまま戻る', () => {
   const current = row(named(search('地震'), {}, search('紅白')));
@@ -84,13 +92,27 @@ test('隠れた画面は、次に開いた時も隠れたままで、中身は�
   assert.deepEqual(reopen(row(named(search('地震'), {}, search('天気')), 2)), row(named(search('地震'), {}, search('天気')), 2));
 });
 
+const period = { since: NOW / 1000 - 7200, until: NOW / 1000 - 3601 };
+
+test('過去のポストを見ていた画面は、その期間のまま戻る。もうさかのぼれない期間は、最新に戻す', () => {
+  const current = row(named({ ...search('地震'), period }, search('天気')));
+  assert.deepEqual(reopen(current), current);
+  assert.deepEqual(reopen(current, NOW + 31 * 86400000), row(named(search('地震'), search('天気'))));
+});
+
+test('期間は、検索を見ている画面にだけ残す', () => {
+  assert.deepEqual(toSavedPanes(row(named({ keyword: '地震', period }, {})))[0], { keyword: '' });
+  assert.deepEqual(toSavedPanes(row(named({ ...search('地震'), period })))[0], { keyword: '' });
+  assert.deepEqual(restorePanes([{ keyword: '', period }, {}], MAX, NOW), row(named({}, {})));
+});
+
 test('知らない項目が入っている並びも読み、その項目は持ち込まない', () => {
-  assert.deepEqual(restorePanes([{ keyword: '', other: 'a' }, { keyword: '地震', other: null }], MAX), row(named({}, search('地震'))));
+  assert.deepEqual(restorePanes([{ keyword: '', other: 'a' }, { keyword: '地震', other: null }], MAX, NOW), row(named({}, search('地震'))));
 });
 
 test('何も保存していない時や壊れた値の時は、開いたばかりの画面 1 つから始める', () => {
-  for (const value of [null, '[]', {}, [], [null, 1]]) assert.deepEqual(restorePanes(value, MAX), row(named({})));
+  for (const value of [null, '[]', {}, [], [null, 1]]) assert.deepEqual(restorePanes(value, MAX, NOW), row(named({})));
   const broken = [{ keyword: 3 }, null, { keyword: ' 地震 ', isHidden: 'はい' }, ...Array(9).fill({ keyword: '余り' })];
-  assert.deepEqual(restorePanes(broken, 2), row(named({}, search('地震'))));
-  assert.equal(restorePanes([{ isHidden: true }], MAX).count, 1);
+  assert.deepEqual(restorePanes(broken, 2, NOW), row(named({}, search('地震'))));
+  assert.equal(restorePanes([{ isHidden: true }], MAX, NOW).count, 1);
 });

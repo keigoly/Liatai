@@ -4,7 +4,7 @@
 import type { Tweet, TweetList } from '../types/index';
 
 /** 一覧にすでにある投稿と、中で重なっている投稿（後の方）を除く。 */
-const withoutKnown = (incoming: Tweet[], known: Tweet[]): Tweet[] => {
+export const withoutKnown = (incoming: Tweet[], known: Tweet[]): Tweet[] => {
   const ids = new Set(known.map((t) => t.id));
   return incoming.filter((t) => {
     if (ids.has(t.id)) return false;

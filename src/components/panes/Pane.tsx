@@ -11,13 +11,13 @@ import { useTweets } from '../../hooks/useTweets';
 import type { YahooTrendsState } from '../../hooks/useYahooTrends';
 import { PANES } from '../../constants/index';
 import type { Language, TranslationKey } from '../../i18n/translations';
-import type { PaneState, TabType, Tweet } from '../../types/index';
+import type { PaneState, PostPeriod, TabType, Tweet } from '../../types/index';
 import type { PanePatch } from '../../utils/panes';
 import { PostListSkeleton } from '../common';
 import { Header } from '../Header';
 import { TrendList } from '../home/TrendList';
 import { RegisteredPanel } from '../RegisteredPanel';
-import { JumpToLatest, PostFeed, TweetCard } from '../search';
+import { JumpToLatest, PastFeed, PostFeed, TweetCard } from '../search';
 import { TweetGraph } from '../search/TweetGraph';
 import { SettingsPanel } from '../SettingsPanel';
 import { SnsShare } from '../SnsShare';
@@ -78,7 +78,7 @@ export const Pane = ({
   ref, shared, pane, label, isVisible, isActive, paneCount, loadDelayMs, openMenuId, onMenuToggle, onChange, onClose,
 }: PaneProps) => {
   const { t, language, settings, history, yahooTrends, searchRefreshMs, addNgUser, isEmbedded, replay } = shared;
-  const { view, homeTab, keyword } = pane;
+  const { view, homeTab, keyword, period } = pane;
 
   // ========== この画面だけの状態 ==========
   const [inputValue, setInputValue] = useState(keyword);
@@ -86,6 +86,8 @@ export const Pane = ({
   const [activeTab, setActiveTab] = useState<TabType>('all');
   // 開いた時に検索ワードが入っていて（前回の続きなど）、まだ取りに行っていない
   const [isRestoring, setIsRestoring] = useState(keyword !== '');
+  // 過去のポストを出し直した回数。同じ語・同じ期間でもう一度探した時も、取り直す
+  const [pastSeq, setPastSeq] = useState(0);
   // 前回の検索が残っていても、枠の中に出てくるまでは取りに行かない
   const [hasBeenActive, setHasBeenActive] = useState(isActive);
   if (isActive && !hasBeenActive) setHasBeenActive(true);
@@ -106,13 +108,13 @@ export const Pane = ({
     if (!isRestoring || !hasBeenActive) return;
     const timer = window.setTimeout(() => {
       setIsRestoring(false);
-      void loadTweets(false);
+      if (!period) void loadTweets(false);
     }, loadDelayMs);
     return () => window.clearTimeout(timer);
-  }, [isRestoring, hasBeenActive, loadTweets, loadDelayMs]);
+  }, [isRestoring, hasBeenActive, period, loadTweets, loadDelayMs]);
 
-  // 検索の自動更新。トレンドは useYahooTrends が別の間隔で行う
-  const canRefresh = isActive && searchRefreshMs > 0 && view === 'search' && keyword !== '' && !isRestoring && !replay.isActive;
+  // 検索の自動更新。トレンドは useYahooTrends が別の間隔で行う。過去のポストは、増えないので更新しない
+  const canRefresh = isActive && searchRefreshMs > 0 && view === 'search' && keyword !== '' && !period && !isRestoring && !replay.isActive;
   const newestId = tweets[0]?.id;
   useEffect(() => {
     if (!canRefresh) return;
@@ -144,7 +146,8 @@ export const Pane = ({
     setIsRestoring(false);
     resetTweets();
     onChange({ view: 'search', keyword: word });
-    void loadTweets(false, word);
+    if (period) setPastSeq((seq) => seq + 1); // 過去のポストを見ている間は、同じ期間で語だけを替える
+    else void loadTweets(false, word);
   };
 
   const searchFor = (word: string) => {
@@ -152,12 +155,22 @@ export const Pane = ({
     startSearch(word);
   };
 
+  /** 過去のポストを見る期間を決める。渡さなければ、最新に戻る。 */
+  const showPeriod = (next?: PostPeriod) => {
+    scrollToTop();
+    setIsRestoring(false);
+    resetTweets();
+    onChange({ period: next });
+    if (next) setPastSeq((seq) => seq + 1);
+    else void loadTweets(false);
+  };
+
   const goHome = () => {
     scrollToTop();
     setInputValue('');
     setIsRestoring(false);
     resetTweets();
-    onChange({ view: 'home', keyword: '' });
+    onChange({ view: 'home', keyword: '', period: undefined });
     yahooTrends.load();
   };
 
@@ -176,6 +189,7 @@ export const Pane = ({
     >
       <Header
         t={t}
+        language={language}
         currentView={view}
         homeTab={homeTab}
         setHomeTab={(tab) => onChange({ homeTab: tab })}
@@ -192,12 +206,14 @@ export const Pane = ({
         onRemoveHistory={history.removeFromHistory}
         onSuggestionClick={searchFor}
         onClearAllHistory={history.clearAllHistory}
+        period={period}
+        onPeriodChange={isEmbedded ? undefined : showPeriod}
         isSyncMode={replay.isActive}
         paneCount={paneCount}
         onClose={onClose}
       />
 
-      {view === 'search' && (isScrolled || tweetsState.pendingCount > 0) && (
+      {view === 'search' && !period && (isScrolled || tweetsState.pendingCount > 0) && (
         <div
           className={`flex justify-center z-30 pointer-events-none animate-in fade-in slide-in-from-top-4 duration-300 ${
             // ヘッダーのすぐ下に重ねる（ヘッダーに重ねると、「最前面」の切り替えなどが隠れる）
@@ -296,7 +312,15 @@ export const Pane = ({
 
             {/* ポスト数グラフ（開閉式） */}
             {keyword && !replay.isActive && (
-              <TweetGraph keyword={hasBeenActive ? keyword : ''} defaultPeriod={settings.graphDefaultPeriod} refreshTrigger={tweetsState.bestPostUpdatedAt} />
+              <TweetGraph
+                t={t}
+                language={language}
+                keyword={hasBeenActive ? keyword : ''}
+                defaultPeriod={settings.graphDefaultPeriod}
+                refreshTrigger={tweetsState.bestPostUpdatedAt}
+                shown={period}
+                onPick={isEmbedded ? undefined : showPeriod}
+              />
             )}
 
             {replay.isActive ? (
@@ -319,6 +343,23 @@ export const Pane = ({
                   <div className="text-center py-20 text-gray-500 text-sm">この再生位置のツイートはまだありません。</div>
                 )}
               </>
+            ) : period ? (
+              <PastFeed
+                key={[keyword, period.since, period.until, pastSeq].join()}
+                t={t}
+                language={language}
+                keyword={keyword}
+                period={period}
+                isReady={isActive && !isRestoring}
+                activeTab={activeTab}
+                filter={ngFilterFn}
+                openMenuId={openMenuId}
+                isScrolled={isScrolled}
+                scrollRef={scrollRef}
+                onMenuToggle={onMenuToggle}
+                onHashtagClick={searchFor}
+                onAddNgUser={addNgUser}
+              />
             ) : (
               <PostFeed
                 t={t}

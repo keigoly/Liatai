@@ -75,6 +75,12 @@ export interface TweetList {
   hasMore: boolean;
 }
 
+/** 過去のポストを見る期間（エポック秒）。どちらの端も、期間に入る。 */
+export interface PostPeriod {
+  since: number;
+  until: number;
+}
+
 // ========== 画面（横に並べる、同じ画面の 1 つ分） ==========
 export interface PaneState {
   id: string;
@@ -82,6 +88,8 @@ export interface PaneState {
   homeTab: HomeTabType;
   /** 検索中の語。検索していない時は空。 */
   keyword: string;
+  /** 過去のポストを見ている時の期間。最新を見ている時は無い。 */
+  period?: PostPeriod;
 }
 
 // ========== トレンド関連 ==========

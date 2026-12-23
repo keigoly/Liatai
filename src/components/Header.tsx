@@ -1,16 +1,18 @@
 // src/components/Header.tsx
 import { useState, useRef, useEffect } from 'react';
 import { useAutoAnimate } from '@formkit/auto-animate/react';
-import type { TranslationKey } from '../i18n/translations';
-import type { ViewType, HomeTabType, TabType } from '../types/index';
+import type { Language, TranslationKey } from '../i18n/translations';
+import type { ViewType, HomeTabType, PostPeriod, TabType } from '../types/index';
 import { useSuggest } from '../hooks/useSuggest';
-import { hasOnTopSwitch, openNewWindow } from '../utils/newWindow';
+import { hasOnTopSwitch, openNewWindow, setSearchParams } from '../utils/newWindow';
 import { newWindowSize } from '../utils/newWindowSize';
 import { buildAssistItems } from '../utils/searchAssist';
 import { OnTopSwitch } from './OnTopSwitch';
+import { PastControls } from './search/PastControls';
 
 interface HeaderProps {
   t: (key: TranslationKey) => string;
+  language: Language;
   currentView: ViewType;
   homeTab: HomeTabType;
   setHomeTab: (tab: HomeTabType) => void;
@@ -27,6 +29,10 @@ interface HeaderProps {
   onRemoveHistory: (word: string) => void;
   onSuggestionClick: (word: string) => void;
   onClearAllHistory: () => void;
+  /** 過去のポストを見ている時の期間。 */
+  period?: PostPeriod;
+  /** 過去のポストを見る期間を変える（渡さなければ最新に戻る）。過去を見られない所では渡さない。 */
+  onPeriodChange?: (period?: PostPeriod) => void;
   isSyncMode?: boolean;  // 録画リプレイ中: ホーム非表示・検索ロック
   /** いま横に並んでいる、同じ画面の数。 */
   paneCount?: number;
@@ -36,6 +42,7 @@ interface HeaderProps {
 
 export const Header = ({
   t,
+  language,
   currentView,
   homeTab,
   setHomeTab,
@@ -52,6 +59,8 @@ export const Header = ({
   onRemoveHistory,
   onSuggestionClick,
   onClearAllHistory,
+  period,
+  onPeriodChange,
   isSyncMode = false,
   paneCount = 1,
   onClose,
@@ -89,7 +98,7 @@ export const Header = ({
   const openWindow = async () => {
     const params = new URLSearchParams({ popup: 'true' });
     // 現在の検索キーワードをURLパラメータに含める。横に並んでいる時は、保存してある並びごと開く
-    if (paneCount === 1 && inputValue) params.set('q', inputValue);
+    if (paneCount === 1) setSearchParams(params, inputValue, period);
     setIsOpening(true);
     try {
       await openNewWindow(params, newWindowSize(paneCount, window.innerWidth, screen.availHeight), paneCount);
@@ -100,7 +109,8 @@ export const Header = ({
   };
 
   return (
-    <header className="flex-shrink-0 bg-[var(--bg-color)] border-b border-[var(--border-color)] z-20 relative transition-colors duration-300">
+    // 日時を決める小窓（form）を開いている間は、「最新のポストへ」や、投稿のメニューのボタンより手前に出す
+    <header className="flex-shrink-0 bg-[var(--bg-color)] border-b border-[var(--border-color)] z-20 has-[form]:z-[60] relative transition-colors duration-300">
 
       {/* 上段: ホームアイコンと検索窓 */}
       <div className="flex items-center gap-3 p-3">
@@ -271,11 +281,13 @@ export const Header = ({
 
       {/* 更新情報バー（録画リプレイ中は非表示） */}
       {!isSyncMode && (
-      <div className="flex justify-between items-center px-4 py-1 bg-[var(--card-bg-color)] border-b border-[var(--border-color)] text-xs text-gray-400 [container-type:inline-size]">
-        <span className="truncate">{currentView === 'home' && homeTab === 'trends' ? trendUpdateTime : ''}</span>
+      <div className="relative flex justify-between items-center gap-2 px-4 py-1 bg-[var(--card-bg-color)] border-b border-[var(--border-color)] text-xs text-gray-400 [container-type:inline-size]">
+        {currentView === 'search' && onPeriodChange
+          ? <PastControls t={t} language={language} period={period} onChange={onPeriodChange} />
+          : <span className="truncate">{currentView === 'home' && homeTab === 'trends' ? trendUpdateTime : ''}</span>}
 
         {showAutoRefresh && (
-          <div className="flex items-center gap-3">
+          <div className="flex-shrink-0 flex items-center gap-3">
             {/* 新しいウィンドウで開くボタン（サイドパネルのみ表示） */}
             {!window.location.search.includes('popup=true') && (
               <button
@@ -294,7 +306,8 @@ export const Header = ({
             {/* 最前面スイッチ（新しいウィンドウのみ表示） */}
             {hasOnTopSwitch && <OnTopSwitch t={t} paneCount={paneCount} />}
 
-            {/* 自動更新スイッチ */}
+            {/* 自動更新スイッチ（過去のポストは更新されないので、見ている間は出さない） */}
+            {!period && (
             <label className="flex items-center cursor-pointer">
               <div className="relative">
                 <input type="checkbox" className="sr-only" checked={autoRefresh} onChange={(e) => setAutoRefresh(e.target.checked)} />
@@ -303,6 +316,7 @@ export const Header = ({
               </div>
               <span className="ml-2 whitespace-nowrap">{t('autoRefresh')}</span>
             </label>
+            )}
           </div>
         )}
       </div>

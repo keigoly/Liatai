@@ -1,7 +1,8 @@
 // src/services/realtimeService.ts
 
-import type { Tweet, TweetHashtag, TrendItem, TrendResult, FetchTweetsResult, TrendState, TransitionResult, GraphPeriod } from '../types/index';
+import type { Tweet, TweetHashtag, TrendItem, TrendResult, FetchTweetsResult, TrendState, TransitionResult, GraphPeriod, PostPeriod } from '../types/index';
 import { generateHashId, parseRelativeTime } from '../utils/helpers';
+import { formatPostTime } from '../utils/period';
 import { REALTIME_TIMEOUT_MS } from '../constants/index';
 
 // Re-export types for backward compatibility
@@ -376,20 +377,35 @@ export const fetchTweetsAtTime = async (keyword: string, timestampMs: number): P
   return fetchMoreTweets(keyword, syntheticId, 0);
 };
 
-// ========== ページネーション（もっと見る機能用） ==========
-/** 指定した投稿より古い分を、1 回分（10 件ほど）取る。0 件なら続きは無い。取れなかった時は例外を投げる。 */
-export const fetchOlderTweets = async (keyword: string, oldestTweetId: string, signal?: AbortSignal, pageIndex: number = 0): Promise<Tweet[]> => {
-  const targetUrl = `https://search.yahoo.co.jp/realtime/api/v1/pagination?p=${encodeURIComponent(keyword)}&rkf=3&b=${pageIndex}&oldestTweetId=${oldestTweetId}&start=`;
-
-  const response = await fetch(targetUrl, { signal });
+// ========== ページネーション（もっと見る・過去のポスト用） ==========
+/** 1 回分（10 件ほど・新しい順）を取る。total は、返ってきた分も含めた、残りの件数。取れなかった時は例外を投げる。 */
+const fetchPage = async (keyword: string, query: string, signal?: AbortSignal): Promise<{ entries: JsonEntry[]; total: number }> => {
+  const response = await fetch(`https://search.yahoo.co.jp/realtime/api/v1/pagination?p=${encodeURIComponent(keyword)}&rkf=3&${query}&start=`, { signal });
   if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
 
   const json = await response.json();
   const entries: JsonEntry[] | undefined = json?.timeline?.entry;
   if (!Array.isArray(entries)) throw new Error('Unexpected response');
+  return { entries, total: json.timeline.head?.totalResultsAvailable ?? 0 };
+};
 
-  console.log('[fetchOlderTweets] entries:', entries.length, 'total:', json.timeline.head?.totalResultsAvailable ?? 0);
+/** 指定した投稿より古い分を、1 回分取る。0 件なら続きは無い。取れなかった時は例外を投げる。 */
+export const fetchOlderTweets = async (keyword: string, oldestTweetId: string, signal?: AbortSignal, pageIndex: number = 0): Promise<Tweet[]> => {
+  const { entries, total } = await fetchPage(keyword, `b=${pageIndex}&oldestTweetId=${oldestTweetId}`, signal);
+  console.log('[fetchOlderTweets] entries:', entries.length, 'total:', total);
   return entries.map(entry => mapEntryToTweet(entry));
+};
+
+/**
+ * 期間の中の投稿を、1 回分取る。oldestTweetId が空なら一番新しい所から、あればその投稿より古い分。
+ * left は、この後に残っている件数。取れなかった時は例外を投げる。
+ */
+export const fetchPastTweets = async (
+  keyword: string, { since, until }: PostPeriod, oldestTweetId: string, signal?: AbortSignal,
+): Promise<{ tweets: Tweet[]; left: number }> => {
+  const { entries, total } = await fetchPage(keyword, `b=0&since=${since}&until=${until}&oldestTweetId=${oldestTweetId}`, signal);
+  const tweets = entries.map(mapEntryToTweet).map((tweet) => ({ ...tweet, timestamp: formatPostTime(tweet.createdAt) }));
+  return { tweets, left: total - entries.length };
 };
 
 export const fetchMoreTweets = async (keyword: string, oldestTweetId: string, pageIndex: number = 0): Promise<Tweet[]> => {

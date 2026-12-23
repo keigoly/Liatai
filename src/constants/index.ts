@@ -149,6 +149,15 @@ export const DEFAULTS: {
 /** 「もっと見る」を 1 回押した時に足す件数。 */
 export const LOAD_MORE_COUNT = 100;
 
+// ========== 過去のポスト ==========
+export const PAST = {
+    DAYS: 30,                 // Yahoo! でさかのぼれる日数
+    FIRST_COUNT: 50,          // 日時を決めた時に、まず出す件数
+    BULK_COUNT: 1000,         // 残りをまとめて読み込む時に、1 回押すごとに足す件数の上限
+    BLOCK_SIZE: 100,          // 一覧を描き直す単位
+    REQUEST_SPACING_MS: 200,  // 続けて取る時に、これより詰めて頼まない
+} as const;
+
 // ========== 通信 ==========
 /** Yahoo!リアルタイム検索の応答を待つ上限。過ぎたら失敗として扱い、読み込み中の表示を終わらせる。 */
 export const REALTIME_TIMEOUT_MS = 20000;

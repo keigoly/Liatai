@@ -5,4 +5,6 @@ export { TweetCard } from './TweetCard';
 export { TweetText } from './TweetText';
 export { JumpToLatest } from './JumpToLatest';
 export { LoadMore } from './LoadMore';
+export { PastControls } from './PastControls';
+export { PastFeed } from './PastFeed';
 export { PostFeed } from './PostFeed';

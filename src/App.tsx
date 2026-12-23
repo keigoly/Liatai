@@ -8,7 +8,7 @@ import { STORAGE_KEYS } from './constants/index';
 import { usePanes, useSettings, useSearchHistory, useTheme, useYahooTrends } from './hooks/index';
 import { useLanguage } from './hooks/useLanguage';
 import { PANES, REPLAY } from './constants/index';
-import { isNewWindow, keepSearchInUrl } from './utils/newWindow';
+import { isNewWindow, keepSearchInUrl, readSearchParams } from './utils/newWindow';
 
 // NextGenTV ブリッジ
 import { bridgeState, setBridgeOnInit, setBridgeOnTimeUpdate, setBridgeOnLiveCollect, getBroadcastTimestamp } from './lib/nextgentv-bridge';
@@ -37,11 +37,11 @@ function App() {
   });
 
   // ========== 画面の並び ==========
-  // URL に付いている検索ワード（新しいウィンドウで開いた時）
-  const [initialKeyword] = useState(() => new URLSearchParams(window.location.search).get('q') ?? '');
+  // URL に付いている検索（新しいウィンドウで開いた時）
+  const [{ keyword: initialKeyword, period: initialPeriod }] = useState(readSearchParams);
   const leftPaneRef = useRef<PaneHandle>(null);
   // 横に引っ張って「＋」を押すと、同じ画面が並ぶ（他の画面に埋め込まれている時は 1 つだけ）
-  const board = usePanes({ initialKeyword, isEmbedded: bridgeState.isEmbedded });
+  const board = usePanes({ initialKeyword, initialPeriod, isEmbedded: bridgeState.isEmbedded });
   const activePanes = board.panes.slice(0, board.activeCount);
   // 開いている投稿のメニュー。開いたまま枠を狭めて、その画面が隠れた時は閉じる（戻した時に、勝手に開かないように）
   const [openMenu, setOpenMenu] = useState<string | null>(null);
@@ -50,8 +50,8 @@ function App() {
   const [leftPane] = board.panes;
   const keptKeyword = board.count === 1 && leftPane.view === 'search' ? leftPane.keyword : '';
   useEffect(() => {
-    if (isNewWindow) keepSearchInUrl(keptKeyword);
-  }, [keptKeyword]);
+    if (isNewWindow) keepSearchInUrl(keptKeyword, leftPane.period);
+  }, [keptKeyword, leftPane.period]);
 
   // ========== ローカル状態 ==========
   // SYNC モード: 録画再生時の放送時刻タイムスタンプ
@@ -77,7 +77,7 @@ function App() {
   });
 
   // 検索の自動更新は画面ごとに行う。並べた数だけ Yahoo! への要求が増えるので、多い時は間隔を空ける
-  const searchingCount = activePanes.filter((pane) => pane.view === 'search').length;
+  const searchingCount = activePanes.filter((pane) => pane.view === 'search' && !pane.period).length;
   const searchRefreshMs = settings.autoRefresh ? Math.max(settings.searchRefreshInterval, searchingCount * PANES.REFRESH_SPACING_MS) : 0;
 
   const addNgUser = (handle: string) => {

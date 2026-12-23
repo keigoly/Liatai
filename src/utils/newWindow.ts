@@ -9,7 +9,9 @@
 // しまってある土台のタイマーを Chrome が間引くので、自動更新が遅れる。
 
 import { DEFAULTS, NEW_WINDOW, STORAGE_KEYS } from '../constants/index';
+import type { PostPeriod } from '../types/index';
 import { onTopSize, type Size } from './newWindowSize';
+import { parsePeriod } from './period';
 import { loadStorage, saveStorage } from './storage';
 
 const readParams = () => new URLSearchParams(window.location.search);
@@ -44,11 +46,26 @@ const setPlace = (next: Place): void => {
   watchers.forEach((notify) => notify());
 };
 
+// ========== 見ている検索の受け渡し ==========
+
+/** 検索ワードと、過去のポストを見ているならその期間を、URL の値に入れる。何も検索していなければ消す。 */
+export const setSearchParams = (params: URLSearchParams, keyword: string, period?: PostPeriod): void => {
+  for (const [name, value] of Object.entries({ q: keyword, since: period?.since, until: period?.until })) {
+    if (keyword && value !== undefined) params.set(name, String(value));
+    else params.delete(name);
+  }
+};
+
+/** 開いた時の URL に付いていた検索（新しいウィンドウで開いた時）。 */
+export const readSearchParams = (): { keyword: string; period?: PostPeriod } => {
+  const { q = '', since, until } = Object.fromEntries(readParams());
+  return { keyword: q, period: parsePeriod({ since, until }, Date.now()) };
+};
+
 /** 見ている検索を URL に残す。場所を移す時は画面を開き直すので、そこから続きを出す。 */
-export const keepSearchInUrl = (keyword: string): void => {
+export const keepSearchInUrl = (keyword: string, period?: PostPeriod): void => {
   const params = readParams();
-  if (keyword) params.set('q', keyword);
-  else params.delete('q');
+  setSearchParams(params, keyword, period);
   window.history.replaceState(null, '', `?${params}`);
 };
 

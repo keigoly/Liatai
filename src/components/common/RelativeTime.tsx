@@ -12,11 +12,11 @@ export const RelativeTime = ({ initialText, createdAt }: Props) => {
     const [displayTime, setDisplayTime] = useState(initialText);
 
     useEffect(() => {
+        // そもそも「秒」「分」が含まれていない（絶対時刻など）場合は更新しない
+        if (!initialText.match(/秒|分/)) return;
+
         // 1秒ごとに時間を再計算して表示を更新する関数
         const updateTime = () => {
-            // そもそも「秒」「分」が含まれていない（絶対時刻など）場合は更新しない
-            if (!initialText.match(/秒|分/)) return;
-
             const now = Date.now();
             const diffMs = now - createdAt; // 経過時間(ミリ秒)
             const diffSec = Math.floor(diffMs / 1000);

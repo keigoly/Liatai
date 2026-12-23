@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { PANES, STORAGE_KEYS } from '../constants/index';
+import type { PostPeriod } from '../types/index';
 import { addPane, hidePanes, openWithSearch, removePane, restorePanes, toSavedPanes, updatePane, type PanePatch, type PaneRow } from '../utils/panes';
 import { loadStorage, saveStorage } from '../utils/storage';
 
@@ -21,14 +22,16 @@ export interface PanesState extends PaneRow {
 interface UsePanesProps {
   /** 開いてすぐ左端の画面で検索する語（新しいウィンドウで開いた時）。無い時は空。 */
   initialKeyword: string;
+  /** その検索で、過去のポストを見ていた時の期間。 */
+  initialPeriod?: PostPeriod;
   /** 他の画面に埋め込まれている時。画面は 1 つだけで、並びの保存もしない。 */
   isEmbedded: boolean;
 }
 
-export function usePanes({ initialKeyword, isEmbedded }: UsePanesProps): PanesState {
+export function usePanes({ initialKeyword, initialPeriod, isEmbedded }: UsePanesProps): PanesState {
   const [row, setRow] = useState<PaneRow>(() => {
-    const restored = restorePanes(isEmbedded ? [] : loadStorage<unknown>(STORAGE_KEYS.PANES, []), PANES.MAX);
-    return initialKeyword ? openWithSearch(restored, initialKeyword) : restored;
+    const restored = restorePanes(isEmbedded ? [] : loadStorage<unknown>(STORAGE_KEYS.PANES, []), PANES.MAX, Date.now());
+    return initialKeyword ? openWithSearch(restored, initialKeyword, initialPeriod) : restored;
   });
   const [isFitted, setIsFitted] = useState(false);
 
