@@ -8,3 +8,4 @@ export { LoadMore } from './LoadMore';
 export { PastControls } from './PastControls';
 export { PastFeed } from './PastFeed';
 export { PostFeed } from './PostFeed';
+export { SaveNotice } from './SaveNotice';

@@ -127,6 +127,7 @@ Yahoo! の決まり（2026-12-23 に実測。公開された仕様ではない�
 | 「もっと見る」・過去のポスト | 読み込んだ分 |
 | 設定で切っている時・他の画面に埋め込まれている時 | 保存しない（前に保存した分は残る） |
 
+- 保存することは、最初に検索した時に、一覧の一番上で知らせる（`SaveNotice`）。前の版から更新した人にも、初めて使う人にも出る。「OK」か「設定で変更」で閉じれば、並べた画面の全部で消え、もう出ない。保存は、知らせを閉じるのを待たずに始まる。更新で利用者のデータの扱いが変わる時は目立つ形で知らせる、という[ストアの決まり](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq)があるため。
 - 検索した語ごとに分けて保存する。全角と半角・大文字と小文字・空白の数の違いは、同じ語とみなす（`wordOf`）。同じポストでも、語が違えば別に 1 件と数える。
 - 同じ語で同じポストがもう一度届いたら、新しい内容で上書きする（いいねの数などが新しくなる）。
 - ポストの番号が無い投稿は保存しない。Yahoo! の JSON が読めず、ページの文字から読み取った時だけ起きる。その時も、番号があれば、時刻はそこから出す（「昨日 18:07」のような文字からは読めない）。
@@ -228,5 +229,5 @@ Yahoo! の決まり（2026-12-23 に実測。公開された仕様ではない�
 - `src/hooks/useYahooTrends.ts` … 全画面で使うトレンド
 - `src/hooks/useTweets.ts`・`src/utils/tweetList.ts` … Yahoo! の一覧（新着を上へ、「もっと見る」の続きを下へ足す。足し方は `tests/tweetList.test.ts`）
 - `src/components/search/PastControls.tsx`・`src/components/search/PastFeed.tsx`・`src/hooks/usePastPosts.ts` … 過去のポスト（日時を決める小窓と操作・一覧・取得）。期間の計算は `src/utils/period.ts`（`tests/period.test.ts`）、足し方は `src/utils/pastList.ts`（`tests/pastList.test.ts`）
-- `src/lib/postLog.ts`・`src/components/SavedPosts.tsx` … 表示したポストの保存（書く・読む・書き出す・読み込む・消す）と、設定の中の操作。語の揃え方とファイルの行の読み方は `tests/postLog.test.ts`
+- `src/lib/postLog.ts`・`src/components/SavedPosts.tsx`・`src/components/search/SaveNotice.tsx` … 表示したポストの保存（書く・読む・書き出す・読み込む・消す）と、設定の中の操作、保存することの案内。語の揃え方とファイルの行の読み方は `tests/postLog.test.ts`
 - `src/constants/index.ts` の `PANES`・`PAST`・`POST_LOG` … 上限・幅・動きの長さ・取得の間隔、過去のポストの件数と日数、保存の上限

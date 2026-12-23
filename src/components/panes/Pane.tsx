@@ -17,7 +17,7 @@ import { PostListSkeleton } from '../common';
 import { Header } from '../Header';
 import { TrendList } from '../home/TrendList';
 import { RegisteredPanel } from '../RegisteredPanel';
-import { JumpToLatest, PastFeed, PostFeed, TweetCard } from '../search';
+import { JumpToLatest, PastFeed, PostFeed, SaveNotice, TweetCard } from '../search';
 import { TweetGraph } from '../search/TweetGraph';
 import { SettingsPanel } from '../SettingsPanel';
 import { SnsShare } from '../SnsShare';
@@ -48,6 +48,8 @@ export interface SharedState {
   /** いま使う、検索の自動更新の間隔（ミリ秒）。0 = しない。 */
   searchRefreshMs: number;
   addNgUser: (handle: string) => void;
+  /** 表示したポストを保存することの案内を閉じる。もう閉じた後や、保存しない時は渡さない（案内も出さない）。 */
+  closeSaveNotice?: () => void;
   /** 他の画面に埋め込まれている。 */
   isEmbedded: boolean;
   replay: ReplayControl;
@@ -77,7 +79,7 @@ interface PaneProps {
 export const Pane = ({
   ref, shared, pane, label, isVisible, isActive, paneCount, loadDelayMs, openMenuId, onMenuToggle, onChange, onClose,
 }: PaneProps) => {
-  const { t, language, settings, history, yahooTrends, searchRefreshMs, addNgUser, isEmbedded, replay } = shared;
+  const { t, language, settings, history, yahooTrends, searchRefreshMs, addNgUser, closeSaveNotice, isEmbedded, replay } = shared;
   const { view, homeTab, keyword, period } = pane;
 
   // ========== この画面だけの状態 ==========
@@ -88,6 +90,8 @@ export const Pane = ({
   const [isRestoring, setIsRestoring] = useState(keyword !== '');
   // 過去のポストを出し直した回数。同じ語・同じ期間でもう一度探した時も、取り直す
   const [pastSeq, setPastSeq] = useState(0);
+  // 保存の案内から設定を開いた。ほかへ移ったら戻す（次に設定を開いた時は、いつもどおり先頭から見せる）
+  const [showsSavePosts, setShowsSavePosts] = useState(false);
   // 前回の検索が残っていても、枠の中に出てくるまでは取りに行かない
   const [hasBeenActive, setHasBeenActive] = useState(isActive);
   if (isActive && !hasBeenActive) setHasBeenActive(true);
@@ -173,6 +177,13 @@ export const Pane = ({
     resetTweets();
     onChange({ view: 'home', keyword: '', period: undefined });
     yahooTrends.load();
+    setShowsSavePosts(false);
+  };
+
+  const openSaveSettings = () => {
+    goHome();
+    onChange({ homeTab: 'settings' });
+    setShowsSavePosts(true);
   };
 
   useImperativeHandle(ref, () => ({ search: searchFor }));
@@ -193,7 +204,7 @@ export const Pane = ({
         language={language}
         currentView={view}
         homeTab={homeTab}
-        setHomeTab={(tab) => onChange({ homeTab: tab })}
+        setHomeTab={(tab) => { onChange({ homeTab: tab }); setShowsSavePosts(false); }}
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         inputValue={inputValue}
@@ -271,6 +282,7 @@ export const Pane = ({
                 setAlwaysOnTop={settings.setAlwaysOnTop}
                 savePosts={settings.savePosts}
                 setSavePosts={settings.setSavePosts}
+                showsSavePosts={showsSavePosts}
               />
             )}
           </div>
@@ -313,6 +325,8 @@ export const Pane = ({
                 )}
               </div>
             )}
+
+            {closeSaveNotice && <SaveNotice t={t} onOpenSettings={() => { closeSaveNotice(); openSaveSettings(); }} onClose={closeSaveNotice} />}
 
             {/* ポスト数グラフ（開閉式） */}
             {keyword && !replay.isActive && (

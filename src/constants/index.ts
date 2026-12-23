@@ -93,6 +93,8 @@ export const STORAGE_KEYS = {
     DEVICE_ID: 'sidestream_device_id',
     AUTH_LAST_SYNC: 'sidestream_auth_last_sync',
     WELCOME_COMPLETED: 'sidestream_welcome_completed',
+    // 表示したポストを保存することの案内を、もう閉じたか
+    SAVE_NOTICE_CLOSED: 'sidestream_save_notice_closed',
     // 横に並べた画面と、それぞれの検索ワード（このデバイスだけに保存する）
     PANES: 'sidestream_panes',
 } as const;

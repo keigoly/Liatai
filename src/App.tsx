@@ -7,6 +7,7 @@ import { STORAGE_KEYS } from './constants/index';
 // フック
 import { usePanes, useSettings, useSearchHistory, useTheme, useYahooTrends } from './hooks/index';
 import { useLanguage } from './hooks/useLanguage';
+import { useLocalStorage } from './hooks/useLocalStorage';
 import { PANES, REPLAY } from './constants/index';
 import { isNewWindow, keepSearchInUrl, readSearchParams } from './utils/newWindow';
 
@@ -30,6 +31,7 @@ function App() {
   const settings = useSettings();
   const { language, setLanguage, t } = useLanguage();
   const searchHistoryState = useSearchHistory();
+  const [isSaveNoticeClosed, setIsSaveNoticeClosed] = useLocalStorage(STORAGE_KEYS.SAVE_NOTICE_CLOSED, false);
   const themeStyles = useTheme({
     themeColor: settings.themeColor,
     bgMode: settings.bgMode,
@@ -143,6 +145,7 @@ function App() {
   const shared: SharedState = {
     t, language, setLanguage, settings, history: searchHistoryState,
     yahooTrends, searchRefreshMs, addNgUser,
+    closeSaveNotice: isSaveNoticeClosed || !settings.savePosts || bridgeState.isEmbedded ? undefined : () => setIsSaveNoticeClosed(true),
     isEmbedded: bridgeState.isEmbedded,
     replay: {
       isActive: isSyncMode,
