@@ -1,6 +1,6 @@
 # Liatai (Real-time!)
 
-[![Version](https://img.shields.io/badge/version-1.3.3-blue.svg)](https://github.com/keigoly/Liatai/releases)
+[![Version](https://img.shields.io/badge/version-2.0.0-blue.svg)](https://github.com/keigoly/Liatai/releases)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 [日本語](README.md) | English
