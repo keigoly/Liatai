@@ -7,7 +7,7 @@ import {
   uploadInitialData,
   startSyncListeners,
   stopSyncListeners,
-  createUserProfile,
+  removeUserProfile,
   pullFromRemote,
 } from '../services/syncService';
 
@@ -25,12 +25,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const uid = auth.user.uid;
 
-    // ユーザープロフィール作成/更新
-    createUserProfile(uid, {
-      email: auth.user.email,
-      displayName: auth.user.displayName,
-      photoURL: auth.user.photoURL,
-    });
+    // 前の版がサーバーに書いていた、使っていないアカウントの情報を消す
+    removeUserProfile(uid);
 
     // 初回同期: リモートにデータがなければローカルデータをアップロード
     const initSync = async () => {
