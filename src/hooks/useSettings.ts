@@ -1,15 +1,21 @@
 // src/hooks/useSettings.ts
 // 設定関連の状態管理フック
 
+import { useMemo } from 'react';
 import { useSyncedStorage } from './useSyncedStorage';
 import { saveStorage } from '../utils/storage';
+import { arrangeTrendTabs } from '../utils/trendTabs';
 import { STORAGE_KEYS, DEFAULTS } from '../constants/index';
-import type { ThemeColor, BgMode, FontSize, NgSettings, GraphPeriod } from '../types/index';
+import type { ThemeColor, BgMode, FontSize, NgSettings, GraphPeriod, TrendTabItem } from '../types/index';
 
 export interface SettingsState {
     // 自動更新
     autoRefresh: boolean;
     setAutoRefresh: React.Dispatch<React.SetStateAction<boolean>>;
+
+    // トレンドの画面のタブ（オフの物も含む。この順に、左から出す）
+    trendTabItems: TrendTabItem[];
+    setTrendTabItems: (items: TrendTabItem[]) => void;
 
     // ランキングを何位まで出すか
     trendCount: number;
@@ -55,6 +61,12 @@ export function useSettings(): SettingsState {
         STORAGE_KEYS.AUTO_REFRESH,
         DEFAULTS.AUTO_REFRESH
     );
+
+    const [savedTrendTabs, setTrendTabItems] = useSyncedStorage<TrendTabItem[]>(
+        STORAGE_KEYS.TREND_TABS,
+        DEFAULTS.TREND_TABS
+    );
+    const trendTabItems = useMemo(() => arrangeTrendTabs(savedTrendTabs), [savedTrendTabs]);
 
     const [trendCount, setTrendCount] = useSyncedStorage<number>(
         STORAGE_KEYS.TREND_COUNT,
@@ -125,6 +137,8 @@ export function useSettings(): SettingsState {
     return {
         autoRefresh,
         setAutoRefresh,
+        trendTabItems,
+        setTrendTabItems,
         trendCount,
         setTrendCount,
         trendRefreshInterval,

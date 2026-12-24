@@ -92,6 +92,7 @@ export const BG_MODE_OPTIONS = [
 export const STORAGE_KEYS = {
     LANGUAGE: 'sidestream_settings_language',
     AUTO_REFRESH: 'sidestream_settings_autoRefresh',
+    TREND_TABS: 'sidestream_settings_trendTabs',
     TREND_COUNT: 'sidestream_settings_trendCount',
     TREND_INTERVAL: 'sidestream_settings_trendInterval',
     SEARCH_INTERVAL: 'sidestream_settings_searchInterval',
@@ -120,6 +121,7 @@ export const STORAGE_KEYS = {
 export const SYNC_KEY_MAP: Record<string, { doc: string; field?: string }> = {
     [STORAGE_KEYS.LANGUAGE]: { doc: 'settings', field: 'language' },
     [STORAGE_KEYS.AUTO_REFRESH]: { doc: 'settings', field: 'autoRefresh' },
+    [STORAGE_KEYS.TREND_TABS]: { doc: 'settings', field: 'trendTabs' },
     [STORAGE_KEYS.TREND_COUNT]: { doc: 'settings', field: 'trendCount' },
     [STORAGE_KEYS.TREND_INTERVAL]: { doc: 'settings', field: 'trendInterval' },
     [STORAGE_KEYS.SEARCH_INTERVAL]: { doc: 'settings', field: 'searchInterval' },

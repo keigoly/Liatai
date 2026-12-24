@@ -7,7 +7,7 @@ import { STORAGE_KEYS } from './constants/index';
 // フック
 import { usePanes, useSettings, useSearchHistory, useTheme, useTopicPosts, useYahooTrends } from './hooks/index';
 import { useLanguage } from './hooks/useLanguage';
-import { DEFAULTS, PANES, REPLAY, TOPICS } from './constants/index';
+import { PANES, REPLAY, TOPICS } from './constants/index';
 import type { OpenMenu, PostSource, PostTab, TrendTab } from './types/index';
 import { isNewWindow, keepSearchInUrl, readSearchParams } from './utils/newWindow';
 import { currentTrendTab, shownTrendTabs } from './utils/trendTabs';
@@ -72,7 +72,7 @@ function App() {
   const isSyncMode = bridgeState.mode === 'video' && broadcastTs > 0;
 
   // トレンドはどの画面でも同じなので、いくつ並べても取るのは 1 回だけにする。取るのは、どれかの画面で見ているタブの分だけ
-  const trendTabs = shownTrendTabs(bridgeState.isEmbedded ? [] : DEFAULTS.TREND_TABS); // 他の画面に埋め込まれている時は、ランキングだけ
+  const trendTabs = shownTrendTabs(bridgeState.isEmbedded ? [] : settings.trendTabItems); // 他の画面に埋め込まれている時は、ランキングだけ
   const watchedTabs = isSyncMode ? [] : activePanes
     .filter((pane) => pane.view === 'home' && pane.homeTab === 'trends')
     .map((pane) => currentTrendTab(trendTabs, pane.trendTab));
