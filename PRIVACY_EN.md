@@ -44,7 +44,7 @@ All communications with the external services below are made directly from the u
 
 * **Yahoo! Real-time Search (`search.yahoo.co.jp`):** Sends your search words and the date and time selected in "Past posts", and receives search results and trends.
 * **Yahoo!'s suggestion service (`assist-search.yahooapis.jp`):** Only when you grant permission, sends the text being typed in the search box and receives search suggestions (without permission, this communication does not take place).
-* **Image servers (such as X's `twimg.com`, Yahoo!'s `yimg.jp`, and YouTube's `img.youtube.com`):** Requests images and receives post and trend images, author icons, and preview images for links in posts. Which servers are used depends on the Yahoo! Realtime Search results.
+* **Image servers (such as X's `twimg.com`, Yahoo!'s `yimg.jp`, and YouTube's `img.youtube.com`):** Requests images and receives post and trend images, author icons, and preview images for links in posts. Which servers are used depends on the results from Yahoo! Real-time Search.
 * **GitHub (`api.github.com`):** Connects when you open the "Settings" screen and receives the latest update information.
 * **Google (Firebase):** Only when you sign in with a Google account, sends and receives the information described in "3. When Signed In with a Google Account", and loads your profile image.
 
