@@ -92,6 +92,12 @@ export interface PaneState {
   period?: PostPeriod;
 }
 
+/** 開いている投稿のメニュー。全画面で 1 つだけ開く。 */
+export interface OpenMenu {
+  paneId: string;
+  postId: string;
+}
+
 // ========== トレンド関連 ==========
 export type TrendState = 'up' | 'down' | 'new' | 'keep';
 

@@ -175,7 +175,7 @@ export const translations = {
         reset: 'リセット',
         initialize: '初期化',
         confirmReset: '設定を初期値に戻しますか？\nトレンド間隔、検索間隔、テーマ、NG設定がリセットされます。',
-        confirmInitialize: '全てのデータを削除しますか？\n登録ワード、フォルダ、検索履歴、保存したポストも全て削除されます。',
+        confirmInitialize: '全てのデータを削除しますか？\n登録ワード、フォルダ、検索履歴も全て削除されます。',
         importSuccess: '設定をインポートしました。ページを再読み込みしてください。',
         importFailed: 'インポートに失敗しました。',
 
@@ -415,7 +415,7 @@ export const translations = {
         reset: 'Reset',
         initialize: 'Clear',
         confirmReset: 'Reset settings to defaults?\nThis will reset intervals, theme, and block settings.',
-        confirmInitialize: 'Delete all data?\nThis includes saved words, folders, search history, and saved posts.',
+        confirmInitialize: 'Delete all data?\nThis includes saved words, folders, and search history.',
         importSuccess: 'Settings imported. Please reload the page.',
         importFailed: 'Import failed.',
 

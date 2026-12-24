@@ -41,7 +41,8 @@ interface UseTweetsProps {
     isLogging: boolean;
 }
 
-const EMPTY_LIST: TweetList = { tweets: [], hasMore: true };
+const NO_TWEETS: Tweet[] = [];
+const EMPTY_LIST: TweetList = { tweets: NO_TWEETS, hasMore: true };
 
 export function useTweets({
     searchKeyword,
@@ -53,7 +54,7 @@ export function useTweets({
 }: UseTweetsProps): UseTweetsState {
     const [list, setList] = useState<TweetList>(EMPTY_LIST);
     const { tweets, hasMore: hasMoreTweets } = list;
-    const [pendingTweets, setPendingTweets] = useState<Tweet[]>([]);
+    const [pendingTweets, setPendingTweets] = useState(NO_TWEETS);
     const [pendingCount, setPendingCount] = useState(0);
     const [isTweetLoading, setIsTweetLoading] = useState(false);
     const [loadFailed, setLoadFailed] = useState(false);
@@ -86,9 +87,11 @@ export function useTweets({
         pendingRef.current = pendingTweets;
         pendingIdsRef.current = new Set(pendingTweets.map(t => t.id));
     }, [pendingTweets]);
+    /** 一覧か、溜めている新着に、もう入っている。 */
+    const isKnown = useCallback((t: Tweet) => tweetIdsRef.current.has(t.id) || pendingIdsRef.current.has(t.id), []);
 
     const clearPending = useCallback(() => {
-        setPendingTweets([]);
+        setPendingTweets(NO_TWEETS); // 毎回新しい配列にすると、新着が無い更新でも描き直してしまう
         setPendingCount(0);
         isPendingSplit.current = false;
     }, []);
@@ -114,7 +117,7 @@ export function useTweets({
     // 置いておく間ずっと配列が伸び、毎回の重複判定とソートも全件に走ってメモリと CPU を
     // 食い続けていた（1 秒更新で 6 分放置すると 1 万件超・ヒープ約 3 倍）。
     const queuePending = useCallback((allNew: Tweet[], isSplit: boolean) => {
-        const uniqueNew = allNew.filter(t => !tweetIdsRef.current.has(t.id) && !pendingIdsRef.current.has(t.id));
+        const uniqueNew = allNew.filter(t => !isKnown(t));
         if (uniqueNew.length === 0) return;
         for (const t of uniqueNew) pendingIdsRef.current.add(t.id);
         const max = keepCount.current;
@@ -126,7 +129,7 @@ export function useTweets({
             if (add.length === 0) return prevPending;
             return sortNewestFirst([...add, ...prevPending]).slice(0, max);
         });
-    }, []);
+    }, [isKnown]);
 
     const loadTweets = useCallback(async (isBackground = false, targetKeyword?: string) => {
         const query = targetKeyword || searchKeyword;
@@ -146,7 +149,7 @@ export function useTweets({
             let effectiveBest = best;
 
             // 前に取った分と 1 件も重ならない = 間が抜けている
-            const isSplit = sortedTimeline.length > 0 && !sortedTimeline.some(t => tweetIdsRef.current.has(t.id) || pendingIdsRef.current.has(t.id));
+            const isSplit = sortedTimeline.length > 0 && !sortedTimeline.some(isKnown);
             if (sortedTimeline.length > 0) {
                 if (now - lastReceivedAt.current > FEED_PAUSED_MS && isSplit) hasGap.current = true;
                 lastReceivedAt.current = now;
@@ -168,7 +171,7 @@ export function useTweets({
             const initialList = (effectiveBest ? [effectiveBest, ...sortedTimeline] : sortedTimeline).slice(0, DEFAULTS.MAX_TWEETS);
             if (isLogging) {
                 // 自動更新では同じ投稿が何度も届くので、初めて届いた分だけを保存する
-                void logPosts(query, isBackground ? initialList.filter(t => !tweetIdsRef.current.has(t.id) && !pendingIdsRef.current.has(t.id)) : initialList);
+                void logPosts(query, isBackground ? initialList.filter(t => !isKnown(t)) : initialList);
             }
 
             if (isReplacing && isScrolled) {
@@ -199,7 +202,7 @@ export function useTweets({
         } finally {
             if (!isBackground && seq === searchSeq.current) setIsTweetLoading(false);
         }
-    }, [searchKeyword, isScrolled, bestPostInterval, isLogging, addNewer, queuePending, resetLoadMore, clearPending]);
+    }, [searchKeyword, isScrolled, bestPostInterval, isLogging, isKnown, addNewer, queuePending, resetLoadMore, clearPending]);
 
     // SYNC モード用: Snowflake ID で特定時刻のツイートを直接取得する
     // 放送時間帯にジャンプし、3ページ分（約60件）を連続取得して一括セットする

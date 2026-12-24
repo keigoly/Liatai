@@ -51,13 +51,13 @@ const runLayout = (board: HTMLElement, gap: HTMLElement, firstCount: number, onS
     for (const element of [board, gap]) element.style.opacity = isShown ? '' : '0';
   };
 
-  const frameNeeded = (count: number) => frameToAdd(count, Math.max(limit, window.innerWidth), PANES);
+  const frameNeeded = (count: number) => frameToAdd(count, Math.max(limit, window.innerWidth));
 
   /** いまの枠で止まった時の形。入りきらない画面は、数に入れない。 */
   const restingFit = (): PaneFit => {
-    const most = mostThatFit(window.innerWidth, PANES);
+    const most = mostThatFit(window.innerWidth);
     const next = resting.count > most ? { count: most, width: Infinity } : resting;
-    return { count: next.count, width: restPanes(window.innerWidth, next, frameNeeded(next.count), PANES) };
+    return { count: next.count, width: restPanes(window.innerWidth, next, frameNeeded(next.count)) };
   };
 
   /** @param gapWidth 右に空いた場所の幅。揃える動きの途中では、揃え終わった時の幅を渡す（消える場所に案内を出さない）。 */
@@ -68,8 +68,9 @@ const runLayout = (board: HTMLElement, gap: HTMLElement, firstCount: number, onS
     board.style.gridAutoColumns = `${width / zoom}px`;
 
     const needed = frameNeeded(count);
-    gap.hidden = needed === null || gapWidth < 1;
-    if (needed === null || gapWidth < 1) return;
+    const isHidden = needed === null || gapWidth < 1;
+    gap.hidden = isHidden;
+    if (isHidden) return;
     const lacking = Math.max(0, needed - window.innerWidth);
     gap.style.left = `${count * width}px`;
     gap.style.setProperty('--pulled', `${gapWidth / (gapWidth + lacking)}`);
@@ -88,7 +89,7 @@ const runLayout = (board: HTMLElement, gap: HTMLElement, firstCount: number, onS
     const { count, width } = resting;
     const gapWidth = freeWidth(resting);
     // 倍率を毎コマ変えると重いので、1 回だけ変える。文字が切れないように、縮める時は最初に、戻す時は最後に
-    const finalZoom = zoomFor(resting, PANES);
+    const finalZoom = zoomFor(resting);
     const movingZoom = Math.min(zoom, finalZoom);
     const from = shownWidth;
     const startedAt = performance.now();
@@ -114,9 +115,9 @@ const runLayout = (board: HTMLElement, gap: HTMLElement, firstCount: number, onS
     }
     if (resting.width === Infinity) {
       const fit = restingFit();
-      show(fit, zoomFor(fit, PANES), freeWidth(fit));
+      show(fit, zoomFor(fit), freeWidth(fit));
     } else {
-      const fit = { count: resting.count, width: pullPanes(window.innerWidth, resting, frameNeeded(resting.count), PANES) };
+      const fit = { count: resting.count, width: pullPanes(window.innerWidth, resting, frameNeeded(resting.count)) };
       show(fit, zoom, freeWidth(fit));
     }
     window.clearTimeout(timer);

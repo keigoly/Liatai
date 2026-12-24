@@ -5,15 +5,15 @@ import { useEffect, useRef, type RefObject } from 'react';
 import { PANES } from '../../constants/index';
 import { usePaneLayout } from '../../hooks/usePaneLayout';
 import type { PanesState } from '../../hooks/usePanes';
+import type { OpenMenu } from '../../types/index';
 import { AddPane } from './AddPane';
 import { Pane, type PaneHandle, type SharedState } from './Pane';
 
 interface PaneBoardProps {
   shared: SharedState;
   board: PanesState;
-  /** 開いている投稿のメニュー（「画面の ID:投稿の ID」）。全画面で 1 つだけ開く。 */
-  openMenu: string | null;
-  setOpenMenu: (menu: string | null) => void;
+  openMenu: OpenMenu | null;
+  setOpenMenu: (menu: OpenMenu | null) => void;
   leftPaneRef: RefObject<PaneHandle | null>;
 }
 
@@ -45,8 +45,8 @@ export const PaneBoard = ({ shared, board, openMenu, setOpenMenu, leftPaneRef }:
             isActive={index < activeCount}
             paneCount={count}
             loadDelayMs={index * PANES.INITIAL_STAGGER_MS}
-            openMenuId={openMenu?.startsWith(`${pane.id}:`) ? openMenu.slice(pane.id.length + 1) : null}
-            onMenuToggle={(postId) => setOpenMenu(postId && `${pane.id}:${postId}`)}
+            openMenuId={openMenu?.paneId === pane.id ? openMenu.postId : null}
+            onMenuToggle={(postId) => setOpenMenu(postId ? { paneId: pane.id, postId } : null)}
             onChange={(patch) => board.update(pane.id, patch)}
             onClose={count > 1 ? () => board.remove(pane.id) : undefined}
           />

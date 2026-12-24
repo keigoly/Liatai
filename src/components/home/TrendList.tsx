@@ -4,7 +4,7 @@
 import type { TranslationKey } from '../../i18n/translations';
 import type { TrendItem } from '../../types/index';
 import { RANK_COLORS } from '../../constants/index';
-import { Notice, NoticeButton } from '../common/Notice';
+import { LoadFailed } from '../common/Notice';
 import { TrendListSkeleton } from '../common/Skeleton';
 
 interface TrendListProps {
@@ -75,9 +75,7 @@ export const TrendList = ({ t, trends, isLoading, onTrendClick, onRetry }: Trend
         return isLoading ? (
             <TrendListSkeleton label={t('loading')} />
         ) : (
-            <Notice actions={<NoticeButton onClick={onRetry}>{t('retry')}</NoticeButton>}>
-                {t('trendsFailed')}
-            </Notice>
+            <LoadFailed t={t} message="trendsFailed" onRetry={onRetry} />
         );
     }
 

@@ -17,7 +17,7 @@ export interface PaneRow {
 
 // ========== 保存と復元 ==========
 
-export type SavedPane = Pick<PaneState, 'keyword' | 'period'> & { isHidden?: true };
+type SavedPane = Pick<PaneState, 'keyword' | 'period'> & { isHidden?: true };
 
 /**
  * 保存する形。検索を見ていない画面は、次に開いた時もトレンドから始まる。

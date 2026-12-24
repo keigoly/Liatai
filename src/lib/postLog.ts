@@ -212,11 +212,25 @@ export const exportLog = async (): Promise<Blob> => {
   return new Blob(parts, { type: 'application/jsonl' });
 };
 
-/** 書き出したファイルを、いまの保存に足す。onProgress には、読み込んだ件数を渡す。違う形式や、知らない版なら例外を投げる。 */
-export const importLog = async (file: Blob, onProgress: (count: number) => void): Promise<number> => {
+/** ファイルの中身を 1 行ずつ。空の行は飛ばす。 */
+async function* linesOf(file: Blob): AsyncGenerator<string> {
   const reader = file.stream().pipeThrough(new TextDecoderStream()).getReader();
   let rest = '';
-  let isHeaderRead = false;
+  for (;;) {
+    const { done, value = '' } = await reader.read();
+    const lines = (rest + value).split('\n');
+    rest = done ? '' : lines.pop()!;
+    yield* lines.filter(Boolean);
+    if (done) return;
+  }
+}
+
+/** 書き出したファイルを、いまの保存に足す。onProgress には、読み込んだ件数を渡す。違う形式や、知らない版なら例外を投げる。 */
+export const importLog = async (file: Blob, onProgress: (count: number) => void): Promise<number> => {
+  const lines = linesOf(file);
+  const { format, version } = JSON.parse((await lines.next()).value ?? '{}') as { format?: string; version?: number };
+  if (format !== POST_LOG.FORMAT || !version || version > POST_LOG.VERSION) throw new Error(`Unknown format: ${format} ${version}`);
+
   let batch: LoggedPost[] = [];
   let count = 0;
 
@@ -227,24 +241,11 @@ export const importLog = async (file: Blob, onProgress: (count: number) => void)
     onProgress(count);
   };
 
-  for (;;) {
-    const { done, value = '' } = await reader.read();
-    const lines = (rest + value).split('\n');
-    rest = done ? '' : lines.pop()!;
-    for (const line of lines.filter(Boolean)) {
-      if (isHeaderRead) {
-        const post = parseLogged(line);
-        if (post) batch.push(post);
-        if (batch.length === POST_LOG.BATCH_SIZE) await flush();
-      } else {
-        const { format, version } = JSON.parse(line) as { format?: string; version?: number };
-        if (format !== POST_LOG.FORMAT || !version || version > POST_LOG.VERSION) throw new Error(`Unknown format: ${format} ${version}`);
-        isHeaderRead = true;
-      }
-    }
-    if (done) break;
+  for await (const line of lines) {
+    const post = parseLogged(line);
+    if (post) batch.push(post);
+    if (batch.length === POST_LOG.BATCH_SIZE) await flush();
   }
-  if (!isHeaderRead) throw new Error('Empty file');
   if (batch.length > 0) await flush();
   return count;
 };

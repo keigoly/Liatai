@@ -11,7 +11,7 @@ import type { PostPeriod, Tweet } from '../types/index';
 import { appendPast, EMPTY_PAST, oldestPast, type PastList } from '../utils/pastList';
 import { isBeyondReach } from '../utils/period';
 
-export interface PastPostsState {
+interface PastPostsState {
   list: PastList;
   /** idle は、頼まれた件数か、期間の終わりまで読み込んだ所（途中で止めた時も）。 */
   status: 'loading' | 'idle' | 'failed';

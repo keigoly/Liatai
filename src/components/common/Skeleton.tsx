@@ -18,9 +18,9 @@ const Skeleton = ({ label, children }: { label: string; children: ReactNode }) =
 const rows = (count: number) => Array.from({ length: count }, (_, i) => i);
 
 /** 投稿の一覧（TweetCard と同じ寸法）。 */
-export const PostListSkeleton = ({ label, count = 8 }: { label: string; count?: number }) => (
+export const PostListSkeleton = ({ label }: { label: string }) => (
   <Skeleton label={label}>
-    {rows(count).map((i) => (
+    {rows(8).map((i) => (
       <div key={i} className="p-4 flex gap-3 border-b border-[var(--border-color)]">
         <Bar className="w-10 h-10 !rounded-full flex-shrink-0" />
         <div className="flex-1 min-w-0">
@@ -35,10 +35,10 @@ export const PostListSkeleton = ({ label, count = 8 }: { label: string; count?: 
 );
 
 /** トレンドの一覧（TrendList と同じ寸法）。 */
-export const TrendListSkeleton = ({ label, count = 12 }: { label: string; count?: number }) => (
+export const TrendListSkeleton = ({ label }: { label: string }) => (
   <Skeleton label={label}>
     <div className="pt-2">
-      {rows(count).map((i) => (
+      {rows(12).map((i) => (
         <div key={i} className="flex p-3 border-b border-[var(--border-color)]">
           <div className="w-10 mr-3 pt-1 flex flex-col items-center">
             <Bar className="h-[1.3em] w-5 mb-2" />

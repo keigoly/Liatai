@@ -37,7 +37,7 @@ interface HeaderProps {
   onPeriodChange?: (period?: PostPeriod) => void;
   isSyncMode?: boolean;  // 録画リプレイ中: ホーム非表示・検索ロック
   /** いま横に並んでいる、同じ画面の数。 */
-  paneCount?: number;
+  paneCount: number;
   /** この画面を閉じる。渡さない時は「×」を出さない。 */
   onClose?: () => void;
 }
@@ -65,7 +65,7 @@ export const Header = ({
   period,
   onPeriodChange,
   isSyncMode = false,
-  paneCount = 1,
+  paneCount,
   onClose,
 }: HeaderProps) => {
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);

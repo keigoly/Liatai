@@ -3,7 +3,6 @@
 // 最初の画面も、「＋」で足した画面も同じこの部品なので、できることに違いは無い
 
 import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
-import { useAutoAnimate } from '@formkit/auto-animate/react';
 import type { SearchHistoryState } from '../../hooks/useSearchHistory';
 import type { SettingsState } from '../../hooks/useSettings';
 import { useTweetReplay } from '../../hooks/useTweetReplay';
@@ -11,13 +10,13 @@ import { useTweets } from '../../hooks/useTweets';
 import type { YahooTrendsState } from '../../hooks/useYahooTrends';
 import { PANES } from '../../constants/index';
 import type { Language, TranslationKey } from '../../i18n/translations';
-import type { PaneState, PostPeriod, TabType, Tweet } from '../../types/index';
+import type { PaneState, PostPeriod, TabType, Tweet, ViewType } from '../../types/index';
 import type { PanePatch } from '../../utils/panes';
 import { PostListSkeleton } from '../common';
 import { Header } from '../Header';
 import { TrendList } from '../home/TrendList';
 import { RegisteredPanel } from '../RegisteredPanel';
-import { JumpToLatest, PastFeed, PostFeed, SaveNotice, TweetCard } from '../search';
+import { JumpToLatest, PastFeed, PostFeed, PostList, SaveNotice } from '../search';
 import { TweetGraph } from '../search/TweetGraph';
 import { SettingsPanel } from '../SettingsPanel';
 import { SnsShare } from '../SnsShare';
@@ -28,7 +27,7 @@ export interface PaneHandle {
 }
 
 /** 再生中の時刻に合わせて、過去の投稿を出す表示（使っていない時は isActive が false）。 */
-export interface ReplayControl {
+interface ReplayControl {
   isActive: boolean;
   time: number;
   programStartMs: number;
@@ -96,7 +95,6 @@ export const Pane = ({
   const [hasBeenActive, setHasBeenActive] = useState(isActive);
   if (isActive && !hasBeenActive) setHasBeenActive(true);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [replayListRef] = useAutoAnimate<HTMLDivElement>({ duration: 500, easing: 'ease-out' });
 
   // ========== 投稿 ==========
   const tweetsState = useTweets({
@@ -143,16 +141,19 @@ export const Pane = ({
   });
 
   // ========== 操作 ==========
-  const scrollToTop = () => scrollRef.current?.scrollTo({ top: 0 });
-
-  const startSearch = (word: string) => {
-    scrollToTop();
-    history.addToHistory(word);
+  /** 見るものを替える。一覧を空にして先頭へ戻し、検索なら取りに行く。期間を渡さなければ、最新を見る。 */
+  const show = (nextView: ViewType, word: string, nextPeriod?: PostPeriod) => {
+    scrollRef.current?.scrollTo({ top: 0 });
     setIsRestoring(false);
     resetTweets();
-    onChange({ view: 'search', keyword: word });
-    if (period) setPastSeq((seq) => seq + 1); // 過去のポストを見ている間は、同じ期間で語だけを替える
-    else void loadTweets(false, word);
+    onChange({ view: nextView, keyword: word, period: nextPeriod });
+    if (nextPeriod) setPastSeq((seq) => seq + 1);
+    else if (nextView === 'search') void loadTweets(false, word);
+  };
+
+  const startSearch = (word: string) => {
+    history.addToHistory(word);
+    show('search', word, period); // 過去のポストを見ている間は、同じ期間で語だけを替える
   };
 
   const searchFor = (word: string) => {
@@ -161,21 +162,11 @@ export const Pane = ({
   };
 
   /** 過去のポストを見る期間を決める。渡さなければ、最新に戻る。 */
-  const showPeriod = (next?: PostPeriod) => {
-    scrollToTop();
-    setIsRestoring(false);
-    resetTweets();
-    onChange({ period: next });
-    if (next) setPastSeq((seq) => seq + 1);
-    else void loadTweets(false);
-  };
+  const showPeriod = (next?: PostPeriod) => show('search', keyword, next);
 
   const goHome = () => {
-    scrollToTop();
     setInputValue('');
-    setIsRestoring(false);
-    resetTweets();
-    onChange({ view: 'home', keyword: '', period: undefined });
+    show('home', '');
     yahooTrends.load();
     setShowsSavePosts(false);
   };
@@ -344,19 +335,15 @@ export const Pane = ({
             {replay.isActive ? (
               <>
                 {tweetsState.isTweetLoading && <PostListSkeleton label={t('loading')} />}
-                <div key={tweetsState.fullRefreshKey} className="flex flex-col" style={{ animation: 'tweet-list-in 0.5s ease-out' }} ref={replayListRef}>
-                  {replayState.visibleTweets.map((tweet) => (
-                    <TweetCard
-                      key={tweet.id}
-                      tweet={tweet}
-                      activeTab={activeTab}
-                      isMenuOpen={openMenuId === tweet.id}
-                      onMenuToggle={onMenuToggle}
-                      onHashtagClick={searchFor}
-                      onAddNgUser={addNgUser}
-                    />
-                  ))}
-                </div>
+                <PostList
+                  key={tweetsState.fullRefreshKey}
+                  posts={replayState.visibleTweets}
+                  activeTab={activeTab}
+                  openMenuId={openMenuId}
+                  onMenuToggle={onMenuToggle}
+                  onHashtagClick={searchFor}
+                  onAddNgUser={addNgUser}
+                />
                 {!tweetsState.isTweetLoading && !replayState.isPreloading && replayState.visibleTweets.length === 0 && (
                   <div className="text-center py-20 text-gray-500 text-sm">この再生位置のツイートはまだありません。</div>
                 )}
@@ -384,7 +371,7 @@ export const Pane = ({
                 feed={tweetsState}
                 isLoading={isRestoring || tweetsState.isTweetLoading}
                 activeTab={activeTab}
-                ngSettings={settings.ngSettings}
+                filter={ngFilterFn}
                 openMenuId={openMenuId}
                 onMenuToggle={onMenuToggle}
                 onHashtagClick={searchFor}

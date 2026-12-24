@@ -8,12 +8,12 @@ const range = (from: number, to: number, step = 1) => Array.from({ length: Math.
 /** 枠をどこまでも広げられる時と、ウィンドウの幅が 1470・1430・1000px の時のサイドパネル */
 const LIMITS = [Infinity, 962, 935, 648];
 const COUNTS = range(1, PANES.MAX);
-const toAdd = (count: number, limit = Infinity) => frameToAdd(count, limit, PANES);
+const toAdd = (count: number, limit = Infinity) => frameToAdd(count, limit);
 /** 開いた時の並べ方 */
 const open = (frame: number, count = 1, limit = Infinity): PaneFit =>
-  ({ count, width: restPanes(frame, { count, width: Infinity }, toAdd(count, limit), PANES) });
-const pull = (frame: number, from: PaneFit, limit = Infinity) => pullPanes(frame, from, toAdd(from.count, limit), PANES);
-const rest = (frame: number, from: PaneFit, limit = Infinity) => restPanes(frame, from, toAdd(from.count, limit), PANES);
+  ({ count, width: restPanes(frame, { count, width: Infinity }, toAdd(count, limit)) });
+const pull = (frame: number, from: PaneFit, limit = Infinity) => pullPanes(frame, from, toAdd(from.count, limit));
+const rest = (frame: number, from: PaneFit, limit = Infinity) => restPanes(frame, from, toAdd(from.count, limit));
 const gap = (frame: number, count: number, width: number) => frame - count * width;
 
 test('「＋」に変わるのは、元の大きさの画面がもう 1 つ入る幅になった時', () => {
@@ -58,7 +58,7 @@ test('足した直後の画面は、どれも読める幅があり、すぐに�
       const needed = toAdd(count, limit);
       if (needed === null) continue;
       assert.ok(open(needed, count + 1, limit).width >= PANES.MIN_ADD_PX);
-      assert.ok(mostThatFit(needed, PANES) > count);
+      assert.ok(mostThatFit(needed) > count);
     }
   }
 });
@@ -128,16 +128,16 @@ test('引っ張り始めた瞬間に、画面の幅が飛ばない', () => {
 });
 
 test('並べておけるのは、1 画面が 250px を切るまで', () => {
-  assert.deepEqual([0, 360, 499, 500, 749, 750].map((frame) => mostThatFit(frame, PANES)), [1, 1, 1, 2, 2, 3]);
+  assert.deepEqual([0, 360, 499, 500, 749, 750].map((frame) => mostThatFit(frame)), [1, 1, 1, 2, 2, 3]);
 });
 
 test('中身は、いつも 345px 以上の幅があるつもりで並ぶ。1 画面だけの時は縮めない', () => {
   for (const width of range(250, 450)) {
-    const zoom = zoomFor({ count: 2, width }, PANES);
+    const zoom = zoomFor({ count: 2, width });
     assert.ok(zoom <= 1 && width / zoom >= PANES.MIN_LAYOUT_PX - 0.001);
     if (width >= PANES.MIN_LAYOUT_PX) assert.equal(zoom, 1);
   }
-  assert.equal(zoomFor({ count: 1, width: 300 }, PANES), 1);
+  assert.equal(zoomFor({ count: 1, width: 300 }), 1);
 });
 
 test('サイドパネルの上限の見込みが、実際に測った幅と合う', () => {

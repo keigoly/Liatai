@@ -9,6 +9,7 @@ import { usePanes, useSettings, useSearchHistory, useTheme, useYahooTrends } fro
 import { useLanguage } from './hooks/useLanguage';
 import { useLocalStorage } from './hooks/useLocalStorage';
 import { PANES, REPLAY } from './constants/index';
+import type { OpenMenu } from './types/index';
 import { isNewWindow, keepSearchInUrl, readSearchParams } from './utils/newWindow';
 
 // NextGenTV ブリッジ
@@ -46,8 +47,8 @@ function App() {
   const board = usePanes({ initialKeyword, initialPeriod, isEmbedded: bridgeState.isEmbedded });
   const activePanes = board.panes.slice(0, board.activeCount);
   // 開いている投稿のメニュー。開いたまま枠を狭めて、その画面が隠れた時は閉じる（戻した時に、勝手に開かないように）
-  const [openMenu, setOpenMenu] = useState<string | null>(null);
-  if (openMenu && !activePanes.some((pane) => openMenu.startsWith(`${pane.id}:`))) setOpenMenu(null);
+  const [openMenu, setOpenMenu] = useState<OpenMenu | null>(null);
+  if (openMenu && !activePanes.some(({ id }) => id === openMenu.paneId)) setOpenMenu(null);
   // 1 つだけで見ている検索は、並びとしては保存しない。ウィンドウを最前面へ移す・戻す時に続きを出せるように、URL に残す
   const [leftPane] = board.panes;
   const keptKeyword = board.count === 1 && leftPane.view === 'search' ? leftPane.keyword : '';

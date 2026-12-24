@@ -255,7 +255,7 @@ export const openOnTopIfAsked = async (): Promise<void> => {
     await moveToTop(size);
   } catch (error) {
     console.error('最前面で開けないので、ふつうのウィンドウで開きます', error);
-    await showHere(readParams(), size ?? {});
+    await showHere(readParams(), size);
   }
   await chrome.runtime.sendMessage<OnTopMessage>({ onTopId, isDone: true }).catch(() => {});
 };

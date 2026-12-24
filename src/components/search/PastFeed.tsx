@@ -6,16 +6,10 @@ import { LOAD_MORE_COUNT, PAST } from '../../constants/index';
 import { usePastPosts } from '../../hooks/usePastPosts';
 import type { Language, TranslationKey } from '../../i18n/translations';
 import type { PostPeriod, TabType, Tweet } from '../../types/index';
-import { Notice, NoticeButton } from '../common/Notice';
+import { LoadFailed } from '../common/Notice';
 import { PostListSkeleton } from '../common/Skeleton';
 import { LoadMore } from './LoadMore';
-import { TweetCard } from './TweetCard';
-
-interface CardHandlers {
-  onMenuToggle: (id: string | null) => void;
-  onHashtagClick: (tag: string) => void;
-  onAddNgUser: (handle: string) => void;
-}
+import { PostItem, type CardHandlers } from './PostItem';
 
 interface PastBlockProps {
   posts: Tweet[];
@@ -51,15 +45,7 @@ const PastBlock = memo(({ posts, filter, activeTab, isFirst, openMenuId, handler
   return (
     <div ref={blockRef} style={isNear ? undefined : { height: shown.length * postHeight }}>
       {isNear && shown.map((post) => (
-        <TweetCard
-          key={post.id}
-          tweet={post}
-          activeTab={activeTab}
-          isMenuOpen={openMenuId === post.id}
-          onMenuToggle={(id) => handlers.current.onMenuToggle(id)}
-          onHashtagClick={(tag) => handlers.current.onHashtagClick(tag)}
-          onAddNgUser={(handle) => handlers.current.onAddNgUser(handle)}
-        />
+        <PostItem key={post.id} post={post} activeTab={activeTab} isMenuOpen={openMenuId === post.id} handlers={handlers} />
       ))}
     </div>
   );
@@ -93,7 +79,7 @@ export const PastFeed = ({
   const fill = (key: TranslationKey, n: number) =>
     t(key).replace('{total}', total.toLocaleString(language)).replace('{n}', n.toLocaleString(language));
 
-  // 検索欄に 1 文字入れるたびに全部の束を描き直さないように、押された時の処理は ref で渡す
+  // 束も、検索欄に 1 文字入れるたびに描き直さないように、押された時の処理は ref で渡す
   const handlers = useRef<CardHandlers>({ onMenuToggle, onHashtagClick, onAddNgUser });
   useEffect(() => {
     handlers.current = { onMenuToggle, onHashtagClick, onAddNgUser };
@@ -102,9 +88,6 @@ export const PastFeed = ({
   const loadRest = () => loadMore(PAST.BULK_COUNT);
   // 何万件もの上を滑らせると、途中の束の中身が間に合わない。一気に戻る
   const scrollToTop = () => scrollRef.current?.scrollTo({ top: 0 });
-  const failure = (retry: () => void) => (
-    <Notice actions={<NoticeButton onClick={retry}>{t('retry')}</NoticeButton>}>{t('loadFailed')}</Notice>
-  );
 
   return (
     <>
@@ -133,7 +116,7 @@ export const PastFeed = ({
       )}
 
       {total === 0 && isLoading && <PostListSkeleton label={t('loading')} />}
-      {total === 0 && status === 'failed' && failure(() => loadMore(PAST.FIRST_COUNT))}
+      {total === 0 && status === 'failed' && <LoadFailed t={t} onRetry={() => loadMore(PAST.FIRST_COUNT)} />}
       {total === 0 && status === 'idle' && <p className="text-center py-20 text-gray-500 text-sm">{t(isSaved ? 'noSavedPosts' : 'noPastPosts')}</p>}
 
       {total > 0 && (
@@ -155,7 +138,7 @@ export const PastFeed = ({
             ))}
           </div>
           {!hasShown && <p className="text-center py-20 text-gray-500 text-sm">{t('noTweetsFound')}</p>}
-          {status === 'failed' && failure(() => loadMore(LOAD_MORE_COUNT))}
+          {status === 'failed' && <LoadFailed t={t} onRetry={() => loadMore(LOAD_MORE_COUNT)} />}
           {(hasShown || left > 0) && <LoadMore t={t} hasMore={left > 0} isLoading={isLoading} onClick={() => loadMore(LOAD_MORE_COUNT)} />}
         </>
       )}
