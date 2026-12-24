@@ -8,6 +8,7 @@ import { RANK_COLORS } from '../../constants/index';
 import { useRankIn } from '../../hooks/useRankIn';
 import { LoadFailed } from '../common/Notice';
 import { TrendListSkeleton } from '../common/Skeleton';
+import { BackToTop } from './BackToTop';
 
 interface TrendListProps {
     t: (key: TranslationKey) => string;
@@ -128,15 +129,7 @@ export const TrendList = ({ t, trends, updateTime, isLoading, onTrendClick, onRe
                 </div>
             ))}
 
-            {/* 一覧の終わり。余白を空けずに、幅いっぱいのボタンにする */}
-            <button
-                type="button"
-                onClick={onBackToTop}
-                className="w-full h-10 flex items-center justify-center gap-1.5 text-[0.9em] font-bold text-[var(--theme-color)] hover:bg-[var(--card-bg-color)] transition-colors"
-            >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
-                <span>{t('trendsToTop')}</span>
-            </button>
+            <BackToTop label={t('trendsToTop')} onClick={onBackToTop} />
         </div>
     );
 };

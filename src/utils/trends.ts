@@ -2,10 +2,10 @@
 // トレンドの 2 つの一覧を、1 つにつなぐ純粋関数
 
 import { TRENDS_KEEP_MS } from '../constants/index.ts';
-import type { TrendResult } from '../types/index';
+import type { TrendPage, TrendResult } from '../types/index';
 
 /** 取れた時刻（ミリ秒）を付けた一覧 */
-export interface LoadedTrends extends TrendResult {
+export interface LoadedTrends extends TrendPage {
   at: number;
 }
 
@@ -29,3 +29,6 @@ export const joinTrends = (page: TrendResult, ranking: TrendResult): TrendResult
     items: [...page.items, ...rest].map((item, i) => ({ ...item, rank: i + 1 })),
   };
 };
+
+/** 路線のポストを探す語。区間や種別のかっこは外す（検索では、丸かっこが「または」の意味になる）。 */
+export const railSearchWord = (line: string): string => line.replace(/[([（［].*$/, '').trim() || line;

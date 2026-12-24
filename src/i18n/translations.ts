@@ -73,6 +73,19 @@ export const translations = {
         updated: '更新',
         trendsFailed: 'トレンドを取得できませんでした。',
         trendsToTop: '上位に戻る',
+        listToTop: '先頭に戻る',
+        updatedAt: '{time}更新',
+
+        // ========== トレンドのタブ ==========
+        trendTabs: 'トレンドのタブ',
+        ranking: 'ランキング',
+        popular: '人気ポスト',
+        railway: '電車の遅延',
+        railNoDelays: '遅延している路線はありません。',
+        railNoDelaysIn: '{areas}には、遅延している路線はありません。',
+        railSearch: '路線を押すと、その路線についてのポストを検索します。',
+        railNote: '在来線・私鉄・地下鉄の情報です。',
+        railInfo: 'Yahoo!路線情報で詳しく見る',
         new: 'NEW',
 
         // ========== 登録パネル ==========
@@ -322,6 +335,19 @@ export const translations = {
         updated: 'Updated',
         trendsFailed: 'Could not load trends.',
         trendsToTop: 'Back to top',
+        listToTop: 'Back to top',
+        updatedAt: 'Updated {time}',
+
+        // ========== トレンドのタブ ==========
+        trendTabs: 'Trend tabs',
+        ranking: 'Ranking',
+        popular: 'Popular posts',
+        railway: 'Train delays',
+        railNoDelays: 'No train delays right now.',
+        railNoDelaysIn: 'No delays in {areas}.',
+        railSearch: 'Select a line to search for posts about it.',
+        railNote: 'Covers conventional lines, private railways, and subways in Japan.',
+        railInfo: 'See details on Yahoo! Transit',
         new: 'NEW',
 
         // ========== Registered Panel ==========

@@ -55,6 +55,7 @@ export interface Tweet {
   url: string;
   timestamp: string;
   createdAt: number;
+  /** 投稿した人の名前。人気ポストのように、分からない時は空。 */
   author: string;
   handle: string;
   iconUrl: string;
@@ -86,6 +87,8 @@ export interface PaneState {
   id: string;
   view: ViewType;
   homeTab: HomeTabType;
+  /** トレンドの画面で選んだタブ。まだ選んでいない時は無い。 */
+  trendTab?: TrendTab;
   /** 検索中の語。検索していない時は空。 */
   keyword: string;
   /** 過去のポストを見ている時の期間。最新を見ている時は無い。 */
@@ -99,6 +102,15 @@ export interface OpenMenu {
 }
 
 // ========== トレンド関連 ==========
+/** トレンドの画面のタブ。 */
+export type TrendTab = 'ranking' | 'popular' | 'railway';
+
+/** トレンドのタブの並びの 1 つ分。この順に、左から出す。 */
+export interface TrendTabItem {
+  tab: TrendTab;
+  isOn: boolean;
+}
+
 export type TrendState = 'up' | 'down' | 'new' | 'keep';
 
 export interface TrendItem {
@@ -112,6 +124,27 @@ export interface TrendItem {
 export interface TrendResult {
   updateTime: string;
   items: TrendItem[];
+}
+
+/** 取れたポストの一覧。まだ取れていない時と、読み取れなかった時は、posts が無い。 */
+export interface LoadedPosts {
+  posts?: Tweet[];
+  /** 取れた時刻（ミリ秒）。まだなら 0。 */
+  at: number;
+}
+
+/** 遅れが出ている路線（地域ごと）。 */
+export interface RailArea {
+  area: string;
+  lines: string[];
+}
+
+/** トレンドのページ。1 回の取得で、3 つのタブの分が入っている。 */
+export interface TrendPage extends TrendResult {
+  /** 人気ポスト。読み取れなかった時は無い。 */
+  popularPosts?: Tweet[];
+  /** 電車の遅延。読み取れなかった時は無い（遅れが無い時とは区別する）。 */
+  railDelays?: RailArea[];
 }
 
 export interface FetchTweetsResult {

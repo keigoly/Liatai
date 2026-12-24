@@ -3,18 +3,22 @@
 // 最初の画面も、「＋」で足した画面も同じこの部品なので、できることに違いは無い
 
 import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
+import { useHeldPosts } from '../../hooks/useHeldPosts';
 import type { SearchHistoryState } from '../../hooks/useSearchHistory';
 import type { SettingsState } from '../../hooks/useSettings';
 import { useTweetReplay } from '../../hooks/useTweetReplay';
 import { useTweets } from '../../hooks/useTweets';
 import type { YahooTrendsState } from '../../hooks/useYahooTrends';
-import { BACK_TO_TOP, PANES } from '../../constants/index';
+import { BACK_TO_TOP, DEFAULTS, PANES } from '../../constants/index';
 import type { Language, TranslationKey } from '../../i18n/translations';
-import type { HomeTabType, PaneState, PostPeriod, TabType, Tweet, ViewType } from '../../types/index';
+import type { HomeTabType, LoadedPosts, PaneState, PostPeriod, TabType, TrendTab, Tweet, ViewType } from '../../types/index';
 import type { PanePatch } from '../../utils/panes';
+import { toClock } from '../../utils/period';
+import { railSearchWord } from '../../utils/trends';
+import { currentTrendTab, shownTrendTabs } from '../../utils/trendTabs';
 import { PostListSkeleton } from '../common';
 import { Header } from '../Header';
-import { TrendList } from '../home/TrendList';
+import { RailDelayList, TrendList, TrendPosts, TrendTabs } from '../home';
 import { RegisteredPanel } from '../RegisteredPanel';
 import { AskToSave, JumpToLatest, PastFeed, PostFeed, PostList } from '../search';
 import { TweetGraph } from '../search/TweetGraph';
@@ -72,6 +76,8 @@ interface PaneProps {
   /** この画面を閉じる。1 つしか無い時は渡さない。 */
   onClose?: () => void;
 }
+
+const NO_POSTS: LoadedPosts = { at: 0 };
 
 export const Pane = ({
   ref, shared, pane, label, isVisible, isActive, paneCount, loadDelayMs, openMenuId, onMenuToggle, onChange, onClose,
@@ -138,6 +144,20 @@ export const Pane = ({
     ngFilterFn,
   });
 
+  // ========== トレンドの画面のタブ ==========
+  const isShowingTrends = view === 'home' && homeTab === 'trends' && !replay.isActive;
+  const trendTabs = shownTrendTabs(isEmbedded ? [] : DEFAULTS.TREND_TABS); // 埋め込まれている時は、ランキングだけ
+  const trendTab = currentTrendTab(trendTabs, pane.trendTab);
+  const loadedPosts = useHeldPosts(trendTab, trendTab === 'popular' ? yahooTrends.popular : NO_POSTS, isScrolled);
+  const ngOnlyFilterFn = useCallback((list: Tweet[]) => filterTweets(list, 'all', settings.ngSettings), [filterTweets, settings.ngSettings]);
+
+  /** トレンドの画面に出す、更新した時刻。ランキングは Yahoo! が順位を出した時刻で、ほかは取れた時刻。 */
+  const trendUpdateTime = () => {
+    if (trendTab === 'ranking') return yahooTrends.updateTime;
+    const at = trendTab === 'railway' ? yahooTrends.pageAt : loadedPosts.at;
+    return at > 0 ? t('updatedAt').replace('{time}', toClock(new Date(at))) : '';
+  };
+
   // ========== 操作 ==========
   /** 見るものを替える。一覧を空にして先頭へ戻し、検索なら取りに行く。期間を渡さなければ、最新を見る。 */
   const show = (nextView: ViewType, word: string, nextPeriod?: PostPeriod) => {
@@ -168,20 +188,20 @@ export const Pane = ({
     yahooTrends.load();
   };
 
-  /** ホームのタブを替える。3 つのタブは同じ入れ物を使うので、戻さないと、前のタブで下げた所から始まる。 */
-  const changeHomeTab = (tab: HomeTabType) => {
+  /** ホームのタブを替える。どのタブも同じ入れ物を使うので、戻さないと、前のタブで下げた所から始まる。 */
+  const changeTab = (patch: { homeTab: HomeTabType } | { trendTab: TrendTab }) => {
     scrollRef.current?.scrollTo({ top: 0 });
-    onChange({ homeTab: tab });
+    onChange(patch);
   };
 
-  /** トレンドの一番下から、上位へ戻る。「視差効果を減らす」設定では、一度で戻る。 */
+  /** トレンドの画面の一番下から、先頭へ戻る。「視差効果を減らす」設定では、一度で戻る。 */
   const backToTop = () => {
     const isInstant = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     quietUntilRef.current = performance.now() + (isInstant ? BACK_TO_TOP.QUIET_INSTANT_MS : BACK_TO_TOP.QUIET_MS);
     scrollRef.current?.scrollTo({ top: 0, behavior: isInstant ? 'auto' : 'smooth' });
   };
 
-  /** トレンドの語を検索する。「上位に戻る」を続けて押して、動いて下に来た語に当たった時は、検索しない。 */
+  /** トレンドの画面で押された語を検索する。「上位に戻る」を続けて押して、動いて下に来た語に当たった時は、検索しない。 */
   const searchTrend = (word: string) => {
     if (performance.now() >= quietUntilRef.current) searchFor(word);
   };
@@ -204,14 +224,14 @@ export const Pane = ({
         language={language}
         currentView={view}
         homeTab={homeTab}
-        setHomeTab={changeHomeTab}
+        setHomeTab={(tab) => changeTab({ homeTab: tab })}
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         inputValue={inputValue}
         setInputValue={setInputValue}
         onSearch={() => (inputValue.trim() ? startSearch(inputValue) : goHome())}
         onGoHome={goHome}
-        trendUpdateTime={yahooTrends.updateTime}
+        trendUpdateTime={trendUpdateTime()}
         autoRefresh={settings.autoRefresh}
         setAutoRefresh={settings.setAutoRefresh}
         searchHistory={history.searchHistory}
@@ -237,6 +257,10 @@ export const Pane = ({
         </div>
       )}
 
+      {isShowingTrends && trendTabs.length > 1 && (
+        <TrendTabs t={t} tabs={trendTabs} current={trendTab} onChange={(tab) => changeTab({ trendTab: tab })} />
+      )}
+
       {/* 「＋」で出した直後のフォーカスを受ける場所。外側に付けると、投稿を押した後に矢印キーなどで一覧が動かなくなる */}
       <div
         ref={scrollRef}
@@ -246,7 +270,7 @@ export const Pane = ({
       >
         {view === 'home' && !replay.isActive && (
           <div key="home-view" className="h-full flex flex-col">
-            {homeTab === 'trends' && (
+            {isShowingTrends && trendTab === 'ranking' && (
               <TrendList
                 t={t}
                 trends={yahooTrends.items}
@@ -256,6 +280,30 @@ export const Pane = ({
                 onRetry={yahooTrends.load}
                 onBackToTop={backToTop}
                 scrollRef={scrollRef}
+              />
+            )}
+            {isShowingTrends && trendTab === 'popular' && (
+              <TrendPosts
+                key={trendTab}
+                t={t}
+                posts={loadedPosts.posts}
+                isLoading={yahooTrends.isLoading}
+                filter={ngOnlyFilterFn}
+                openMenuId={openMenuId}
+                onMenuToggle={onMenuToggle}
+                onHashtagClick={searchTrend}
+                onAddNgUser={addNgUser}
+                onRetry={yahooTrends.load}
+                onBackToTop={backToTop}
+              />
+            )}
+            {isShowingTrends && trendTab === 'railway' && (
+              <RailDelayList
+                t={t}
+                areas={yahooTrends.railDelays}
+                isLoading={yahooTrends.isLoading}
+                onLineClick={(line) => searchTrend(railSearchWord(line))}
+                onRetry={yahooTrends.load}
               />
             )}
             {homeTab === 'registered' && <RegisteredPanel t={t} onSearch={searchFor} />}

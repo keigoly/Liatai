@@ -3,4 +3,4 @@
 
 export { RelativeTime } from './RelativeTime';
 export { LoadFailed, NoticeButton } from './Notice';
-export { GraphSkeleton, PostListSkeleton, TrendListSkeleton } from './Skeleton';
+export { GraphSkeleton, PopularListSkeleton, PostListSkeleton, RailDelaySkeleton, TrendListSkeleton } from './Skeleton';

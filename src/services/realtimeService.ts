@@ -1,6 +1,6 @@
 // src/services/realtimeService.ts
 
-import type { Tweet, TweetHashtag, TrendItem, TrendResult, FetchTweetsResult, TrendState, TransitionResult, GraphPeriod, PostPeriod } from '../types/index';
+import type { Tweet, TweetHashtag, TrendItem, TrendPage, TrendResult, RailArea, FetchTweetsResult, TrendState, TransitionResult, GraphPeriod, PostPeriod } from '../types/index';
 import { generateHashId, parseRelativeTime } from '../utils/helpers';
 import { formatPostTime } from '../utils/period';
 import { REALTIME_TIMEOUT_MS } from '../constants/index';
@@ -495,8 +495,65 @@ export const fetchCachedTweets = async (
   }
 };
 
-/** トレンドの 1〜20 位。パソコン向けの画面から取る（順位の上下の印が付く）。取れなかった時は 0 件で返す。 */
-export const fetchRealtimeTrends = async (): Promise<TrendResult> => {
+// ========== トレンドのページに入っている、人気ポストと電車の遅延 ==========
+interface PopularEntry {
+  tweetId: string;
+  body: string;
+  imageUrl?: string;
+  rt?: number;
+  like?: number;
+}
+
+interface TrendPageData {
+  poptw: { items: PopularEntry[] };
+  delayRail: { tabItems: string[]; areaItems: Record<string, { railName: string }[]> };
+}
+
+/** ページの形が変わっていて読めない時は、無しにする。 */
+const readOrNothing = <T,>(read: () => T): T | undefined => {
+  try {
+    return read();
+  } catch (error) {
+    console.warn('[Service] Unexpected trend page:', error);
+    return undefined;
+  }
+};
+
+const toPopularPost = ({ tweetId, body, imageUrl, rt, like }: PopularEntry): Tweet => ({
+  ...mapEntryToTweet({
+    id: tweetId,
+    url: `https://x.com/i/status/${tweetId}`,
+    createdAt: snowflakeIdToTimestamp(tweetId) / 1000,
+    rtCount: rt,
+    likesCount: like,
+    media: imageUrl ? [{ metaImageUrl: imageUrl }] : [],
+  }),
+  text: body,
+  author: '', // 投稿した人の名前とアイコンは、このページに入っていない
+});
+
+const readTrendPageData = (doc: Document): Pick<TrendPage, 'popularPosts' | 'railDelays'> => {
+  const read = (): TrendPageData => {
+    const { pageProps } = JSON.parse(doc.getElementById('__NEXT_DATA__')?.textContent ?? '').props;
+    return pageProps.pageData ?? pageProps;
+  };
+  const data = readOrNothing(read);
+  if (!data) return {};
+  return {
+    popularPosts: readOrNothing(() => data.poptw.items.map(toPopularPost)),
+    // 地域や路線の名前が読めない時に「遅れは無い」と出さないように、1 つでも欠けていれば無しにする
+    railDelays: readOrNothing((): RailArea[] => data.delayRail.tabItems.map((area) => ({
+      area,
+      lines: data.delayRail.areaItems[area].map(({ railName }) => railName.trim()),
+    }))),
+  };
+};
+
+/**
+ * トレンドの 1〜20 位と、同じページに入っている人気ポスト・電車の遅延。
+ * パソコン向けの画面から取る（順位の上下の印が付く）。取れなかった時は 0 件で返す。
+ */
+export const fetchRealtimeTrends = async (): Promise<TrendPage> => {
   // 省略 (変更なし)
   try {
     const targetUrl = 'https://search.yahoo.co.jp/realtime';
@@ -567,7 +624,7 @@ export const fetchRealtimeTrends = async (): Promise<TrendResult> => {
       }
     }
 
-    return { updateTime: updateTime, items: trends.sort((a, b) => a.rank - b.rank) };
+    return { updateTime: updateTime, items: trends.sort((a, b) => a.rank - b.rank), ...readTrendPageData(doc) };
   } catch {
     return { updateTime: "", items: [] };
   }

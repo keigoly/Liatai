@@ -1,7 +1,7 @@
 // src/constants/index.ts
 // アプリケーション全体で使用する定数を集約
 
-import type { ThemeColor, FontSize, NgSettings, GraphPeriod } from '../types/index';
+import type { ThemeColor, FontSize, NgSettings, GraphPeriod, TrendTabItem } from '../types/index';
 
 // ========== テーマカラー ==========
 export const THEME_COLORS: ThemeColor[] = [
@@ -33,6 +33,10 @@ export const SEARCH_INTERVAL_OPTIONS = [
 
 // ========== ランキングの表示数 ==========
 export const TREND_COUNT_OPTIONS = [50, 30, 20, 10] as const;
+
+// ========== 電車の遅延 ==========
+/** 詳しい運行情報のページ。人気ポストなどと同じページの「もっと見る」の行き先 */
+export const RAIL_INFO_URL = 'https://transit.yahoo.co.jp/traininfo/top';
 
 // ========== フォルダカラー ==========
 export const FOLDER_COLORS = [
@@ -124,6 +128,7 @@ export const SYNC_KEY_MAP: Record<string, { doc: string; field?: string }> = {
 export const DEFAULTS: {
     LANGUAGE: 'ja' | 'en';
     AUTO_REFRESH: boolean;
+    TREND_TABS: TrendTabItem[];
     TREND_COUNT: number;
     TREND_INTERVAL: number;
     SEARCH_INTERVAL: number;
@@ -141,6 +146,12 @@ export const DEFAULTS: {
 } = {
     LANGUAGE: 'ja',
     AUTO_REFRESH: true,
+    // Yahoo!リアルタイム検索のアプリと同じ順
+    TREND_TABS: [
+        { tab: 'ranking', isOn: true },
+        { tab: 'popular', isOn: true },
+        { tab: 'railway', isOn: true },
+    ],
     TREND_COUNT: 50,
     TREND_INTERVAL: 60000,
     SEARCH_INTERVAL: 5000,

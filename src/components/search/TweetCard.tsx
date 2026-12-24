@@ -33,7 +33,7 @@ export const TweetCard = ({
                     href={`https://x.com/${tweet.handle.replace(/^@/, '')}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex-shrink-0 group"
+                    className={`flex-shrink-0 group ${tweet.author ? '' : 'hidden'}`}
                 >
                     {tweet.iconUrl ? (
                         <img
@@ -57,7 +57,7 @@ export const TweetCard = ({
                 {/* コンテンツ */}
                 <div className="flex-1 min-w-0 relative">
                     {/* ヘッダー */}
-                    <div className="flex items-baseline justify-between mb-0.5">
+                    <div className={`flex items-baseline justify-between mb-0.5 ${tweet.author ? '' : 'hidden'}`}>
                         <div className="flex flex-wrap gap-1 items-baseline min-w-0 pr-6">
                             <a
                                 href={`https://x.com/${tweet.handle.replace(/^@/, '')}`}
