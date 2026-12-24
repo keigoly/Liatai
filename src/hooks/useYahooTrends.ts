@@ -18,11 +18,11 @@ interface UseYahooTrendsProps {
   isActive: boolean;
   /** 自動更新の間隔（ミリ秒）。0 = しない。 */
   refreshMs: number;
+  /** 何位まで出すか。 */
+  count: number;
 }
 
-const MAX_TRENDS = 50;
-
-export function useYahooTrends({ isActive, refreshMs }: UseYahooTrendsProps): YahooTrendsState {
+export function useYahooTrends({ isActive, refreshMs, count }: UseYahooTrendsProps): YahooTrendsState {
   const [page, setPage] = useState(NO_TRENDS);       // 1〜20 位
   const [ranking, setRanking] = useState(NO_TRENDS); // 1〜100 位（21 位から下に使う）
   const [isLoading, setIsLoading] = useState(true);
@@ -58,8 +58,8 @@ export function useYahooTrends({ isActive, refreshMs }: UseYahooTrendsProps): Ya
 
   const trends = useMemo((): TrendResult => {
     const { updateTime, items } = joinTrends(page, ranking);
-    return { updateTime, items: items.slice(0, MAX_TRENDS) };
-  }, [page, ranking]);
+    return { updateTime, items: items.slice(0, count) };
+  }, [page, ranking, count]);
 
   // 表示し始めた時に、まだ無いか古くなっていれば取る
   useEffect(() => {

@@ -11,6 +11,10 @@ export interface SettingsState {
     autoRefresh: boolean;
     setAutoRefresh: React.Dispatch<React.SetStateAction<boolean>>;
 
+    // ランキングを何位まで出すか
+    trendCount: number;
+    setTrendCount: React.Dispatch<React.SetStateAction<number>>;
+
     // 更新間隔
     trendRefreshInterval: number;
     setTrendRefreshInterval: React.Dispatch<React.SetStateAction<number>>;
@@ -50,6 +54,11 @@ export function useSettings(): SettingsState {
     const [autoRefresh, setAutoRefresh] = useSyncedStorage<boolean>(
         STORAGE_KEYS.AUTO_REFRESH,
         DEFAULTS.AUTO_REFRESH
+    );
+
+    const [trendCount, setTrendCount] = useSyncedStorage<number>(
+        STORAGE_KEYS.TREND_COUNT,
+        DEFAULTS.TREND_COUNT
     );
 
     const [trendRefreshInterval, setTrendRefreshInterval] = useSyncedStorage<number>(
@@ -116,6 +125,8 @@ export function useSettings(): SettingsState {
     return {
         autoRefresh,
         setAutoRefresh,
+        trendCount,
+        setTrendCount,
         trendRefreshInterval,
         setTrendRefreshInterval,
         searchRefreshInterval,

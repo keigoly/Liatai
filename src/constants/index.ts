@@ -31,6 +31,9 @@ export const SEARCH_INTERVAL_OPTIONS = [
     { label: '10秒', value: 10000 },
 ] as const;
 
+// ========== ランキングの表示数 ==========
+export const TREND_COUNT_OPTIONS = [50, 30, 20, 10] as const;
+
 // ========== フォルダカラー ==========
 export const FOLDER_COLORS = [
     '#1d9bf0', // Blue
@@ -74,6 +77,7 @@ export const BG_MODE_OPTIONS = [
 export const STORAGE_KEYS = {
     LANGUAGE: 'sidestream_settings_language',
     AUTO_REFRESH: 'sidestream_settings_autoRefresh',
+    TREND_COUNT: 'sidestream_settings_trendCount',
     TREND_INTERVAL: 'sidestream_settings_trendInterval',
     SEARCH_INTERVAL: 'sidestream_settings_searchInterval',
     THEME_COLOR: 'sidestream_settings_themeColor',
@@ -101,6 +105,7 @@ export const STORAGE_KEYS = {
 export const SYNC_KEY_MAP: Record<string, { doc: string; field?: string }> = {
     [STORAGE_KEYS.LANGUAGE]: { doc: 'settings', field: 'language' },
     [STORAGE_KEYS.AUTO_REFRESH]: { doc: 'settings', field: 'autoRefresh' },
+    [STORAGE_KEYS.TREND_COUNT]: { doc: 'settings', field: 'trendCount' },
     [STORAGE_KEYS.TREND_INTERVAL]: { doc: 'settings', field: 'trendInterval' },
     [STORAGE_KEYS.SEARCH_INTERVAL]: { doc: 'settings', field: 'searchInterval' },
     [STORAGE_KEYS.THEME_COLOR]: { doc: 'settings', field: 'themeColor' },
@@ -119,6 +124,7 @@ export const SYNC_KEY_MAP: Record<string, { doc: string; field?: string }> = {
 export const DEFAULTS: {
     LANGUAGE: 'ja' | 'en';
     AUTO_REFRESH: boolean;
+    TREND_COUNT: number;
     TREND_INTERVAL: number;
     SEARCH_INTERVAL: number;
     THEME_COLOR: string;
@@ -135,6 +141,7 @@ export const DEFAULTS: {
 } = {
     LANGUAGE: 'ja',
     AUTO_REFRESH: true,
+    TREND_COUNT: 50,
     TREND_INTERVAL: 60000,
     SEARCH_INTERVAL: 5000,
     THEME_COLOR: '#1d9bf0',

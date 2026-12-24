@@ -75,6 +75,7 @@ function App() {
   const yahooTrends = useYahooTrends({
     isActive: isShowingTrends,
     refreshMs: settings.autoRefresh ? settings.trendRefreshInterval : 0,
+    count: settings.trendCount,
   });
 
   // 検索の自動更新は画面ごとに行う。並べた数だけ Yahoo! への要求が増えるので、多い時は間隔を空ける

@@ -229,6 +229,7 @@ export async function uploadInitialData(uid: string): Promise<void> {
   const settings = {
     language: loadStorage(STORAGE_KEYS.LANGUAGE, DEFAULTS.LANGUAGE),
     autoRefresh: loadStorage(STORAGE_KEYS.AUTO_REFRESH, DEFAULTS.AUTO_REFRESH),
+    trendCount: loadStorage(STORAGE_KEYS.TREND_COUNT, DEFAULTS.TREND_COUNT),
     trendInterval: loadStorage(STORAGE_KEYS.TREND_INTERVAL, DEFAULTS.TREND_INTERVAL),
     searchInterval: loadStorage(STORAGE_KEYS.SEARCH_INTERVAL, DEFAULTS.SEARCH_INTERVAL),
     themeColor: loadStorage(STORAGE_KEYS.THEME_COLOR, DEFAULTS.THEME_COLOR),

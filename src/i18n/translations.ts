@@ -112,6 +112,8 @@ export const translations = {
         japanese: '日本語',
         english: 'English',
 
+        trendCount: 'ランキングの表示数',
+        trendCountOption: '{n}位まで',
         trendAutoRefreshInterval: 'トレンドの自動更新の間隔',
         searchAutoRefreshInterval: '検索ワード時の自動更新の間隔',
         autoRefreshNote: '※自動更新スイッチがONの場合に有効です。',
@@ -359,6 +361,8 @@ export const translations = {
         japanese: '日本語',
         english: 'English',
 
+        trendCount: 'Number of trends',
+        trendCountOption: 'Top {n}',
         trendAutoRefreshInterval: 'Trend auto-refresh interval',
         searchAutoRefreshInterval: 'Search auto-refresh interval',
         autoRefreshNote: '* Applies when auto-refresh is ON.',

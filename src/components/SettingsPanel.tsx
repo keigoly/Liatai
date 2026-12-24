@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useId } from 'react';
 import { useAutoAnimate } from '@formkit/auto-animate/react';
 import type { ThemeColor, BgMode, FontSize, NgSettings, NgWord, GraphPeriod } from '../types';
-import { STORAGE_KEYS, GRAPH_PERIOD_OPTIONS, BEST_POST_INTERVAL_OPTIONS, PAST } from '../constants/index';
+import { STORAGE_KEYS, GRAPH_PERIOD_OPTIONS, BEST_POST_INTERVAL_OPTIONS, PAST, TREND_COUNT_OPTIONS } from '../constants/index';
 import type { Language, TranslationKey } from '../i18n/translations';
 import { useAuthContext } from '../contexts/AuthContext';
 import { clearLog } from '../lib/postLog';
@@ -151,6 +151,8 @@ interface SettingsPanelProps {
   language: Language;
   setLanguage: (lang: Language) => void;
   t: (key: TranslationKey) => string;
+  trendCount: number;
+  setTrendCount: (val: number) => void;
   trendRefreshInterval: number;
   setTrendRefreshInterval: (val: number) => void;
   searchRefreshInterval: number;
@@ -175,6 +177,7 @@ interface SettingsPanelProps {
 
 export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   language, setLanguage, t,
+  trendCount, setTrendCount,
   trendRefreshInterval, setTrendRefreshInterval, searchRefreshInterval, setSearchRefreshInterval,
   themeColor, setThemeColor, bgMode, setBgMode, fontSize, setFontSize,
   ngSettings, setNgSettings,
@@ -186,6 +189,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   const groupId = useId(); // 設定を並べて開いても、選択肢が画面ごとに分かれるようにする
   const [isLanguageSettingOpen, setIsLanguageSettingOpen] = useState(false);
   const [isOnTopSettingOpen, setIsOnTopSettingOpen] = useState(false);
+  const [isTrendCountOpen, setIsTrendCountOpen] = useState(false);
   const [isTrendSettingOpen, setIsTrendSettingOpen] = useState(false);
   const [isSearchSettingOpen, setIsSearchSettingOpen] = useState(false);
   const [isGraphPeriodOpen, setIsGraphPeriodOpen] = useState(false);
@@ -214,6 +218,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   const ALL_STORAGE_KEYS = [
     STORAGE_KEYS.LANGUAGE,
     STORAGE_KEYS.AUTO_REFRESH,
+    STORAGE_KEYS.TREND_COUNT,
     STORAGE_KEYS.TREND_INTERVAL,
     STORAGE_KEYS.SEARCH_INTERVAL,
     STORAGE_KEYS.THEME_COLOR,
@@ -234,6 +239,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
     let totalSize = 0;
     let settingsSize = 0;
     const settingsKeys = [
+      STORAGE_KEYS.TREND_COUNT,
       STORAGE_KEYS.TREND_INTERVAL,
       STORAGE_KEYS.SEARCH_INTERVAL,
       STORAGE_KEYS.THEME_COLOR,
@@ -303,8 +309,9 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
 
   // 設定をリセット（初期値に戻す）
   const resetSettings = () => {
-    if (!confirm('設定を初期値に戻しますか？\nトレンド間隔、検索間隔、テーマ、NG設定がリセットされます。')) return;
+    if (!confirm('設定を初期値に戻しますか？\nランキングの表示数、トレンド間隔、検索間隔、テーマ、NG設定がリセットされます。')) return;
     const settingsKeysToReset = [
+      STORAGE_KEYS.TREND_COUNT,
       STORAGE_KEYS.TREND_INTERVAL,
       STORAGE_KEYS.SEARCH_INTERVAL,
       STORAGE_KEYS.THEME_COLOR,
@@ -413,6 +420,8 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
       [ngEditMode]: prev[ngEditMode].filter(w => w.id !== id)
     }));
   };
+
+  const trendCountLabel = (n: number) => t('trendCountOption').replace('{n}', String(n));
 
   const trendIntervalOptions = [
     { label: t('oneMinute'), value: 60000 },
@@ -608,6 +617,27 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
             </div>
           </SettingsAccordion>
         )}
+
+        {/* ランキングを何位まで出すか */}
+        <SettingsAccordion
+          title={t('trendCount')}
+          currentValueLabel={trendCountLabel(trendCount)}
+          currentLabelText={t('currentLabel')}
+          isOpen={isTrendCountOpen}
+          onToggle={() => setIsTrendCountOpen(!isTrendCountOpen)}
+          isNew
+        >
+          <div className="space-y-2">
+            {TREND_COUNT_OPTIONS.map((n) => (
+              <label key={n} className="flex items-center justify-between p-3 rounded-lg cursor-pointer border border-[var(--border-color)] hover:bg-[var(--card-bg-color)] transition-colors">
+                <div className="flex items-center gap-3">
+                  <input type="radio" name={`${groupId}-trendCount`} value={n} checked={trendCount === n} onChange={() => setTrendCount(n)} className="accent-[var(--theme-color)] w-4 h-4" />
+                  <span className="text-sm text-white">{trendCountLabel(n)}</span>
+                </div>
+              </label>
+            ))}
+          </div>
+        </SettingsAccordion>
 
         <SettingsAccordion
           title={t('trendAutoRefreshInterval')}
