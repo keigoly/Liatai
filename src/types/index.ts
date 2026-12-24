@@ -102,8 +102,22 @@ export interface OpenMenu {
 }
 
 // ========== トレンド関連 ==========
+/** ジャンルのタブ。 */
+export type TopicTab = 'entertainment' | 'sports' | 'anime';
+
 /** トレンドの画面のタブ。 */
-export type TrendTab = 'ranking' | 'popular' | 'railway';
+export type TrendTab = 'ranking' | 'popular' | 'railway' | TopicTab;
+
+/** ポストの一覧を出すタブ。 */
+export type PostTab = 'popular' | TopicTab;
+
+/** ジャンルのポストの集め方。 */
+export interface Topic {
+  /** このどれかが入っているポストを検索する。 */
+  words: string[];
+  /** 並べ方。hot = 話題の順、likes = いいねの多い順。 */
+  order: 'hot' | 'likes';
+}
 
 /** トレンドのタブの並びの 1 つ分。この順に、左から出す。 */
 export interface TrendTabItem {
@@ -131,6 +145,14 @@ export interface LoadedPosts {
   posts?: Tweet[];
   /** 取れた時刻（ミリ秒）。まだなら 0。 */
   at: number;
+}
+
+/** トレンドの画面に出すポストの一覧と、その取り方。 */
+export interface PostSource {
+  latest: LoadedPosts;
+  isLoading: boolean;
+  /** いますぐ取り直す。 */
+  load: () => void;
 }
 
 /** 遅れが出ている路線（地域ごと）。 */

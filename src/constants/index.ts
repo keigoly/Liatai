@@ -1,7 +1,7 @@
 // src/constants/index.ts
 // アプリケーション全体で使用する定数を集約
 
-import type { ThemeColor, FontSize, NgSettings, GraphPeriod, TrendTabItem } from '../types/index';
+import type { ThemeColor, FontSize, NgSettings, GraphPeriod, Topic, TopicTab, TrendTabItem } from '../types/index';
 
 // ========== テーマカラー ==========
 export const THEME_COLORS: ThemeColor[] = [
@@ -33,6 +33,17 @@ export const SEARCH_INTERVAL_OPTIONS = [
 
 // ========== ランキングの表示数 ==========
 export const TREND_COUNT_OPTIONS = [50, 30, 20, 10] as const;
+
+// ========== ジャンルのタブ ==========
+/**
+ * スポーツだけ、競技や大会の名前を並べて、いいねの多い順にする。
+ * 「スポーツ」のような広い語の「話題の順」では、反応の無い返信や、賭けの予想が多く混じる。
+ */
+export const TOPICS: Record<TopicTab, Topic> = {
+    entertainment: { words: ['芸能', 'ドラマ', '映画', 'アイドル'], order: 'hot' },
+    sports: { words: ['プロ野球', 'MLB', 'Jリーグ', '大相撲', '高校野球', '侍ジャパン', 'サッカー日本代表', '天皇杯', 'Bリーグ', '箱根駅伝', 'フィギュアスケート'], order: 'likes' },
+    anime: { words: ['アニメ', 'ゲーム'], order: 'hot' },
+};
 
 // ========== 電車の遅延 ==========
 /** 詳しい運行情報のページ。人気ポストなどと同じページの「もっと見る」の行き先 */
@@ -151,6 +162,9 @@ export const DEFAULTS: {
         { tab: 'ranking', isOn: true },
         { tab: 'popular', isOn: true },
         { tab: 'railway', isOn: true },
+        { tab: 'entertainment', isOn: true },
+        { tab: 'sports', isOn: true },
+        { tab: 'anime', isOn: true },
     ],
     TREND_COUNT: 50,
     TREND_INTERVAL: 60000,

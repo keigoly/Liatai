@@ -1,6 +1,6 @@
 // src/services/realtimeService.ts
 
-import type { Tweet, TweetHashtag, TrendItem, TrendPage, TrendResult, RailArea, FetchTweetsResult, TrendState, TransitionResult, GraphPeriod, PostPeriod } from '../types/index';
+import type { Tweet, TweetHashtag, TrendItem, TrendPage, TrendResult, RailArea, FetchTweetsResult, Topic, TrendState, TransitionResult, GraphPeriod, PostPeriod } from '../types/index';
 import { generateHashId, parseRelativeTime } from '../utils/helpers';
 import { formatPostTime } from '../utils/period';
 import { REALTIME_TIMEOUT_MS } from '../constants/index';
@@ -27,6 +27,7 @@ interface JsonEntry {
   replyScreenName?: string;
   badge?: { show?: boolean; type?: string; color?: string };
   hashtags?: Array<{ text: string; indices: [number, number] }>;
+  possiblySensitive?: boolean;
 }
 
 // ========== YahooのJSONキーワードハイライト用マーカー除去 ==========
@@ -495,6 +496,31 @@ export const fetchCachedTweets = async (
   }
 };
 
+/** ページに埋め込まれているデータ。読めない時は例外を投げる。 */
+const readPageData = (doc: Document) => {
+  const { pageProps } = JSON.parse(doc.getElementById('__NEXT_DATA__')?.textContent ?? '').props;
+  return pageProps.pageData ?? pageProps;
+};
+
+// ========== ジャンルのポスト ==========
+/** 語のどれかが入ったポストを検索する。閲覧に注意が要る印の付いたポストは除く。取れなかった時は null で返す。 */
+export const fetchTopicPosts = async ({ words, order }: Topic): Promise<Tweet[] | null> => {
+  try {
+    // 丸かっこの中は、空白で区切った語の「または」になる
+    const query = encodeURIComponent(`(${words.join(' ')})`);
+    const targetUrl = `https://search.yahoo.co.jp/realtime/search?p=${query}&ei=UTF-8&md=${order === 'hot' ? 'h' : 'l'}`;
+    const response = await fetch(targetUrl, { signal: AbortSignal.timeout(REALTIME_TIMEOUT_MS) });
+    if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
+
+    const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+    const entries: JsonEntry[] = readPageData(doc).timeline.entry;
+    return entries.filter((entry) => !entry.possiblySensitive).map(mapEntryToTweet);
+  } catch (error) {
+    console.error('[Service] Fetch topic posts failed:', error);
+    return null;
+  }
+};
+
 // ========== トレンドのページに入っている、人気ポストと電車の遅延 ==========
 interface PopularEntry {
   tweetId: string;
@@ -533,11 +559,7 @@ const toPopularPost = ({ tweetId, body, imageUrl, rt, like }: PopularEntry): Twe
 });
 
 const readTrendPageData = (doc: Document): Pick<TrendPage, 'popularPosts' | 'railDelays'> => {
-  const read = (): TrendPageData => {
-    const { pageProps } = JSON.parse(doc.getElementById('__NEXT_DATA__')?.textContent ?? '').props;
-    return pageProps.pageData ?? pageProps;
-  };
-  const data = readOrNothing(read);
+  const data = readOrNothing((): TrendPageData => readPageData(doc));
   if (!data) return {};
   return {
     popularPosts: readOrNothing(() => data.poptw.items.map(toPopularPost)),

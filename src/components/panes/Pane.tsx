@@ -9,13 +9,13 @@ import type { SettingsState } from '../../hooks/useSettings';
 import { useTweetReplay } from '../../hooks/useTweetReplay';
 import { useTweets } from '../../hooks/useTweets';
 import type { YahooTrendsState } from '../../hooks/useYahooTrends';
-import { BACK_TO_TOP, DEFAULTS, PANES } from '../../constants/index';
+import { BACK_TO_TOP, PANES } from '../../constants/index';
 import type { Language, TranslationKey } from '../../i18n/translations';
-import type { HomeTabType, LoadedPosts, PaneState, PostPeriod, TabType, TrendTab, Tweet, ViewType } from '../../types/index';
+import type { HomeTabType, LoadedPosts, PaneState, PostPeriod, PostSource, PostTab, TabType, TrendTab, Tweet, ViewType } from '../../types/index';
 import type { PanePatch } from '../../utils/panes';
 import { toClock } from '../../utils/period';
 import { railSearchWord } from '../../utils/trends';
-import { currentTrendTab, shownTrendTabs } from '../../utils/trendTabs';
+import { currentTrendTab } from '../../utils/trendTabs';
 import { PostListSkeleton } from '../common';
 import { Header } from '../Header';
 import { RailDelayList, TrendList, TrendPosts, TrendTabs } from '../home';
@@ -47,7 +47,10 @@ export interface SharedState {
   setLanguage: (language: Language) => void;
   settings: SettingsState;
   history: SearchHistoryState;
+  /** トレンドの画面に出すタブ（左から順）。 */
+  trendTabs: TrendTab[];
   yahooTrends: YahooTrendsState;
+  trendPosts: Record<PostTab, PostSource>;
   /** いま使う、検索の自動更新の間隔（ミリ秒）。0 = しない。 */
   searchRefreshMs: number;
   addNgUser: (handle: string) => void;
@@ -82,7 +85,7 @@ const NO_POSTS: LoadedPosts = { at: 0 };
 export const Pane = ({
   ref, shared, pane, label, isVisible, isActive, paneCount, loadDelayMs, openMenuId, onMenuToggle, onChange, onClose,
 }: PaneProps) => {
-  const { t, language, settings, history, yahooTrends, searchRefreshMs, addNgUser, isEmbedded, replay } = shared;
+  const { t, language, settings, history, trendTabs, yahooTrends, trendPosts, searchRefreshMs, addNgUser, isEmbedded, replay } = shared;
   const { view, homeTab, keyword, period } = pane;
 
   // ========== この画面だけの状態 ==========
@@ -146,9 +149,10 @@ export const Pane = ({
 
   // ========== トレンドの画面のタブ ==========
   const isShowingTrends = view === 'home' && homeTab === 'trends' && !replay.isActive;
-  const trendTabs = shownTrendTabs(isEmbedded ? [] : DEFAULTS.TREND_TABS); // 埋め込まれている時は、ランキングだけ
   const trendTab = currentTrendTab(trendTabs, pane.trendTab);
-  const loadedPosts = useHeldPosts(trendTab, trendTab === 'popular' ? yahooTrends.popular : NO_POSTS, isScrolled);
+  const postTab = trendTab === 'ranking' || trendTab === 'railway' ? undefined : trendTab;
+  const postSource = postTab && trendPosts[postTab];
+  const loadedPosts = useHeldPosts(trendTab, postSource?.latest ?? NO_POSTS, isScrolled);
   const ngOnlyFilterFn = useCallback((list: Tweet[]) => filterTweets(list, 'all', settings.ngSettings), [filterTweets, settings.ngSettings]);
 
   /** トレンドの画面に出す、更新した時刻。ランキングは Yahoo! が順位を出した時刻で、ほかは取れた時刻。 */
@@ -185,7 +189,7 @@ export const Pane = ({
   const goHome = () => {
     setInputValue('');
     show('home', '');
-    yahooTrends.load();
+    (postSource ?? yahooTrends).load();
   };
 
   /** ホームのタブを替える。どのタブも同じ入れ物を使うので、戻さないと、前のタブで下げた所から始まる。 */
@@ -282,18 +286,19 @@ export const Pane = ({
                 scrollRef={scrollRef}
               />
             )}
-            {isShowingTrends && trendTab === 'popular' && (
+            {isShowingTrends && postTab && postSource && (
               <TrendPosts
-                key={trendTab}
+                key={postTab}
                 t={t}
+                tab={postTab}
                 posts={loadedPosts.posts}
-                isLoading={yahooTrends.isLoading}
+                isLoading={postSource.isLoading}
                 filter={ngOnlyFilterFn}
                 openMenuId={openMenuId}
                 onMenuToggle={onMenuToggle}
                 onHashtagClick={searchTrend}
                 onAddNgUser={addNgUser}
-                onRetry={yahooTrends.load}
+                onRetry={postSource.load}
                 onBackToTop={backToTop}
               />
             )}

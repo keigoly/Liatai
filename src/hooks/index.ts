@@ -12,3 +12,4 @@ export { usePaneLayout } from './usePaneLayout';
 export { usePanes, type PanesState } from './usePanes';
 export { useYahooTrends, type YahooTrendsState } from './useYahooTrends';
 export { useHeldPosts } from './useHeldPosts';
+export { useTopicPosts } from './useTopicPosts';

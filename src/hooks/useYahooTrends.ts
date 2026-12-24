@@ -1,11 +1,11 @@
 // src/hooks/useYahooTrends.ts
 // Yahoo!リアルタイム検索のトレンド。どの画面でも中身は同じなので、1 回だけ取って全画面で使う
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { TRENDS_STALE_MS } from '../constants/index';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { fetchRealtimeTrends, fetchTrendRanking } from '../services/realtimeService';
 import type { LoadedPosts, RailArea, TrendResult } from '../types/index';
 import { joinTrends, keepRecent, NO_TRENDS } from '../utils/trends';
+import { useAutoLoad, type AutoLoad } from './useAutoLoad';
 
 export interface YahooTrendsState extends TrendResult {
   /** 人気ポスト。 */
@@ -19,16 +19,8 @@ export interface YahooTrendsState extends TrendResult {
   load: () => void;
 }
 
-interface UseYahooTrendsProps {
-  /** どれかの画面で、ランキング・人気ポスト・電車の遅延のどれかを表示しているか。表示していない間は取りに行かない。 */
-  isActive: boolean;
-  /** 自動更新の間隔（ミリ秒）。0 = しない。 */
-  refreshMs: number;
-  /** 何位まで出すか。 */
-  count: number;
-}
-
-export function useYahooTrends({ isActive, refreshMs, count }: UseYahooTrendsProps): YahooTrendsState {
+/** count は、ランキングを何位まで出すか。 */
+export function useYahooTrends(count: number, auto: AutoLoad): YahooTrendsState {
   const [page, setPage] = useState(NO_TRENDS);       // 1〜20 位・人気ポスト・電車の遅延
   const [ranking, setRanking] = useState(NO_TRENDS); // 1〜100 位（21 位から下に使う）
   const [isLoading, setIsLoading] = useState(true);
@@ -68,18 +60,6 @@ export function useYahooTrends({ isActive, refreshMs, count }: UseYahooTrendsPro
   }, [page, ranking, count]);
   const popular = useMemo((): LoadedPosts => ({ posts: page.popularPosts, at: page.at }), [page]);
 
-  // 表示し始めた時に、まだ無いか古くなっていれば取る
-  useEffect(() => {
-    if (!isActive || Date.now() - loadedAt.current < TRENDS_STALE_MS) return;
-    const timer = window.setTimeout(load, 0);
-    return () => window.clearTimeout(timer);
-  }, [isActive, load]);
-
-  useEffect(() => {
-    if (!isActive || refreshMs <= 0) return;
-    const timer = window.setInterval(load, refreshMs);
-    return () => window.clearInterval(timer);
-  }, [isActive, refreshMs, load]);
-
+  useAutoLoad(load, loadedAt, auto);
   return { ...trends, popular, railDelays: page.railDelays, pageAt: page.at, isLoading, load };
 }
