@@ -16,14 +16,14 @@ This Extension saves the following information on this device (within your brows
 * **Items you register:** Saved words, folders, and block settings (words and user IDs)
 * **Search history:** History of words you searched
 * **Side-by-side panels (version 2.0.0 and later):** Side-by-side panels, and the search words and time range open in each
-* **Screen and sign-in state:** The tab you last opened, notices you closed, your sign-in state, and similar information that lets you pick up where you left off
+* **Screen and sign-in state:** The tab you last opened, whether you have finished the welcome screen, your sign-in state, and similar information that lets you pick up where you left off
 
 ### Displayed Posts (version 2.0.0 and later)
 * **What is saved:** Search words, post text, post ID, date and time, link, author's name and ID, links to icons and images, reply target, repost and like counts, and hashtags
 * **Purpose:** To let you view posts older than 30 days—which are no longer shown by the search source—under "Past posts".
 * **No external transmission:** Saved posts are never sent externally.
 * **Storage limit:** Up to 1 million posts (about 900 MB). Beyond this limit, the oldest posts are deleted first.
-* **How to stop:** This feature is on by default. You can turn it off under "Save displayed posts" in "Settings".
+* **How to start or stop:** The first time you search, this Extension asks whether to save posts. Nothing is saved until you choose "Save". You can change your choice anytime under "Save displayed posts" in "Settings".
 * **How to delete:** You can delete all saved posts from "Save displayed posts" in "Settings" via "Delete saved posts" ("Delete all"). You can also export them to a file with "Export saved posts" and load them in another browser with "Import saved posts".
 * **Removing this Extension:** Removing this Extension deletes all saved posts.
 

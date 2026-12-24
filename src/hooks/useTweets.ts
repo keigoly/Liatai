@@ -1,7 +1,7 @@
 // src/hooks/useTweets.ts
 // ツイート取得・管理フック
 
-import { useState, useRef, useCallback, useEffect } from 'react';
+import { useState, useRef, useCallback, useEffect, useEffectEvent } from 'react';
 import { logPosts } from '../lib/postLog';
 import { fetchRealtimeTweets, fetchMoreTweets, fetchOlderTweets, fetchTweetsAtTime } from '../services/realtimeService';
 import { sortNewestFirst, isRelevantToKeyword } from '../utils/helpers';
@@ -39,6 +39,8 @@ interface UseTweetsProps {
     bestPostInterval: number;
     /** 表示した投稿を、このデバイスに保存する（設定で切れる）。 */
     isLogging: boolean;
+    /** 設定が「保存する」になっている。 */
+    savesPosts: boolean;
 }
 
 const NO_TWEETS: Tweet[] = [];
@@ -51,6 +53,7 @@ export function useTweets({
     setIsScrolled,
     bestPostInterval,
     isLogging,
+    savesPosts,
 }: UseTweetsProps): UseTweetsState {
     const [list, setList] = useState<TweetList>(EMPTY_LIST);
     const { tweets, hasMore: hasMoreTweets } = list;
@@ -92,6 +95,10 @@ export function useTweets({
     const lastIdsRef = useRef<Set<string>>(new Set());
     /** もう受け取っている。 */
     const isKnown = useCallback(({ id }: Tweet) => tweetIdsRef.current.has(id) || pendingIdsRef.current.has(id) || lastIdsRef.current.has(id), []);
+
+    // 「保存する」を選んだ時に、もう受け取っている分も保存する（この後の分は、届くたびに保存する）
+    const logReceived = useEffectEvent(() => { if (isLogging) void logPosts(searchKeyword, [...tweets, ...pendingTweets]); });
+    useEffect(() => { if (savesPosts) logReceived(); }, [savesPosts]);
 
     const clearPending = useCallback(() => {
         setPendingTweets(NO_TWEETS); // 毎回新しい配列にすると、新着が無い更新でも描き直してしまう

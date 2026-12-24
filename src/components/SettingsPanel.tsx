@@ -1,5 +1,5 @@
 // src/components/SettingsPanel.tsx
-import React, { useState, useEffect, useId, useRef } from 'react';
+import React, { useState, useEffect, useId } from 'react';
 import { useAutoAnimate } from '@formkit/auto-animate/react';
 import type { ThemeColor, BgMode, FontSize, NgSettings, NgWord, GraphPeriod } from '../types';
 import { STORAGE_KEYS, GRAPH_PERIOD_OPTIONS, BEST_POST_INTERVAL_OPTIONS, PAST } from '../constants/index';
@@ -162,10 +162,8 @@ interface SettingsPanelProps {
   setBestPostInterval: (val: number) => void;
   alwaysOnTop: boolean;
   setAlwaysOnTop: (val: boolean) => void;
-  savePosts: boolean;
+  savePosts: boolean | null;
   setSavePosts: (val: boolean) => void;
-  /** 「表示したポストの保存」を開いて、そこから見せる。 */
-  showsSavePosts: boolean;
 }
 
 export const SettingsPanel: React.FC<SettingsPanelProps> = ({
@@ -176,7 +174,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   graphDefaultPeriod, setGraphDefaultPeriod,
   bestPostInterval, setBestPostInterval,
   alwaysOnTop, setAlwaysOnTop,
-  savePosts, setSavePosts, showsSavePosts
+  savePosts, setSavePosts
 }) => {
   const groupId = useId(); // 設定を並べて開いても、選択肢が画面ごとに分かれるようにする
   const [isLanguageSettingOpen, setIsLanguageSettingOpen] = useState(false);
@@ -186,9 +184,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   const [isBestPostOpen, setIsBestPostOpen] = useState(false);
   const [isNgSettingOpen, setIsNgSettingOpen] = useState(false);
   const [isDesignSettingOpen, setIsDesignSettingOpen] = useState(false);
-  const [isSavePostsOpen, setIsSavePostsOpen] = useState(showsSavePosts);
-  const savePostsRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (showsSavePosts) savePostsRef.current?.scrollIntoView(); }, [showsSavePosts]);
+  const [isSavePostsOpen, setIsSavePostsOpen] = useState(false);
   const [isStorageSettingOpen, setIsStorageSettingOpen] = useState(false);
   const [isOtherSettingOpen, setIsOtherSettingOpen] = useState(false);
 
@@ -759,24 +755,22 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
         </SettingsAccordion>
 
         {/* 表示したポストの保存 */}
-        <div ref={savePostsRef} className="scroll-mt-4">
-          <SettingsAccordion
-            title={t('savePosts')}
-            currentValueLabel={t(savePosts ? 'saving' : 'notSaving')}
-            currentLabelText={t('currentLabel')}
-            isOpen={isSavePostsOpen}
-            onToggle={() => setIsSavePostsOpen(!isSavePostsOpen)}
-            isNew
-          >
-            <div className="p-4 flex flex-col gap-4">
-              <div className="flex items-center gap-3">
-                <p className="flex-1 text-xs text-gray-400 leading-relaxed">{t('savePostsNote').replace('{n}', String(PAST.DAYS))}</p>
-                <RegExpSwitch checked={savePosts} onChange={setSavePosts} />
-              </div>
-              <SavedPosts t={t} language={language} />
+        <SettingsAccordion
+          title={t('savePosts')}
+          currentValueLabel={t(savePosts ? 'saving' : 'notSaving')}
+          currentLabelText={t('currentLabel')}
+          isOpen={isSavePostsOpen}
+          onToggle={() => setIsSavePostsOpen(!isSavePostsOpen)}
+          isNew
+        >
+          <div className="p-4 flex flex-col gap-4">
+            <div className="flex items-center gap-3">
+              <p className="flex-1 text-xs text-gray-400 leading-relaxed">{t('savePostsNote').replace('{n}', String(PAST.DAYS))}</p>
+              <RegExpSwitch checked={savePosts === true} onChange={setSavePosts} />
             </div>
-          </SettingsAccordion>
-        </div>
+            <SavedPosts t={t} language={language} />
+          </div>
+        </SettingsAccordion>
 
         {/* ストレージセクション */}
         <SettingsAccordion

@@ -93,8 +93,6 @@ export const STORAGE_KEYS = {
     DEVICE_ID: 'sidestream_device_id',
     AUTH_LAST_SYNC: 'sidestream_auth_last_sync',
     WELCOME_COMPLETED: 'sidestream_welcome_completed',
-    // 表示したポストを保存することの案内を、もう閉じたか
-    SAVE_NOTICE_CLOSED: 'sidestream_save_notice_closed',
     // 横に並べた画面と、それぞれの検索ワード（このデバイスだけに保存する）
     PANES: 'sidestream_panes',
 } as const;
@@ -133,7 +131,7 @@ export const DEFAULTS: {
     GRAPH_DEFAULT_PERIOD: GraphPeriod;
     BEST_POST_INTERVAL: number;
     ALWAYS_ON_TOP: boolean;
-    SAVE_POSTS: boolean;
+    SAVE_POSTS: boolean | null;
 } = {
     LANGUAGE: 'ja',
     AUTO_REFRESH: true,
@@ -149,7 +147,7 @@ export const DEFAULTS: {
     GRAPH_DEFAULT_PERIOD: '6h',
     BEST_POST_INTERVAL: 300000, // 5分
     ALWAYS_ON_TOP: true,
-    SAVE_POSTS: true,
+    SAVE_POSTS: null, // まだ選んでいない。最初の検索で選んでもらい、「保存する」を選ぶまでは保存しない
 };
 
 /** 「もっと見る」を 1 回押した時に足す件数。 */

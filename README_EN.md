@@ -12,7 +12,7 @@
 ### New Features
 * **📑 Side-by-side panels**: Pull the edge of the side panel wider and click "+" to line up to 6 panels side by side. The actual number depends on your window width.
 * **🕒 Past posts**: Open "Past posts" on a search screen and pick a date and time range to read posts in newest-first order. You can go back up to 30 days.
-* **💾 Save displayed posts**: Posts shown in searches are saved on this device and are never sent anywhere. Saved posts remain viewable under "Past posts" beyond 30 days, and you can turn this off under "Save displayed posts" in Settings.
+* **💾 Save displayed posts**: Posts shown in searches can be saved on this device, and are never sent anywhere. You choose whether to save them the first time you search. Saved posts remain viewable under "Past posts" beyond 30 days.
 * **📌 Keep new windows on top**: Windows opened with "Open in new window" can stay in front of other windows and apps. Switch it with "On top" next to Auto-refresh (Chrome 116 or later).
 
 ### Improvements
@@ -196,9 +196,9 @@ Pick a date and time range under "Past posts" on a search screen to read posts f
 * **Load in bulk**: Click "Load the rest" to load up to 1,000 posts at once.
 
 ### 10. 💾 Save Displayed Posts
-Posts shown in your searches are saved on this device (inside your browser) along with the search words. Because only posts shown from now on are saved, installing v2.0.0 won't immediately show posts older than 30 days, but once 30 days pass you can look back at your saved posts under "Past posts". Saved posts are never sent anywhere.
+Posts shown in your searches can be saved on this device (inside your browser) along with the search words. Because only posts shown from now on are saved, installing v2.0.0 won't immediately show posts older than 30 days, but once 30 days pass you can look back at your saved posts under "Past posts". Saved posts are never sent anywhere.
 
-* **Control and delete**: On by default; turn it off or delete all saved posts anytime under "Save displayed posts" in Settings.
+* **Control and delete**: You choose whether to save posts the first time you search (nothing is saved until you choose). You can switch it on or off, or delete all saved posts, anytime under "Save displayed posts" in Settings.
 * **Storage limit**: Holds up to 1 million posts (about 900 MB), deleting the oldest ones once full (removing this extension deletes them all).
 * **Export and import**: Use "Export saved posts" to save a file and "Import saved posts" to load it in another browser.
 

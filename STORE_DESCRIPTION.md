@@ -30,8 +30,8 @@
 ・まとめて読み込み: 「残りをすべて読み込む」を押すと、1 回 1,000 件までまとめて読み込めます。
 
 ■ 💾 表示したポストの保存
-検索で表示したポストを、検索した言葉と一緒にこのデバイス（ブラウザの中）に保存します。これから表示する分が保存されるため、バージョン 2.0.0 を入れた直後から 30 日より前が見られるわけではありませんが、使い始めてから 30 日が過ぎると、保存した分を「過去のポスト」で見返せます。保存したポストを外へ送ることはありません。
-・オン/オフと削除: 最初からオンになっており、設定の「表示したポストの保存」からオフにしたり、保存した分をすべて削除したりできます。
+検索で表示したポストを、検索した言葉と一緒にこのデバイス（ブラウザの中）に保存できます。これから表示する分が保存されるため、バージョン 2.0.0 を入れた直後から 30 日より前が見られるわけではありませんが、使い始めてから 30 日が過ぎると、保存した分を「過去のポスト」で見返せます。保存したポストを外へ送ることはありません。
+・オン/オフと削除: 保存するかどうかは、最初の検索の時に選びます（選ぶまでは保存しません）。その後も、設定の「表示したポストの保存」で、いつでも切り替えたり、保存した分をすべて削除したりできます。
 ・保存の上限: 100 万件（約 900MB）まで保存でき、超えると古いポストから消えます（この拡張機能を削除するとすべて消えます）。
 ・書き出し・読み込み: 「ポストをエクスポート」でファイルに書き出し、「ポストをインポート」でほかのブラウザに読み込めます。
 
@@ -122,8 +122,8 @@ Pick a date and time range under "Past posts" on a search screen to read posts f
 ・Load in bulk: Click "Load the rest" to load up to 1,000 posts at once.
 
 ■ 💾 Save Displayed Posts
-Posts shown in your searches are saved on this device (inside your browser) along with the search words. Because only posts shown from now on are saved, installing v2.0.0 won't immediately show posts older than 30 days, but once 30 days pass you can look back at your saved posts under "Past posts". Saved posts are never sent anywhere.
-・Control and delete: On by default; turn it off or delete all saved posts anytime under "Save displayed posts" in Settings.
+Posts shown in your searches can be saved on this device (inside your browser) along with the search words. Because only posts shown from now on are saved, installing v2.0.0 won't immediately show posts older than 30 days, but once 30 days pass you can look back at your saved posts under "Past posts". Saved posts are never sent anywhere.
+・Control and delete: You choose whether to save posts the first time you search (nothing is saved until you choose). You can switch it on or off, or delete all saved posts, anytime under "Save displayed posts" in Settings.
 ・Storage limit: Holds up to 1 million posts (about 900 MB), deleting the oldest ones once full (removing this extension deletes them all).
 ・Export and import: Use "Export saved posts" to save a file and "Import saved posts" to load it in another browser.
 

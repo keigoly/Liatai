@@ -24,8 +24,8 @@ Pick a date and time range under "Past posts" on a search screen to read posts f
 - Load in bulk: Click "Load the rest" to load up to 1,000 posts at once.
 
 * Save Displayed Posts
-Posts shown in your searches are saved on this device (inside your browser) along with the search words. Because only posts shown from now on are saved, installing v2.0.0 won't immediately show posts older than 30 days, but once 30 days pass you can look back at your saved posts under "Past posts". Saved posts are never sent anywhere.
-- Control and delete: On by default; turn it off or delete all saved posts anytime under "Save displayed posts" in Settings.
+Posts shown in your searches can be saved on this device (inside your browser) along with the search words. Because only posts shown from now on are saved, installing v2.0.0 won't immediately show posts older than 30 days, but once 30 days pass you can look back at your saved posts under "Past posts". Saved posts are never sent anywhere.
+- Control and delete: You choose whether to save posts the first time you search (nothing is saved until you choose). You can switch it on or off, or delete all saved posts, anytime under "Save displayed posts" in Settings.
 - Storage limit: Holds up to 1 million posts (about 900 MB), deleting the oldest ones once full (removing this extension deletes them all).
 - Export and import: Use "Export saved posts" to save a file and "Import saved posts" to load it in another browser.
 

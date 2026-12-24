@@ -2,6 +2,7 @@
 // 設定関連の状態管理フック
 
 import { useSyncedStorage } from './useSyncedStorage';
+import { saveStorage } from '../utils/storage';
 import { STORAGE_KEYS, DEFAULTS } from '../constants/index';
 import type { ThemeColor, BgMode, FontSize, NgSettings, GraphPeriod } from '../types/index';
 
@@ -40,9 +41,9 @@ export interface SettingsState {
     alwaysOnTop: boolean;
     setAlwaysOnTop: React.Dispatch<React.SetStateAction<boolean>>;
 
-    // 表示したポストの保存
-    savePosts: boolean;
-    setSavePosts: React.Dispatch<React.SetStateAction<boolean>>;
+    // 表示したポストの保存（null は、まだ選んでいない）
+    savePosts: boolean | null;
+    setSavePosts: (value: boolean) => void;
 }
 
 export function useSettings(): SettingsState {
@@ -96,10 +97,14 @@ export function useSettings(): SettingsState {
         DEFAULTS.ALWAYS_ON_TOP
     );
 
-    const [savePosts, setSavePosts] = useSyncedStorage<boolean>(
+    const [savePosts, setSavePostsState] = useSyncedStorage<boolean | null>(
         STORAGE_KEYS.SAVE_POSTS,
         DEFAULTS.SAVE_POSTS
     );
+    const setSavePosts = (value: boolean) => {
+        saveStorage(STORAGE_KEYS.SAVE_POSTS, value); // postLog は書くたびにここを見る。選んだ時に出している分から保存できるように、先に書いておく
+        setSavePostsState(value);
+    };
 
     // NG設定用のラッパー関数
     const setNgSettings = (newSettings: NgSettings | ((prev: NgSettings) => NgSettings)) => {

@@ -119,15 +119,16 @@ Yahoo! の決まり（2026-12-23 に実測。公開された仕様ではない�
 
 ### 表示したポストの保存
 
-検索で表示したポストを、検索した語と一緒に、このデバイス（ブラウザの IndexedDB）に保存する。Yahoo! で見られなくなる 30 日より前も、保存した分は「過去のポスト」で見られる。**外へは送らない。** 設定「表示したポストの保存」で切れる（既定はオン。このデバイスだけの設定で、同期しない）。
+検索で表示したポストを、検索した語と一緒に、このデバイス（ブラウザの IndexedDB）に保存する。Yahoo! で見られなくなる 30 日より前も、保存した分は「過去のポスト」で見られる。**外へは送らない。** 保存するかは利用者が選び、設定「表示したポストの保存」でいつでも切り替えられる（このデバイスだけの設定で、同期しない）。
 
 | いつ | 保存するもの |
 |---|---|
 | 検索した時・自動更新 | 最初に出た投稿と、その後に届いた新着（下へ送っている間に溜めている分も） |
 | 「もっと見る」・過去のポスト | 読み込んだ分 |
-| 設定で切っている時・他の画面に埋め込まれている時 | 保存しない（前に保存した分は残る） |
+| 「保存する」を選んだ時 | その時に出している投稿（溜めている新着も） |
+| まだ選んでいない時・「保存しない」にしている時・他の画面に埋め込まれている時 | 保存しない（前に保存した分は残る） |
 
-- 保存することは、最初に検索した時に、一覧の一番上で知らせる（`SaveNotice`）。前の版から更新した人にも、初めて使う人にも出る。「OK」か「設定で変更」で閉じれば、並べた画面の全部で消え、もう出ない。保存は、知らせを閉じるのを待たずに始まる。更新で利用者のデータの扱いが変わる時は目立つ形で知らせる、という[ストアの決まり](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq)があるため。
+- 保存するかどうかは、最初に検索した時に、一覧の一番上で尋ねる（`AskToSave`）。前の版から更新した人にも、初めて使う人にも出る。「保存する」か「保存しない」を選ぶまで出し続け、**選ぶまでは保存しない**。1 つの画面で選べば、並べた画面の全部で消える。最初からオンにしないのは、利用者のデータを扱う前に、はっきりした操作による同意を得る、という[ストアの決まり](https://developer.chrome.com/docs/webstore/program-policies/disclosure-requirements)があるため。このデバイスの中だけに保存する時も、対象になる（[質問と答え](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq)）。
 - 検索した語ごとに分けて保存する。全角と半角・大文字と小文字・空白の数の違いは、同じ語とみなす（`wordOf`）。同じポストでも、語が違えば別に 1 件と数える。
 - 同じ語で同じポストがもう一度届いたら、新しい内容で上書きする（いいねの数などが新しくなる）。
 - ポストの番号が無い投稿は保存しない。Yahoo! の JSON が読めず、ページの文字から読み取った時だけ起きる。その時も、番号があれば、時刻はそこから出す（「昨日 18:07」のような文字からは読めない）。
@@ -229,5 +230,5 @@ Yahoo! の決まり（2026-12-23 に実測。公開された仕様ではない�
 - `src/hooks/useYahooTrends.ts` … 全画面で使うトレンド
 - `src/hooks/useTweets.ts`・`src/utils/tweetList.ts` … Yahoo! の一覧（新着を上へ、「もっと見る」の続きを下へ足す。足し方は `tests/tweetList.test.ts`）
 - `src/components/search/PastControls.tsx`・`src/components/search/PastFeed.tsx`・`src/hooks/usePastPosts.ts` … 過去のポスト（日時を決める小窓と操作・一覧・取得）。期間の計算は `src/utils/period.ts`（`tests/period.test.ts`）、足し方は `src/utils/pastList.ts`（`tests/pastList.test.ts`）
-- `src/lib/postLog.ts`・`src/components/SavedPosts.tsx`・`src/components/search/SaveNotice.tsx` … 表示したポストの保存（書く・読む・書き出す・読み込む・消す）と、設定の中の操作、保存することの案内。語の揃え方とファイルの行の読み方は `tests/postLog.test.ts`
+- `src/lib/postLog.ts`・`src/components/SavedPosts.tsx`・`src/components/search/AskToSave.tsx` … 表示したポストの保存（書く・読む・書き出す・読み込む・消す）と、設定の中の操作、保存するかを尋ねる所。語の揃え方とファイルの行の読み方は `tests/postLog.test.ts`
 - `src/constants/index.ts` の `PANES`・`PAST`・`POST_LOG` … 上限・幅・動きの長さ・取得の間隔、過去のポストの件数と日数、保存の上限

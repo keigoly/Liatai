@@ -9,4 +9,4 @@ export { PastControls } from './PastControls';
 export { PastFeed } from './PastFeed';
 export { PostFeed } from './PostFeed';
 export { PostList } from './PostList';
-export { SaveNotice } from './SaveNotice';
+export { AskToSave } from './AskToSave';

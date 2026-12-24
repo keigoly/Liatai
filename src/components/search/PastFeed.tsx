@@ -58,6 +58,8 @@ interface PastFeedProps extends CardHandlers {
   period: PostPeriod;
   /** 取りに行ってよい（画面が出ていて、順番を待ち終わっている）。 */
   isReady: boolean;
+  /** 設定が「保存する」になっている。 */
+  savesPosts: boolean;
   activeTab: TabType;
   /** タブと NG 設定に合う投稿だけにする。 */
   filter: (posts: Tweet[]) => Tweet[];
@@ -70,9 +72,9 @@ interface PastFeedProps extends CardHandlers {
 const ROW_BUTTON = 'flex-shrink-0 px-2.5 py-1 rounded-full border border-[var(--border-color)] text-white hover:bg-[var(--bg-color)] transition-colors';
 
 export const PastFeed = ({
-  t, language, keyword, period, isReady, activeTab, filter, openMenuId, isScrolled, scrollRef, onMenuToggle, onHashtagClick, onAddNgUser,
+  t, language, keyword, period, isReady, savesPosts, activeTab, filter, openMenuId, isScrolled, scrollRef, onMenuToggle, onHashtagClick, onAddNgUser,
 }: PastFeedProps) => {
-  const { list: { blocks, count, left }, status, isSaved, loadMore, stop } = usePastPosts({ keyword, period, isReady });
+  const { list: { blocks, count, left }, status, isSaved, loadMore, stop } = usePastPosts({ keyword, period, isReady, savesPosts });
   const isLoading = status === 'loading';
   const total = count + left;
   const hasShown = blocks.some((posts) => filter(posts).length > 0);

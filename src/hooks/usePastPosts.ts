@@ -27,10 +27,12 @@ interface UsePastPostsProps {
   period: PostPeriod;
   /** 取りに行ってよい。画面が隠れると false になり、読み込みも止める。 */
   isReady: boolean;
+  /** 設定が「保存する」になっている。 */
+  savesPosts: boolean;
 }
 
 /** 検索ワードや期間を変える時は、使う部品ごと作り直す（key を変える）。 */
-export function usePastPosts({ keyword, period, isReady }: UsePastPostsProps): PastPostsState {
+export function usePastPosts({ keyword, period, isReady, savesPosts }: UsePastPostsProps): PastPostsState {
   const [list, setList] = useState<PastList>(EMPTY_PAST);
   const [status, setStatus] = useState<PastPostsState['status']>('loading');
   const [isSaved] = useState(() => isBeyondReach(period, Date.now()));
@@ -83,6 +85,11 @@ export function usePastPosts({ keyword, period, isReady }: UsePastPostsProps): P
     if (latest.current.count === 0) void load(PAST.FIRST_COUNT);
     return stop;
   }, [isReady, load, stop]);
+
+  // 「保存する」を選んだ時に、もう受け取っている分も保存する（この後の分は、届くたびに保存する）
+  useEffect(() => {
+    if (savesPosts && !isSaved) void logPosts(keyword, latest.current.blocks.flat());
+  }, [savesPosts, isSaved, keyword]);
 
   return { list, status, isSaved, loadMore, stop };
 }
