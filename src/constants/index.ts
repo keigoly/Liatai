@@ -1,7 +1,7 @@
 // src/constants/index.ts
 // アプリケーション全体で使用する定数を集約
 
-import type { ThemeColor, FontSize, NgSettings, GraphPeriod, Topic, TopicTab, TrendTabItem } from '../types/index';
+import type { ThemeColor, FontSize, NgSettings, GraphPeriod, TopicTab, TrendTabItem } from '../types/index';
 
 // ========== テーマカラー ==========
 export const THEME_COLORS: ThemeColor[] = [
@@ -36,13 +36,13 @@ export const TREND_COUNT_OPTIONS = [50, 30, 20, 10] as const;
 
 // ========== ジャンルのタブ ==========
 /**
- * スポーツだけ、競技や大会の名前を並べて、いいねの多い順にする。
- * 「スポーツ」のような広い語の「話題の順」では、反応の無い返信や、賭けの予想が多く混じる。
+ * このどれかが入っているポストを、いいねの多い順に出す。
+ * 「芸能」「スポーツ」のような広い語にすると、関係の薄いポストが上に来るので、具体的な語を並べる。
  */
-export const TOPICS: Record<TopicTab, Topic> = {
-    entertainment: { words: ['芸能', 'ドラマ', '映画', 'アイドル'], order: 'hot' },
-    sports: { words: ['プロ野球', 'MLB', 'Jリーグ', '大相撲', '高校野球', '侍ジャパン', 'サッカー日本代表', '天皇杯', 'Bリーグ', '箱根駅伝', 'フィギュアスケート'], order: 'likes' },
-    anime: { words: ['アニメ', 'ゲーム'], order: 'hot' },
+export const TOPICS: Record<TopicTab, string[]> = {
+    entertainment: ['ドラマ', '映画化', '主題歌', '音楽番組', '主演', '出演決定', '情報解禁', '舞台挨拶', '紅白歌合戦'],
+    sports: ['プロ野球', 'MLB', 'Jリーグ', '大相撲', '高校野球', '侍ジャパン', 'サッカー日本代表', '天皇杯', 'Bリーグ', '箱根駅伝', 'フィギュアスケート'],
+    anime: ['TVアニメ', '劇場版', 'ゲーム実況', 'ポケモン', 'アニメ化', '新作アニメ', '新作ゲーム', 'ドラクエ', 'モンハン', 'スプラトゥーン', 'ゼルダ', 'マイクラ'],
 };
 
 // ========== 電車の遅延 ==========

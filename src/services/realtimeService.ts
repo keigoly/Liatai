@@ -1,6 +1,6 @@
 // src/services/realtimeService.ts
 
-import type { Tweet, TweetHashtag, TrendItem, TrendPage, TrendResult, RailArea, FetchTweetsResult, Topic, TrendState, TransitionResult, GraphPeriod, PostPeriod } from '../types/index';
+import type { Tweet, TweetHashtag, TrendItem, TrendPage, TrendResult, RailArea, FetchTweetsResult, TrendState, TransitionResult, GraphPeriod, PostPeriod } from '../types/index';
 import { generateHashId, parseRelativeTime } from '../utils/helpers';
 import { formatPostTime } from '../utils/period';
 import { REALTIME_TIMEOUT_MS } from '../constants/index';
@@ -503,12 +503,12 @@ const readPageData = (doc: Document) => {
 };
 
 // ========== ジャンルのポスト ==========
-/** 語のどれかが入ったポストを検索する。閲覧に注意が要る印の付いたポストは除く。取れなかった時は null で返す。 */
-export const fetchTopicPosts = async ({ words, order }: Topic): Promise<Tweet[] | null> => {
+/** 語のどれかが入ったポストを、いいねの多い順に検索する。閲覧に注意が要る印の付いたポストは除く。取れなかった時は null で返す。 */
+export const fetchTopicPosts = async (words: string[]): Promise<Tweet[] | null> => {
   try {
     // 丸かっこの中は、空白で区切った語の「または」になる
     const query = encodeURIComponent(`(${words.join(' ')})`);
-    const targetUrl = `https://search.yahoo.co.jp/realtime/search?p=${query}&ei=UTF-8&md=${order === 'hot' ? 'h' : 'l'}`;
+    const targetUrl = `https://search.yahoo.co.jp/realtime/search?p=${query}&ei=UTF-8&md=l`;
     const response = await fetch(targetUrl, { signal: AbortSignal.timeout(REALTIME_TIMEOUT_MS) });
     if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
 

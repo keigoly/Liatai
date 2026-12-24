@@ -218,7 +218,7 @@ The Trends screen displays 6 tabs side by side: "Ranking", "Popular posts", "Tra
 * **"Ranking"**: Choose from the top 50, 30, 20, or 10 under "Number of trends" in Settings (top 50 by default). Click "Back to top" at the end of the list to return to No. 1.
 * **"Popular posts"**: Lists posts with images that are currently getting a lot of engagement.
 * **"Train delays"**: Lists conventional lines, private railways, and subways in Japan that are currently delayed, grouped by region. Click a line to search for posts about it.
-* **"Entertainment", "Sports", and "Anime & games"**: Automatically searches for posts containing terms in each category and sorts them by buzz or most likes. The search terms are shown at the top of the list, and posts matching your "Block Settings" are hidden.
+* **"Entertainment", "Sports", and "Anime & games"**: Automatically searches for posts containing terms in each category and sorts them by most likes. The search terms are shown at the top of the list, and posts matching your "Block Settings" are hidden.
 * **Show, hide, and reorder tabs**: Toggle each tab on or off under "Trend tabs" in Settings. Drag a row or click the arrows to change the order. The top tab appears on the far left and opens first.
 
 ---

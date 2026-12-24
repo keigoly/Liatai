@@ -111,14 +111,6 @@ export type TrendTab = 'ranking' | 'popular' | 'railway' | TopicTab;
 /** ポストの一覧を出すタブ。 */
 export type PostTab = 'popular' | TopicTab;
 
-/** ジャンルのポストの集め方。 */
-export interface Topic {
-  /** このどれかが入っているポストを検索する。 */
-  words: string[];
-  /** 並べ方。hot = 話題の順、likes = いいねの多い順。 */
-  order: 'hot' | 'likes';
-}
-
 /** トレンドのタブの並びの 1 つ分。この順に、左から出す。 */
 export interface TrendTabItem {
   tab: TrendTab;

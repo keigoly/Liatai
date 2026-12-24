@@ -29,11 +29,11 @@ interface TrendPostsProps extends CardHandlers {
 
 /** 何を集めた一覧かの案内。人の手で選んだ物に見えないように、語と並べ方を書く。 */
 const TopicNote = ({ t, tab }: { t: TrendPostsProps['t']; tab: keyof typeof TOPICS }) => {
-  const { words, order } = TOPICS[tab];
+  const words = TOPICS[tab];
   const named = words.slice(0, NAMED_WORDS).map((word) => `「${word}」`).join('') + (words.length > NAMED_WORDS ? t('andMore') : '');
   return (
     <p className="px-4 py-2 text-xs text-gray-400 leading-relaxed border-b border-[var(--border-color)]">
-      {t(order === 'hot' ? 'topicHot' : 'topicLikes').replace('{words}', named)}
+      {t('topicNote').replace('{words}', named)}
     </p>
   );
 };

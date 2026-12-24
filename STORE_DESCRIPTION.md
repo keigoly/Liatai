@@ -28,7 +28,7 @@
 ・「ランキング」: 設定の「ランキングの表示数」で、50 位・30 位・20 位・10 位までから選べます（最初は 50 位まで）。一番下の「上位に戻る」を押すと、1 位まで戻れます。
 ・「人気ポスト」: いま反応の多い、画像の付いたポストを一覧で見られます。
 ・「電車の遅延」: いま遅れが出ている在来線・私鉄・地下鉄の路線が、地域ごとに表示されます。路線を押すと、その路線についてのポストを検索します。
-・「エンタメ」「スポーツ」「アニメ・ゲーム」: その分野の言葉が入ったポストを自動で検索し、話題の順か、いいねの多い順に並べます。何を検索したかは一覧の一番上に表示され、「NG 設定」に合うポストは出ません。
+・「エンタメ」「スポーツ」「アニメ・ゲーム」: その分野の言葉が入ったポストを自動で検索し、いいねの多い順に並べます。何を検索したかは一覧の一番上に表示され、「NG 設定」に合うポストは出ません。
 ・タブの表示と並び順: 設定の「トレンドのタブ」で、タブごとに出すかどうかをスイッチで選べます。順番は、行をつかんで動かすか矢印を押して変えられます。一番上に置いたタブが画面の一番左に並び、開いた時に最初に出ます。
 
 ■ 🕒 過去のポスト
@@ -128,7 +128,7 @@ The Trends screen displays 6 tabs side by side: "Ranking", "Popular posts", "Tra
 ・"Ranking": Choose from the top 50, 30, 20, or 10 under "Number of trends" in Settings (top 50 by default). Click "Back to top" at the end of the list to return to No. 1.
 ・"Popular posts": Lists posts with images that are currently getting a lot of engagement.
 ・"Train delays": Lists conventional lines, private railways, and subways in Japan that are currently delayed, grouped by region. Click a line to search for posts about it.
-・"Entertainment", "Sports", and "Anime & games": Automatically searches for posts containing terms in each category and sorts them by buzz or most likes. The search terms are shown at the top of the list, and posts matching your "Block Settings" are hidden.
+・"Entertainment", "Sports", and "Anime & games": Automatically searches for posts containing terms in each category and sorts them by most likes. The search terms are shown at the top of the list, and posts matching your "Block Settings" are hidden.
 ・Show, hide, and reorder tabs: Toggle each tab on or off under "Trend tabs" in Settings. Drag a row or click the arrows to change the order. The top tab appears on the far left and opens first.
 
 ■ 🕒 Past Posts
