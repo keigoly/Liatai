@@ -311,6 +311,7 @@ export const Pane = ({
             {/* ポスト数グラフ（開閉式） */}
             {keyword && !replay.isActive && (
               <TweetGraph
+                key={`${settings.graphDefaultPeriod} ${keyword}`}
                 t={t}
                 language={language}
                 keyword={hasBeenActive ? keyword : ''}
