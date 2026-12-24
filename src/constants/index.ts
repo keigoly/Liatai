@@ -184,6 +184,13 @@ export const TRENDS_STALE_MS = 60000;
  */
 export const TRENDS_KEEP_MS = 15 * 60 * 1000;
 
+// ========== トレンドの「上位に戻る」 ==========
+/** 押してから、語を押しても検索しない時間。続けて押すと、動いて下に来た語に当たるため。 */
+export const BACK_TO_TOP = {
+    QUIET_MS: 1200,        // 滑らかに戻る時。50 位の下からは、着くまで 0.9〜1 秒かかる
+    QUIET_INSTANT_MS: 600, // 「視差効果を減らす」設定で、一度で戻る時
+} as const;
+
 // ========== 画面（横に並べる、同じ画面の 1 つ分） ==========
 export const PANES = {
     MAX: 6,                   // 並べられる数の上限

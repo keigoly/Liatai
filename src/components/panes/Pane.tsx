@@ -8,7 +8,7 @@ import type { SettingsState } from '../../hooks/useSettings';
 import { useTweetReplay } from '../../hooks/useTweetReplay';
 import { useTweets } from '../../hooks/useTweets';
 import type { YahooTrendsState } from '../../hooks/useYahooTrends';
-import { PANES } from '../../constants/index';
+import { BACK_TO_TOP, PANES } from '../../constants/index';
 import type { Language, TranslationKey } from '../../i18n/translations';
 import type { PaneState, PostPeriod, TabType, Tweet, ViewType } from '../../types/index';
 import type { PanePatch } from '../../utils/panes';
@@ -91,6 +91,7 @@ export const Pane = ({
   const [hasBeenActive, setHasBeenActive] = useState(isActive);
   if (isActive && !hasBeenActive) setHasBeenActive(true);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const quietUntilRef = useRef(0); // この時刻までは、トレンドの語を押しても検索しない
 
   // ========== 投稿 ==========
   const tweetsState = useTweets({
@@ -167,6 +168,18 @@ export const Pane = ({
     yahooTrends.load();
   };
 
+  /** トレンドの一番下から、上位へ戻る。「視差効果を減らす」設定では、一度で戻る。 */
+  const backToTop = () => {
+    const isInstant = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    quietUntilRef.current = performance.now() + (isInstant ? BACK_TO_TOP.QUIET_INSTANT_MS : BACK_TO_TOP.QUIET_MS);
+    scrollRef.current?.scrollTo({ top: 0, behavior: isInstant ? 'auto' : 'smooth' });
+  };
+
+  /** トレンドの語を検索する。「上位に戻る」を続けて押して、動いて下に来た語に当たった時は、検索しない。 */
+  const searchTrend = (word: string) => {
+    if (performance.now() >= quietUntilRef.current) searchFor(word);
+  };
+
   useImperativeHandle(ref, () => ({ search: searchFor }));
 
   // ========== 表示 ==========
@@ -233,8 +246,9 @@ export const Pane = ({
                 t={t}
                 trends={yahooTrends.items}
                 isLoading={yahooTrends.isLoading}
-                onTrendClick={searchFor}
+                onTrendClick={searchTrend}
                 onRetry={yahooTrends.load}
+                onBackToTop={backToTop}
               />
             )}
             {homeTab === 'registered' && <RegisteredPanel t={t} onSearch={searchFor} />}
