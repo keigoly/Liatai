@@ -12,7 +12,7 @@ This Extension does not sell your information, use it for advertising, or share 
 ## 2. Information Stored on This Device
 This Extension saves the following information on this device (within your browser's storage area).
 
-* **Settings:** Language, auto-refresh on/off and interval, theme color, background mode, font size, post count graph period, best posts refresh interval, "Open new windows on top", and "Save displayed posts"
+* **Settings:** Language, auto-refresh on/off and interval, which trend tabs are shown and their order, number of trends, theme color, background mode, font size, post count graph period, best posts refresh interval, "Open new windows on top", and "Save displayed posts"
 * **Items you register:** Saved words, folders, and block settings (words and user IDs)
 * **Search history:** History of words you searched
 * **Side-by-side panels (version 2.0.0 and later):** Side-by-side panels, and the search words and time range open in each
@@ -42,7 +42,7 @@ Signing in with a Google account is optional. If you do not sign in, none of the
 ## 4. Access to External Services
 All communications with the external services below are made directly from the user's browser.
 
-* **Yahoo! Real-time Search (`search.yahoo.co.jp`):** Sends your search words and the date and time selected in "Past posts", and receives search results and trends.
+* **Yahoo! Real-time Search (`search.yahoo.co.jp`):** Sends your search words and the date and time selected in "Past posts", and receives search results and trends (ranking, popular posts, and train delays). While the "Entertainment", "Sports", or "Anime & games" trend tab is open, this Extension automatically sends words it has preset (such as the Japanese words for "drama" and "professional baseball") and receives posts.
 * **Yahoo!'s suggestion service (`assist-search.yahooapis.jp`):** Only when you grant permission, sends the text being typed in the search box and receives search suggestions (without permission, this communication does not take place).
 * **Image servers (such as X's `twimg.com`, Yahoo!'s `yimg.jp`, and YouTube's `img.youtube.com`):** Requests images and receives post and trend images, author icons, and preview images for links in posts. Which servers are used depends on the results from Yahoo! Real-time Search.
 * **GitHub (`api.github.com`):** Connects when you open the "Settings" screen and receives the latest update information.
@@ -74,4 +74,4 @@ For inquiries regarding this Privacy Policy or to report bugs, please contact us
 * [Bug Report Form](https://docs.google.com/forms/d/e/1FAIpQLSeUlF5s7vgcG0RrISNrAwLKhMQTvJpndH8e31Z_WHF081McEA/viewform)
 
 ---
-Last Updated: 2026-12-24
+Last Updated: 2026-12-25
