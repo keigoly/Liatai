@@ -72,6 +72,7 @@ export const translations = {
         // ========== トレンド ==========
         updated: '更新',
         trendsFailed: 'トレンドを取得できませんでした。',
+        trendsToTop: '上位に戻る',
         new: 'NEW',
 
         // ========== 登録パネル ==========
@@ -316,6 +317,7 @@ export const translations = {
         // ========== Trends ==========
         updated: 'Updated',
         trendsFailed: 'Could not load trends.',
+        trendsToTop: 'Back to top',
         new: 'NEW',
 
         // ========== Registered Panel ==========

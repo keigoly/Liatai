@@ -13,6 +13,7 @@ interface TrendListProps {
     isLoading: boolean;
     onTrendClick: (keyword: string) => void;
     onRetry: () => void;
+    onBackToTop: () => void;
 }
 
 /** 開いてすぐ見える分だけ、上から順に現れる動きを付ける。その下は、下へ動かした時に空白にならないよう、すぐに出す。 */
@@ -72,7 +73,7 @@ const TrendStatus = ({ state }: { state: string }) => {
     }
 };
 
-export const TrendList = ({ t, trends, isLoading, onTrendClick, onRetry }: TrendListProps) => {
+export const TrendList = ({ t, trends, isLoading, onTrendClick, onRetry, onBackToTop }: TrendListProps) => {
     // 更新のたびに一覧を消さないよう、枠を出すのはまだ 1 件も無い時だけにする
     if (trends.length === 0) {
         return isLoading ? (
@@ -83,7 +84,7 @@ export const TrendList = ({ t, trends, isLoading, onTrendClick, onRetry }: Trend
     }
 
     return (
-        <div className="pb-10 pt-2">
+        <div className="pt-2">
             {trends.map((item, index) => (
                 <div
                     key={item.rank}
@@ -123,6 +124,16 @@ export const TrendList = ({ t, trends, isLoading, onTrendClick, onRetry }: Trend
                     )}
                 </div>
             ))}
+
+            {/* 一覧の終わり。余白を空けずに、幅いっぱいのボタンにする */}
+            <button
+                type="button"
+                onClick={onBackToTop}
+                className="w-full h-10 flex items-center justify-center gap-1.5 text-[0.9em] font-bold text-[var(--theme-color)] hover:bg-[var(--card-bg-color)] transition-colors"
+            >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
+                <span>{t('trendsToTop')}</span>
+            </button>
         </div>
     );
 };

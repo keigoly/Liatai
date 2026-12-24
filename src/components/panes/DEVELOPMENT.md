@@ -231,6 +231,7 @@ Yahoo! の決まり（2026-12-23 に実測。公開された仕様ではない�
 - `src/utils/newWindow.ts`・`src/utils/newWindowSize.ts` … 新しいウィンドウと最前面のしくみ、その大きさ（大きさは `tests/newWindowSize.test.ts`）
 - `src/components/AppWindow.tsx`・`src/components/OnTopSwitch.tsx` … 土台に出す画面と、「最前面」の切り替え
 - `src/hooks/useYahooTrends.ts`・`src/utils/trends.ts` … 全画面で使うトレンド（50 位まで）。1〜20 位はパソコン向けの画面から（順位の上下の印が付く）、その下は `/realtime/api/v1/toptab/trend` から取り（100 位まであるが、印は「急上昇」だけ）、つなげて出す。1〜20 位は、続きを待たずに出す。片方だけ取れない時は、その分だけ前の物を使い（15 分まで）、まだ無ければ取れた方だけで出す。つなぎ方は `tests/trends.test.ts`
+- `src/components/home/TrendList.tsx` … トレンドの一覧。終わりに余白は空けず、幅いっぱいの「上位に戻る」を置く（押した画面だけが戻る。「視差効果を減らす」設定では、滑らせずに一度で戻る）。続けて押すと、動いて下に来た語に当たるので、押してから 1.2 秒（一度で戻る設定では 0.6 秒）は、語を押しても検索しない（`src/constants/index.ts` の `BACK_TO_TOP`）
 - `src/hooks/useTweets.ts`・`src/utils/tweetList.ts` … Yahoo! の一覧（新着を上へ、「もっと見る」の続きを下へ足す。足し方は `tests/tweetList.test.ts`）
 - `src/components/search/PastControls.tsx`・`src/components/search/PastFeed.tsx`・`src/hooks/usePastPosts.ts` … 過去のポスト（日時を決める小窓と操作・一覧・取得）。期間の計算は `src/utils/period.ts`（`tests/period.test.ts`）、足し方は `src/utils/pastList.ts`（`tests/pastList.test.ts`）
 - `src/lib/postLog.ts`・`src/components/SavedPosts.tsx`・`src/components/search/AskToSave.tsx` … 表示したポストの保存（書く・読む・書き出す・読み込む・消す）と、設定の中の操作、保存するかを尋ねる所。語の揃え方とファイルの行の読み方は `tests/postLog.test.ts`

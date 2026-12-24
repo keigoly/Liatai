@@ -16,7 +16,7 @@
 * **📌 Keep new windows on top**: Windows opened with "Open in new window" can stay in front of other windows and apps. Switch it with "On top" next to Auto-refresh (Chrome 116 or later).
 
 ### Improvements
-* **📈 More trends**: Trends now show the top 50 (up from 20).
+* **📈 More trends**: Trends now show the top 50 (up from 20). Click "Back to top" at the end of the list to return to No. 1.
 * **🔽 More posts per "Load more"**: Clicking "Load more" on search results now loads up to 100 posts at a time (up from 10).
 * **🔄 Loading and error displays**: Placeholder frames matching the final layout appear while loading, and failed loads show the reason with a "Try again" button.
 
