@@ -1,6 +1,6 @@
 # Privacy Policy
 
-This Privacy Policy describes how user information is handled in the Chrome extension "Liatai" (hereinafter referred to as "this Extension").
+This Privacy Policy describes how user information is handled in the Chrome extension "Riatai!" (リアタイ！; hereinafter referred to as "this Extension").
 
 ## 1. Information Handled
 If you do not sign in with a Google account, all information saved by this Extension stays only on this device.
@@ -31,9 +31,10 @@ This Extension saves the following information on this device (within your brows
 Signing in with a Google account is optional. If you do not sign in, none of the information below is saved on a server.
 
 * **Storage destination:** Firebase (a cloud service provided by Google), using Firebase Authentication (which manages sign-in) and Cloud Firestore (which stores data).
-* **Account information:** Email address, name, profile image link, account identifier, and the date and time of the last sync
+* **Account information:** Email address, name, profile image link, account identifier, and the dates and times of sign-ins and syncs
 * **Synced data:** Settings (excluding those listed under "Not synced" below), saved words, folders, block settings, and search history
 * **Information used for syncing:** The date and time the data was updated, and a number that identifies which Chrome made the update (the number is randomly generated and contains no information about your device)
+* **Information Firebase handles:** When you sign in, Firebase Authentication also uses your IP address and browser type (user agent) to prevent abuse. For details, see [Privacy and Security in Firebase](https://firebase.google.com/support/privacy).
 * **Purpose and access control:** The sole purpose is to let you use the same settings across multiple Chrome browsers. The data can be read and written only while signed in to your own account; other users cannot read or write it. The developer looks at this information only when handling a request from you, such as deleting your data.
 * **Not synced:** Displayed posts, side-by-side panels, and the "Open new windows on top" and "Save displayed posts" settings
 * **Sign out and deletion:** Selecting "Sign out" stops syncing. Data saved on the server remains after you sign out. If you wish to delete the data on the server, please choose "その他" (Other) in the bug report form listed in "8. Contact" and include the email address you sign in with. Please do not write your email address on GitHub, where anyone can read it.

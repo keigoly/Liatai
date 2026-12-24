@@ -19,6 +19,10 @@
 * **🔽 More posts per "Load more"**: Clicking "Load more" on search results now loads up to 100 posts at a time (up from 10).
 * **🔄 Loading and error displays**: Placeholder frames matching the final layout appear while loading, and failed loads show the reason with a "Try again" button.
 
+### Fixes
+* **📋 Search lists with many posts**: Fixed issues where posts in the middle of the list could go missing or new replies could disappear in searches receiving many posts at once. Also fixed an issue where the new-post count on the "Latest posts" button could show more than the actual number.
+* **🔒 Unused permissions**: Removed unused permissions. The "Read your browsing history" message shown when installing this extension will no longer appear (this extension has never read your browsing history).
+
 ---
 
 ## 🆕 v1.3.3 Updates
