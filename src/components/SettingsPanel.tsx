@@ -2,11 +2,11 @@
 import React, { useState, useEffect, useId } from 'react';
 import { useAutoAnimate } from '@formkit/auto-animate/react';
 import type { ThemeColor, BgMode, FontSize, NgSettings, NgWord, GraphPeriod, TrendTab, TrendTabItem } from '../types';
-import { STORAGE_KEYS, GRAPH_PERIOD_OPTIONS, BEST_POST_INTERVAL_OPTIONS, PAST, TREND_COUNT_OPTIONS } from '../constants/index';
+import { STORAGE_KEYS, SYNC_KEY_MAP, GRAPH_PERIOD_OPTIONS, BEST_POST_INTERVAL_OPTIONS, PAST, TREND_COUNT_OPTIONS } from '../constants/index';
 import type { Language, TranslationKey } from '../i18n/translations';
 import { useAuthContext } from '../contexts/AuthContext';
-import { forgetSyncRecords, markErased } from '../services/syncService';
-import { markUnsent } from '../utils/unsentChanges';
+import { forgetBases, getTombstones, markErased, markImported } from '../services/syncService';
+import { renewDeletedIds } from '../utils/tombstones';
 import { clearLog } from '../lib/postLog';
 import { canStayOnTop } from '../utils/newWindow';
 import { moveTrendTab } from '../utils/trendTabs';
@@ -371,9 +371,10 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
       try {
         const text = await file.text();
         const data = JSON.parse(text);
-        for (const [key, value] of Object.entries(data)) {
+        for (const [key, imported] of Object.entries(data)) {
           if ((ALL_STORAGE_KEYS as string[]).includes(key)) {
-            markUnsent([key]); // サインインしていれば、開き直した後にほかのデバイスへも送る
+            markImported(key);
+            const value = renewDeletedIds(imported, getTombstones(SYNC_KEY_MAP[key]?.doc));
             // 読む側（loadStorage）は JSON を期待する。登録タブの位置だけは、文字列のまま保存されている
             const isPlainText = key === STORAGE_KEYS.REGISTERED_PANEL_TAB;
             localStorage.setItem(key, isPlainText ? String(value) : JSON.stringify(value));
@@ -417,7 +418,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
       alert(t('deletePostsFailed')); // 残りのデータは、このまま消す
     }
     markErased(ALL_STORAGE_KEYS);
-    forgetSyncRecords();
+    forgetBases();
     for (const key of ALL_STORAGE_KEYS) localStorage.removeItem(key);
     location.reload();
   };

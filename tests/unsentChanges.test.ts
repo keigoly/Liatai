@@ -23,27 +23,38 @@ beforeEach(() => saved.clear());
 
 test('サインインしていない間は、印を付けない', () => {
   markUnsent([THEME_COLOR]);
-  assert.deepEqual(loadUnsent(), []);
+  assert.deepEqual(Object.keys(loadUnsent()), []);
 });
 
 test('初めてサインインした時は、渡した鍵に印を付けて始める', () => {
   openUnsent('a', [NG_SETTINGS, SEARCH_HISTORY]);
-  assert.deepEqual(loadUnsent(), [NG_SETTINGS, SEARCH_HISTORY]);
+  assert.deepEqual(Object.keys(loadUnsent()), [NG_SETTINGS, SEARCH_HISTORY]);
 });
 
 test('開き直しても、同じアカウントなら、送れていない分だけが残る', () => {
   openUnsent('a', [NG_SETTINGS]);
-  clearUnsent([NG_SETTINGS]);
+  clearUnsent([NG_SETTINGS], loadUnsent());
   markUnsent([THEME_COLOR]);
   openUnsent('a', [NG_SETTINGS]);
-  assert.deepEqual(loadUnsent(), [THEME_COLOR]);
+  assert.deepEqual(Object.keys(loadUnsent()), [THEME_COLOR]);
+});
+
+test('送った後にまた変えた物は、送った分が届いても、印が残る', () => {
+  openUnsent('a', []);
+  markUnsent([THEME_COLOR, FONT_SIZE]);
+  const sent = loadUnsent();
+  markUnsent([THEME_COLOR]); // 返事を待つ間に、また変えた（同じ値に戻した時も、最後に選んだ物として送る）
+  clearUnsent([THEME_COLOR, FONT_SIZE], sent);
+  assert.deepEqual(Object.keys(loadUnsent()), [THEME_COLOR]);
+  clearUnsent([THEME_COLOR], loadUnsent());
+  assert.deepEqual(loadUnsent(), {});
 });
 
 test('別のアカウントには、前のアカウントの印を持ち込まない', () => {
   openUnsent('a', []);
   markUnsent([THEME_COLOR]);
   openUnsent('b', [NG_SETTINGS]);
-  assert.deepEqual(loadUnsent(), [NG_SETTINGS]);
+  assert.deepEqual(Object.keys(loadUnsent()), [NG_SETTINGS]);
 });
 
 test('サインアウトすると、印は消え、付かなくなる', () => {
@@ -51,14 +62,14 @@ test('サインアウトすると、印は消え、付かなくなる', () => {
   markUnsent([THEME_COLOR]);
   forgetUnsent();
   markUnsent([FONT_SIZE]);
-  assert.deepEqual(loadUnsent(), []);
+  assert.deepEqual(Object.keys(loadUnsent()), []);
 });
 
 test('同じ鍵は 1 つにまとめ、同期しない鍵には付けない', () => {
   openUnsent('a', []);
   markUnsent([THEME_COLOR, PANES]);
   markUnsent([THEME_COLOR, FONT_SIZE]);
-  assert.deepEqual(loadUnsent(), [THEME_COLOR, FONT_SIZE]);
+  assert.deepEqual(Object.keys(loadUnsent()), [THEME_COLOR, FONT_SIZE]);
 });
 
 test('項目の並びだけが違う物は、同じ中身とみなす。一覧の並びは区別する', () => {

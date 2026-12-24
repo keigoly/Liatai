@@ -322,3 +322,18 @@ export function mergeSearchHistory(
 
   return result.slice(0, maxHistory);
 }
+
+/**
+ * 検索履歴の 3-way マージ。前に同期した時の中身（base）と比べて、それから検索した語を前に、
+ * 両方に残っている語を後ろに並べる。どちらかで消した語は入らない。
+ */
+export function merge3SearchHistory(base: string[], local: string[], remote: string[]): string[] {
+  // 検索し直した語は、前にあった語を追い越している（もう片方で上限の件数から押し出されていても残す）
+  const isSearched = (word: string, words: string[]) => {
+    if (!base.includes(word)) return true;
+    const later = words.slice(words.indexOf(word) + 1);
+    return base.slice(0, base.indexOf(word)).some((w) => later.includes(w));
+  };
+  const searched = [local, remote].flatMap((words) => words.filter((word) => isSearched(word, words)));
+  return mergeSearchHistory(searched, local.filter((word) => remote.includes(word)), 1, 0);
+}

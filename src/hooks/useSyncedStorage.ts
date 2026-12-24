@@ -8,7 +8,7 @@ import { pushToRemote, onSyncChange, addTombstones } from '../services/syncServi
 import { collectIds, diffDeleted, isTombstoneDoc } from '../utils/tombstones';
 import { SYNC_KEY_MAP } from '../constants/index';
 
-// 同じキーを使っている他の場所へ、変わった値を伝える。
+// 同じキーを使っている他の場所へ、変わった値を伝える（ほかのウィンドウへは、storage イベントで伝わる）。
 // 画面を横に並べると、登録ワードの一覧が同時に 2 つ以上出る。伝えないと、後から保存した方がもう片方の変更を消してしまう。
 type PeerListener = (value: unknown, json: string) => void;
 const peers = new Map<string, Set<PeerListener>>();
@@ -45,21 +45,25 @@ export function useSyncedStorage<T>(
       receivedRef.current = { value: next as T };
       setValue(next as T);
     };
+    const receiveFromWindow = (e: StorageEvent) => {
+      if (e.key === key && e.newValue !== null) receive(JSON.parse(e.newValue), e.newValue);
+    };
     const listeners = peers.get(key) ?? new Set<PeerListener>();
     peers.set(key, listeners.add(receive));
+    window.addEventListener('storage', receiveFromWindow);
     return () => {
       listeners.delete(receive);
+      window.removeEventListener('storage', receiveFromWindow);
     };
   }, [key]);
 
   // ローカルストレージへの保存
   useEffect(() => {
-    saveStorage(key, value);
-
     const json = JSON.stringify(value);
+    if (json === sharedJsonRef.current) return; // 受け取った値は、変えた側が保存している
     const isFirst = sharedJsonRef.current === null; // 開いた時の値は保存してあったものなので、伝えなくてよい
-    if (json === sharedJsonRef.current) return;
     sharedJsonRef.current = json;
+    saveStorage(key, value);
     if (!isFirst) peers.get(key)?.forEach((receive) => receive(value, json));
   }, [key, value]);
 
@@ -74,7 +78,8 @@ export function useSyncedStorage<T>(
 
     // ローカル起因で消えた id を墓標にする（＝相手に「消した」を伝える）。
     // 他の場所で変えた分は、そちらが墓標を付けて送る。ここでは次の差分の基準だけを合わせる
-    if (isSignedIn && isTombstoneDoc(syncMapping.doc)) {
+    // （サインインしていない時も合わせる。残すと、サインインした時に、ここで消したとみなす）
+    if ((isSignedIn || isReceived) && isTombstoneDoc(syncMapping.doc)) {
       const nextIds = collectIds(syncMapping.doc, value);
       if (!isReceived) addTombstones(syncMapping.doc, diffDeleted(prevIdsRef.current, nextIds, Date.now()));
       prevIdsRef.current = nextIds;

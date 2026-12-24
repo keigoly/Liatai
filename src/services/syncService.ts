@@ -4,8 +4,8 @@
 // 合わせるのは、サーバーの中身を確かめられた時だけ。送るのは、合わせた結果がサーバーと違う時だけ。
 //   設定             この端末で変えて、まだ届いていない項目は手元を残す。ほかはサーバーに合わせる
 //   登録ワード・フォルダ  前に同期した時の中身（基準）と比べて、両方の変更を残す
+//   検索履歴         まだ届いていない変更があれば、同じように両方を残す。無ければサーバーに合わせる
 //   NG設定           両方の分を足し合わせ、消した物（墓標）を引く
-//   検索履歴         まだ届いていない分があれば両方を足し合わせる。無ければサーバーに合わせる
 
 import {
   doc, setDoc, deleteDoc, onSnapshot,
@@ -16,13 +16,13 @@ import { db } from '../lib/firebase';
 import { SYNC_DEBOUNCE_MS, STORAGE_KEYS, DEFAULTS, SYNC_KEY_MAP } from '../constants/index';
 import { loadStorage, saveStorage } from '../utils/storage';
 import {
-  sameJson, mergeNgSettings, mergeRegisteredWords, mergeSearchHistory,
-  merge3RegisteredWords, merge3Folders, mergeFoldersWithoutBase, dropDeletedFolders,
+  sameJson, mergeNgSettings, mergeRegisteredWords,
+  merge3RegisteredWords, merge3Folders, merge3SearchHistory, mergeFoldersWithoutBase, dropDeletedFolders,
 } from '../utils/syncMerge';
 import {
   collectIds, diffDeleted, isTombstoneDoc, mergeTombstones, tombstoneIdSet, type Tombstone,
 } from '../utils/tombstones';
-import { clearUnsent, loadUnsent, markUnsent, openUnsent } from '../utils/unsentChanges';
+import { clearUnsent, forgetUnsent, loadUnsent, markUnsent, openUnsent } from '../utils/unsentChanges';
 import type { NgSettings, RegisteredItem, FolderItem } from '../types/index';
 
 // ========== 墓標（tombstone）==========
@@ -31,6 +31,7 @@ import type { NgSettings, RegisteredItem, FolderItem } from '../types/index';
 // （相手が deleted 未対応でも、こちらの push で書き戻るので収束する）。
 
 const TOMBSTONE_STORAGE_KEY = 'sidestream_sync_tombstones';
+const TOMBSTONE_UID_KEY = 'sidestream_sync_tombstones_uid'; // 墓標を付けたアカウント
 
 function loadTombstones(): Record<string, Tombstone[]> {
   try {
@@ -64,12 +65,12 @@ export function addTombstones(docName: string, tombs: Tombstone[]): Tombstone[] 
 }
 
 // ========== 同期の基準（base）==========
-// 登録ワード/フォルダは 3-way マージ（utils/syncMerge.ts の merge3*）で合わせる。そのための
+// 登録ワード/フォルダ/検索履歴は 3-way マージ（utils/syncMerge.ts の merge3*）で合わせる。そのための
 // 「最後にサーバと一致していた値」をアカウントごとに保存する。更新するのは
 // ①リモートを取り込んだとき（＝リモートの値）②push が成功したとき（＝送った値）だけ。
 // base が無い（この版で初めて同期する）ときだけ従来の union 系で合わせる。
 
-const BASE_DOCS = ['registeredWords', 'folders'] as const;
+const BASE_DOCS = ['registeredWords', 'folders', 'searchHistory'] as const;
 type BaseDoc = (typeof BASE_DOCS)[number];
 const isBaseDoc = (docName: string): docName is BaseDoc =>
   (BASE_DOCS as readonly string[]).includes(docName);
@@ -140,11 +141,15 @@ const liveDocs = new Set<string>();
 // サーバーに断られた doc。送り直しても同じなので、次にこの端末で変えるまで送らない
 const refusedDocs = new Set<string>();
 
+// 聞き取りを断られた doc。聞き取りはそこで終わるので、次にこの端末で変えた時に聞き直す
+const endedDocs = new Set<string>();
+
 /** この端末で変えた値を送る。送る前に閉じても、つながらなくても、印が残るので次に確かめられた時に送る。 */
 export function pushToRemote(storageKey: string): void {
   const docName = SYNC_KEY_MAP[storageKey].doc;
   markUnsent([storageKey]);
   refusedDocs.delete(docName);
+  if (endedDocs.delete(docName) && currentUid) listen(currentUid, docName);
   schedulePush(docName);
 }
 
@@ -158,13 +163,13 @@ async function push(docName: string): Promise<void> {
   const uid = currentUid;
   if (!uid || !liveDocs.has(docName)) return;
 
+  const unsent = loadUnsent();
   // 設定は、変えた項目だけを送る（ほかの項目は、ほかの端末で変わっているかもしれない）
   const keys = docName === 'settings'
-    ? loadUnsent().filter(key => SYNC_KEY_MAP[key]?.field && localStorage.getItem(key) !== null)
+    ? Object.keys(unsent).filter(key => SYNC_KEY_MAP[key]?.field && localStorage.getItem(key) !== null)
     : [WHOLE_DOC_STORAGE_KEY[docName]];
   if (keys.length === 0) return;
 
-  const sent = keys.map(key => localStorage.getItem(key));
   const docRef = doc(db, 'users', uid, 'sync', docName);
   const stamp = { updatedAt: Date.now(), sourceDeviceId: deviceId, serverUpdatedAt: serverTimestamp() };
   try {
@@ -177,8 +182,7 @@ async function push(docName: string): Promise<void> {
       await setDoc(docRef, { data, deleted: getTombstones(docName), ...stamp });
       if (currentUid === uid) saveBase(docName, data);
     }
-    // 返事を待つ間にまた変えた物は、印を残す
-    if (currentUid === uid) clearUnsent(keys.filter((key, i) => localStorage.getItem(key) === sent[i]));
+    if (currentUid === uid) clearUnsent(keys, unsent);
   } catch (err) {
     refusedDocs.add(docName);
     console.error(`[Sync] Failed to push ${docName}:`, err);
@@ -200,11 +204,35 @@ export function markErased(storageKeys: string[]): void {
 }
 
 /**
- * 「初期化」で、前に同期した時の基準と墓標も消す。残っていると、次にサインインした時に「この端末で消した」と
+ * 設定画面の「インポート」で、値を入れ替える前に呼ぶ。サインインしていれば、開き直した後にほかの端末へも送る。
+ * 検索履歴だけは足し合わせる（書き出した後に検索した語を、消したとみなさない）。
+ */
+export function markImported(storageKey: string): void {
+  markUnsent([storageKey]);
+  if (storageKey === STORAGE_KEYS.SEARCH_HISTORY) forgetHistoryBases();
+}
+
+/**
+ * サインアウトした時に呼ぶ。次は別のアカウントかもしれないので、まだ届いていない変更の印を消す。
+ * サインアウトしている間に消した検索履歴は、クラウドからは消さない。
+ */
+export function forgetChanges(): void {
+  forgetUnsent();
+  forgetHistoryBases();
+}
+
+/** 検索履歴の基準を消す。次に合わせる時は、どちらかにある語をすべて残す。 */
+function forgetHistoryBases(): void {
+  for (const key of Object.keys(localStorage)) {
+    if (key.startsWith(BASE_KEY_PREFIX) && key.endsWith(':searchHistory')) localStorage.removeItem(key);
+  }
+}
+
+/**
+ * 「初期化」で、前に同期した時の基準も消す。残っていると、次にサインインした時に「この端末で消した」と
  * みなして、クラウドの分まで消す。いまサインインしているアカウントの分は、消したことを伝えるために残す。
  */
-export function forgetSyncRecords(): void {
-  if (!currentUid) localStorage.removeItem(TOMBSTONE_STORAGE_KEY);
+export function forgetBases(): void {
   for (const key of Object.keys(localStorage)) {
     const isCurrent = currentUid && key.startsWith(`${BASE_KEY_PREFIX}${currentUid}:`);
     if (key.startsWith(BASE_KEY_PREFIX) && !isCurrent) localStorage.removeItem(key);
@@ -222,10 +250,10 @@ function mergeRemoteToLocal(docName: string, remoteData: unknown, remoteDeleted:
     const remote = (remoteData ?? {}) as Record<string, unknown>;
     let needsPush = false;
     for (const [field, storageKey] of Object.entries(SETTINGS_FIELD_TO_KEY)) {
-      if (!unsent.includes(storageKey)) {
+      if (!(storageKey in unsent)) {
         if (field in remote) saveStorage(storageKey, remote[field]);
       } else if (sameJson(loadStorage(storageKey, null), remote[field])) {
-        clearUnsent([storageKey]);
+        clearUnsent([storageKey], unsent);
       } else {
         needsPush = true;
       }
@@ -238,7 +266,7 @@ function mergeRemoteToLocal(docName: string, remoteData: unknown, remoteDeleted:
     isTombstoneDoc(docName) ? addTombstones(docName, remoteDeleted) : []
   );
   const storageKey = WHOLE_DOC_STORAGE_KEY[docName];
-  const isUnsent = unsent.includes(storageKey);
+  const isUnsent = storageKey in unsent;
   // 同じ物が両方にある時と並び順は、まだ届いていない変更があれば手元を、無ければリモートを優先する
   const byPriority = <T>(local: T, remote: T): [T, T, number, number] =>
     isUnsent ? [local, remote, 1, 0] : [remote, local, 1, 0];
@@ -270,13 +298,14 @@ function mergeRemoteToLocal(docName: string, remoteData: unknown, remoteDeleted:
       break;
     }
     case 'searchHistory':
-      if (isUnsent) merged = mergeSearchHistory(local as string[], remoteData as string[], 1, 0);
+      if (isUnsent) merged = merge3SearchHistory(loadBase<string[]>(docName) ?? [], local as string[], remoteData as string[]);
+      saveBase(docName, remoteData);
       break;
   }
   saveStorage(storageKey, merged);
   // 墓標で引く前のリモートと比べる（消したのにリモートに残っている分も、送って消す）
   if (!sameJson(merged, remoteData)) return true;
-  clearUnsent([storageKey]);
+  clearUnsent([storageKey], unsent);
   return false;
 }
 
@@ -304,42 +333,48 @@ export function startSyncListeners(uid: string): void {
   currentUid = uid;
   // このアカウントにサインインした直後は、設定はクラウドの値にそろえ、ほかは手元の分も残して合わせる
   openUnsent(uid, Object.values(WHOLE_DOC_STORAGE_KEY));
+  // 墓標は、付けたアカウントの物。別のアカウントに替わったら捨てる（残すと、そちらにある同じ語まで消える）
+  if (loadStorage(TOMBSTONE_UID_KEY, uid) !== uid) localStorage.removeItem(TOMBSTONE_STORAGE_KEY);
+  saveStorage(TOMBSTONE_UID_KEY, uid);
 
   const docNames = ['settings', 'ngSettings', 'registeredWords', 'folders', 'searchHistory'];
+  for (const docName of docNames) listen(uid, docName);
+}
 
-  for (const docName of docNames) {
-    const docRef = doc(db, 'users', uid, 'sync', docName);
-    const unsubscribe = onSnapshot(docRef, { includeMetadataChanges: true }, (snapshot) => {
-      if (snapshot.metadata.fromCache) {
-        liveDocs.delete(docName);
-        return;
-      }
-      liveDocs.add(docName);
-      if (snapshot.metadata.hasPendingWrites) return; // 自分の書き込みが届いてから合わせる
-
-      let needsPush = true;
-      if (snapshot.exists()) {
-        const { data, deleted } = snapshot.data();
-        needsPush = mergeRemoteToLocal(docName, data, Array.isArray(deleted) ? (deleted as Tombstone[]) : []);
-      } else {
-        // サーバーにまだ無い（初めてのサインイン）。この端末の分をすべて送る
-        markUnsent(Object.keys(SYNC_KEY_MAP).filter(key => SYNC_KEY_MAP[key].doc === docName));
-      }
-      // こちらにしか無い変更（未送信の編集・この端末だけのフォルダ）が残ったら、合わせた結果を返す。
-      // 相手の変更は取り込み済みなので上書きにはならない。
-      if (needsPush && !refusedDocs.has(docName)) schedulePush(docName);
-
-      // コールバック通知
-      for (const cb of syncCallbacks) {
-        cb(docName);
-      }
-    }, (err) => {
+/** ドキュメント 1 つの変更を監視する。 */
+function listen(uid: string, docName: string): void {
+  const docRef = doc(db, 'users', uid, 'sync', docName);
+  const unsubscribe = onSnapshot(docRef, { includeMetadataChanges: true }, (snapshot) => {
+    if (snapshot.metadata.fromCache) {
       liveDocs.delete(docName);
-      console.error(`[Sync] Snapshot error for ${docName}:`, err);
-    });
+      return;
+    }
+    liveDocs.add(docName);
+    if (snapshot.metadata.hasPendingWrites) return; // 自分の書き込みが届いてから合わせる
 
-    activeUnsubscribes.push(unsubscribe);
-  }
+    let needsPush = true;
+    if (snapshot.exists()) {
+      const { data, deleted } = snapshot.data();
+      needsPush = mergeRemoteToLocal(docName, data, Array.isArray(deleted) ? (deleted as Tombstone[]) : []);
+    } else {
+      // サーバーにまだ無い（初めてのサインイン）。この端末の分をすべて送る
+      markUnsent(Object.keys(SYNC_KEY_MAP).filter(key => SYNC_KEY_MAP[key].doc === docName));
+    }
+    // こちらにしか無い変更（未送信の編集・この端末だけのフォルダ）が残ったら、合わせた結果を返す。
+    // 相手の変更は取り込み済みなので上書きにはならない。
+    if (needsPush && !refusedDocs.has(docName)) schedulePush(docName);
+
+    // コールバック通知
+    for (const cb of syncCallbacks) {
+      cb(docName);
+    }
+  }, (err) => {
+    liveDocs.delete(docName);
+    endedDocs.add(docName);
+    console.error(`[Sync] Snapshot error for ${docName}:`, err);
+  });
+
+  activeUnsubscribes.push(unsubscribe);
 }
 
 /**
@@ -354,6 +389,7 @@ export function stopSyncListeners(): void {
   currentUid = null;
   liveDocs.clear();
   refusedDocs.clear();
+  endedDocs.clear();
 
   // デバウンス中の書き込みをキャンセル（サインアウト後のstale writeを防止）
   for (const timerId of Object.values(debounceTimers)) {

@@ -3,8 +3,7 @@
 
 import { createContext, useContext, useEffect, type ReactNode } from 'react';
 import { useAuth, type UseAuthReturn } from '../hooks/useAuth';
-import { startSyncListeners, stopSyncListeners, removeUserProfile } from '../services/syncService';
-import { forgetUnsent } from '../utils/unsentChanges';
+import { forgetChanges, startSyncListeners, stopSyncListeners, removeUserProfile } from '../services/syncService';
 
 const AuthContext = createContext<UseAuthReturn | null>(null);
 
@@ -34,7 +33,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // サインアウトしたら、まだ届いていない変更の記録を消す（次は別のアカウントかもしれない）
   const isSignedOut = !auth.user && !auth.isLoading;
   useEffect(() => {
-    if (isSignedOut) forgetUnsent();
+    if (isSignedOut) forgetChanges();
   }, [isSignedOut]);
 
   return (

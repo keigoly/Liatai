@@ -1,4 +1,4 @@
-// フォルダ／登録ワードの 3-way マージ（同期の基準＝base 付き）の回帰テスト。
+// フォルダ／登録ワード／検索履歴の 3-way マージ（同期の基準＝base 付き）の回帰テスト。
 //
 // 背景: union（mergeFolders）は「足した」しか表現できない。削除は墓標で補ったが、
 // **別フォルダへの移動**や**フォルダから外す**では id が消えないので墓標が作られず、
@@ -11,7 +11,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  mergeFolders, merge3Folders, merge3RegisteredWords, mergeFoldersWithoutBase, dropDeletedFolders,
+  mergeFolders, merge3Folders, merge3RegisteredWords, merge3SearchHistory, mergeFoldersWithoutBase, dropDeletedFolders,
 } from '../src/utils/syncMerge.ts';
 import type { FolderItem, RegisteredItem } from '../src/types/index.ts';
 
@@ -137,4 +137,33 @@ test('登録ワード: 同じワードを両方が書き換えたらこちら（
   const base = [w('a')];
   const merged = merge3RegisteredWords(base, [w('a', { text: 'local' })], [w('a', { text: 'remote' })]);
   assert.equal(merged[0].text, 'local');
+});
+
+test('検索履歴: こちらで消した語は戻らず、相手が足した語は残る', () => {
+  assert.deepEqual(merge3SearchHistory(['天気', '駅伝'], ['駅伝'], ['映画', '天気', '駅伝']), ['映画', '駅伝']);
+});
+
+test('検索履歴: すべて消した後は、相手が新しく足した語だけが残る', () => {
+  assert.deepEqual(merge3SearchHistory(['天気', '駅伝'], [], ['天気', '駅伝']), []);
+  assert.deepEqual(merge3SearchHistory(['天気', '駅伝'], [], ['映画', '天気', '駅伝']), ['映画']);
+});
+
+test('検索履歴: 相手が消した語は消え、こちらで足した語は残る', () => {
+  assert.deepEqual(merge3SearchHistory(['天気', '駅伝'], ['紅葉', '天気', '駅伝'], ['駅伝']), ['紅葉', '駅伝']);
+});
+
+test('検索履歴: 検索し直した語は、相手で上限から押し出されていても残る。どちらで検索した語も前に並ぶ', () => {
+  const old = Array.from({ length: 19 }, (_, i) => `語${i + 1}`);
+  const base = [...old, '天気'];
+  const merged = merge3SearchHistory(base, ['天気', ...old], ['映画', ...old]);
+  assert.deepEqual(merged, ['天気', '映画', ...old.slice(0, 18)]);
+  assert.deepEqual(merge3SearchHistory(base, ['映画', ...old], ['天気', ...old]), ['映画', '天気', ...old.slice(0, 18)]);
+});
+
+test('検索履歴: 前の語が消えて順番が繰り上がっただけの語は、検索し直したとはみなさない', () => {
+  assert.deepEqual(merge3SearchHistory(['紅葉', '天気', '駅伝'], ['天気', '駅伝'], ['紅葉', '駅伝']), ['駅伝']);
+});
+
+test('検索履歴: base が無ければ、両方の語を残す', () => {
+  assert.deepEqual(merge3SearchHistory([], ['紅葉'], ['天気', '紅葉']), ['紅葉', '天気']);
 });

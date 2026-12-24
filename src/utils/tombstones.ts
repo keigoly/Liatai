@@ -12,7 +12,8 @@
 //   deleted を知らない版は無視するだけ（＝従来どおり）。ただしその setDoc で deleted が落ちるので、
 //   知っている側が次の push で書き戻して収束させる。
 //
-// id は crypto.randomUUID() なので、消した id が正当に復活することはない（作り直しは新しい id）。
+// id は crypto.randomUUID() なので、消した id が正当に復活することはない（作り直しは新しい id。
+// バックアップから戻す時も、renewDeletedIds で新しい id にする）。
 
 import type { NgSettings, RegisteredItem, FolderItem } from '../types/index';
 
@@ -95,4 +96,10 @@ export function mergeTombstones(stored: Tombstone[], incoming: Tombstone[], now:
 
 export function tombstoneIdSet(tombs: Tombstone[]): Set<string> {
   return new Set((tombs ?? []).map((t) => t.id));
+}
+
+/** 墓標にある id を、新しい id に替える。前に消した物をバックアップから戻した時に、また消えないようにする。 */
+export function renewDeletedIds(value: unknown, tombs: Tombstone[]): unknown {
+  const deleted = tombstoneIdSet(tombs);
+  return JSON.parse(JSON.stringify(value), (key, v) => (key === 'id' && deleted.has(v) ? crypto.randomUUID() : v));
 }
