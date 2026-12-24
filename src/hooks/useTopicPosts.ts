@@ -4,8 +4,8 @@
 import { useCallback, useRef, useState } from 'react';
 import { TOPICS } from '../constants/index';
 import { fetchTopicPosts } from '../services/realtimeService';
-import type { LoadedPosts, PostSource, TopicTab } from '../types/index';
-import { useAutoLoad, type AutoLoad } from './useAutoLoad';
+import type { AutoLoad, LoadedPosts, PostSource, TopicTab } from '../types/index';
+import { useAutoLoad } from './useAutoLoad';
 
 export function useTopicPosts(tab: TopicTab, auto: AutoLoad): PostSource {
   const [latest, setLatest] = useState<LoadedPosts>({ at: 0 });

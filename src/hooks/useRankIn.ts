@@ -23,10 +23,11 @@ export function useRankIn(rowCount: number, updateTime: string, scrollRef: RefOb
     const rows = [...listRef.current.querySelectorAll<HTMLElement>('.animate-rank-in')];
     const isAtTop = () => (scrollRef.current?.scrollTop ?? 0) < rows[0].offsetHeight;
 
-    // 更新された時は、もう一度上から現れさせる。下の方を読んでいる途中なら、見えている行を消さない
+    // 更新された時は、もう一度上から現れさせる。下の方を読んでいる途中なら、見えている行を消さない。
+    // 窓が隠れている間も消さない（戻ってきた時に、一覧が空から始まる）
     if (flow.current.updateTime !== updateTime) {
       flow.current = { updateTime, startedAt: performance.now() };
-      if (isAtTop()) rows.forEach((row) => row.style.removeProperty(DELAY));
+      if (isAtTop() && !document.hidden) rows.forEach((row) => row.style.removeProperty(DELAY));
     }
 
     const observer = new IntersectionObserver((entries) => {

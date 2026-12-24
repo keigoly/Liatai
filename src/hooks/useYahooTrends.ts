@@ -3,17 +3,15 @@
 
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { fetchRealtimeTrends, fetchTrendRanking } from '../services/realtimeService';
-import type { LoadedPosts, RailArea, TrendResult } from '../types/index';
-import { joinTrends, keepRecent, NO_TRENDS } from '../utils/trends';
-import { useAutoLoad, type AutoLoad } from './useAutoLoad';
+import type { AutoLoad, LoadedPosts, LoadedRail, TrendResult } from '../types/index';
+import { joinTrends, keepRecent, NO_PAGE, NO_TRENDS, renewPage } from '../utils/trends';
+import { useAutoLoad } from './useAutoLoad';
 
 export interface YahooTrendsState extends TrendResult {
   /** 人気ポスト。 */
   popular: LoadedPosts;
-  /** 電車の遅延。まだ取れていない時と、読み取れなかった時は無い。 */
-  railDelays?: RailArea[];
-  /** 人気ポストと電車の遅延を取れた時刻（ミリ秒）。まだなら 0。 */
-  pageAt: number;
+  /** 電車の遅延。 */
+  rail: LoadedRail;
   isLoading: boolean;
   /** いますぐ取り直す。 */
   load: () => void;
@@ -21,7 +19,7 @@ export interface YahooTrendsState extends TrendResult {
 
 /** count は、ランキングを何位まで出すか。 */
 export function useYahooTrends(count: number, auto: AutoLoad): YahooTrendsState {
-  const [page, setPage] = useState(NO_TRENDS);       // 1〜20 位・人気ポスト・電車の遅延
+  const [page, setPage] = useState(NO_PAGE);         // 1〜20 位・人気ポスト・電車の遅延
   const [ranking, setRanking] = useState(NO_TRENDS); // 1〜100 位（21 位から下に使う）
   const [isLoading, setIsLoading] = useState(true);
   const isRequesting = useRef(false);
@@ -37,8 +35,9 @@ export function useYahooTrends(count: number, auto: AutoLoad): YahooTrendsState 
     const first = fetchRealtimeTrends().then((result) => {
       const isLoaded = result.items.length > 0 || !!result.popularPosts || !!result.railDelays;
       if (isLoaded) {
-        loadedAt.current = Date.now();
-        setPage({ ...result, at: loadedAt.current });
+        const now = Date.now();
+        loadedAt.current = now;
+        setPage((previous) => renewPage(previous, result, now));
       }
       return isLoaded;
     });
@@ -49,17 +48,16 @@ export function useYahooTrends(count: number, auto: AutoLoad): YahooTrendsState 
       setIsLoading(false);
       if (hasRanking) setRanking({ ...result, at: now });
       // 片方だけ取れなかった時は、その分だけ前の物を残す。どちらも取れなかった時は、表示中のまま何も変えない
-      if (hasPage && !hasRanking) setRanking((previous) => keepRecent(previous, now));
-      if (hasRanking && !hasPage) setPage((previous) => keepRecent(previous, now));
+      if (hasPage && !hasRanking) setRanking((previous) => keepRecent(previous, NO_TRENDS, now));
+      if (hasRanking && !hasPage) setPage((previous) => renewPage(previous, NO_TRENDS, now));
     });
   }, []);
 
   const trends = useMemo((): TrendResult => {
-    const { updateTime, items } = joinTrends(page, ranking);
+    const { updateTime, items } = joinTrends(page.top, ranking);
     return { updateTime, items: items.slice(0, count) };
-  }, [page, ranking, count]);
-  const popular = useMemo((): LoadedPosts => ({ posts: page.popularPosts, at: page.at }), [page]);
+  }, [page.top, ranking, count]);
 
   useAutoLoad(load, loadedAt, auto);
-  return { ...trends, popular, railDelays: page.railDelays, pageAt: page.at, isLoading, load };
+  return { ...trends, popular: page.popular, rail: page.rail, isLoading, load };
 }

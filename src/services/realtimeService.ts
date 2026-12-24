@@ -562,12 +562,21 @@ const readTrendPageData = (doc: Document): Pick<TrendPage, 'popularPosts' | 'rai
   const data = readOrNothing((): TrendPageData => readPageData(doc));
   if (!data) return {};
   return {
-    popularPosts: readOrNothing(() => data.poptw.items.map(toPopularPost)),
-    // 地域や路線の名前が読めない時に「遅れは無い」と出さないように、1 つでも欠けていれば無しにする
-    railDelays: readOrNothing((): RailArea[] => data.delayRail.tabItems.map((area) => ({
-      area,
-      lines: data.delayRail.areaItems[area].map(({ railName }) => railName.trim()),
-    }))),
+    popularPosts: readOrNothing(() => {
+      const { items } = data.poptw;
+      const posts = items.filter(({ tweetId, body }) => tweetId && body).map(toPopularPost);
+      if (items.length > 0 && posts.length === 0) throw new Error('No readable posts');
+      return posts;
+    }),
+    // 読み取れなかっただけなのに「遅れは無い」と出さないように、地域や路線の名前が 1 つでも欠けていれば無しにする
+    railDelays: readOrNothing(() => {
+      const areas = data.delayRail.tabItems.map((area): RailArea => ({
+        area,
+        lines: data.delayRail.areaItems[area].map(({ railName }) => railName.trim()),
+      }));
+      if (areas.length === 0 || areas.some(({ area, lines }) => !area || lines.includes(''))) throw new Error('No readable areas');
+      return areas;
+    }),
   };
 };
 

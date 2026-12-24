@@ -161,6 +161,34 @@ export interface RailArea {
   lines: string[];
 }
 
+/** 取れた電車の遅延。まだ取れていない時と、読み取れなかった時は、areas が無い。 */
+export interface LoadedRail {
+  areas?: RailArea[];
+  /** 取れた時刻（ミリ秒）。まだなら 0。 */
+  at: number;
+}
+
+/** 取れた時刻（ミリ秒）を付けたランキング。まだなら 0。 */
+export interface LoadedTrends extends TrendResult {
+  at: number;
+}
+
+/** トレンドのページから取れた分。どれか 1 つだけ読めないことがあるので、取れた時刻を別々に持つ。 */
+export interface LoadedPage {
+  /** 1〜20 位。 */
+  top: LoadedTrends;
+  popular: LoadedPosts;
+  rail: LoadedRail;
+}
+
+/** 表示している間だけ取りに行くための、いまの様子。 */
+export interface AutoLoad {
+  /** どれかの画面で表示しているか。表示していない間は取りに行かない。 */
+  isActive: boolean;
+  /** 自動更新の間隔（ミリ秒）。0 = しない。 */
+  refreshMs: number;
+}
+
 /** トレンドのページ。1 回の取得で、3 つのタブの分が入っている。 */
 export interface TrendPage extends TrendResult {
   /** 人気ポスト。読み取れなかった時は無い。 */

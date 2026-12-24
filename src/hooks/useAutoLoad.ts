@@ -3,13 +3,7 @@
 
 import { useEffect, type RefObject } from 'react';
 import { TRENDS_STALE_MS } from '../constants/index';
-
-export interface AutoLoad {
-  /** どれかの画面で表示しているか。表示していない間は取りに行かない。 */
-  isActive: boolean;
-  /** 自動更新の間隔（ミリ秒）。0 = しない。 */
-  refreshMs: number;
-}
+import type { AutoLoad } from '../types/index';
 
 /** loadedAt は、前に取れた時刻（ミリ秒）。まだなら 0。 */
 export function useAutoLoad(load: () => void, loadedAt: RefObject<number>, { isActive, refreshMs }: AutoLoad): void {

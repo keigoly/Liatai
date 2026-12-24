@@ -240,7 +240,8 @@ export function useTweets({
             if (activeTab === 'media' && !tweet.mediaUrl) return false;
             if (activeTab === 'text' && tweet.mediaUrl) return false;
 
-            const isNgUser = ngSettings.userIds.some(ng => {
+            // 人気ポストには投稿者が入っていない。空の ID が「@」だけの NG と一致して、全部消えないようにする
+            const isNgUser = tweet.handle !== '' && ngSettings.userIds.some(ng => {
                 if (!ng.text) return false;
                 const target = ng.text.trim();
                 if (ng.isRegExp) {

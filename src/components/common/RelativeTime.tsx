@@ -29,8 +29,8 @@ export const RelativeTime = ({ initialText, createdAt }: Props) => {
                 // 1時間未満なら「〇分」
                 setDisplayTime(`${Math.floor(diffSec / 60)}分`);
             } else {
-                // それ以上は元の表示（または絶対時刻）のままにする
-                setDisplayTime(initialText);
+                // 開いたまま 1 時間を過ぎた時（元の表示に戻すと、「3分前」のような古い時間になる）
+                setDisplayTime(`${Math.floor(diffSec / 3600)}時間前`);
             }
         };
 

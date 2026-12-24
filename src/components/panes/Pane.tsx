@@ -2,7 +2,7 @@
 // 画面 1 つ分（検索欄・タブ・トレンド・登録・設定・検索結果・SNS シェア）。
 // 最初の画面も、「＋」で足した画面も同じこの部品なので、できることに違いは無い
 
-import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
+import { useCallback, useEffect, useImperativeHandle, useRef, useState, type MouseEvent, type Ref, type UIEvent } from 'react';
 import { useHeldPosts } from '../../hooks/useHeldPosts';
 import type { SearchHistoryState } from '../../hooks/useSearchHistory';
 import type { SettingsState } from '../../hooks/useSettings';
@@ -100,7 +100,7 @@ export const Pane = ({
   const [hasBeenActive, setHasBeenActive] = useState(isActive);
   if (isActive && !hasBeenActive) setHasBeenActive(true);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const quietUntilRef = useRef(0); // この時刻までは、トレンドの語を押しても検索しない
+  const quietUntilRef = useRef(0); // この時刻までは、一覧の中を押しても何も起こさない
 
   // ========== 投稿 ==========
   const tweetsState = useTweets({
@@ -152,13 +152,14 @@ export const Pane = ({
   const trendTab = currentTrendTab(trendTabs, pane.trendTab);
   const postTab = trendTab === 'ranking' || trendTab === 'railway' ? undefined : trendTab;
   const postSource = postTab && trendPosts[postTab];
-  const loadedPosts = useHeldPosts(trendTab, postSource?.latest ?? NO_POSTS, isScrolled);
+  // メニューを開いている間に入れ替えると、メニューごと消えて、閉じるための覆いだけが残る
+  const loadedPosts = useHeldPosts(trendTab, postSource?.latest ?? NO_POSTS, isScrolled || openMenuId !== null);
   const ngOnlyFilterFn = useCallback((list: Tweet[]) => filterTweets(list, 'all', settings.ngSettings), [filterTweets, settings.ngSettings]);
 
   /** トレンドの画面に出す、更新した時刻。ランキングは Yahoo! が順位を出した時刻で、ほかは取れた時刻。 */
   const trendUpdateTime = () => {
     if (trendTab === 'ranking') return yahooTrends.updateTime;
-    const at = trendTab === 'railway' ? yahooTrends.pageAt : loadedPosts.at;
+    const { at } = trendTab === 'railway' ? yahooTrends.rail : loadedPosts;
     return at > 0 ? t('updatedAt').replace('{time}', toClock(new Date(at))) : '';
   };
 
@@ -201,13 +202,21 @@ export const Pane = ({
   /** トレンドの画面の一番下から、先頭へ戻る。「視差効果を減らす」設定では、一度で戻る。 */
   const backToTop = () => {
     const isInstant = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    quietUntilRef.current = performance.now() + (isInstant ? BACK_TO_TOP.QUIET_INSTANT_MS : BACK_TO_TOP.QUIET_MS);
+    quietUntilRef.current = performance.now() + BACK_TO_TOP.QUIET_MS;
     scrollRef.current?.scrollTo({ top: 0, behavior: isInstant ? 'auto' : 'smooth' });
   };
 
-  /** トレンドの画面で押された語を検索する。「上位に戻る」を続けて押して、動いて下に来た語に当たった時は、検索しない。 */
-  const searchTrend = (word: string) => {
-    if (performance.now() >= quietUntilRef.current) searchFor(word);
+  const handleScroll = ({ currentTarget }: UIEvent<HTMLElement>) => {
+    setIsScrolled(currentTarget.scrollTop > 50);
+    const now = performance.now();
+    if (now < quietUntilRef.current) quietUntilRef.current = Math.max(quietUntilRef.current, now + BACK_TO_TOP.QUIET_AFTER_SCROLL_MS);
+  };
+
+  /** 「上位に戻る」を続けて押して、動いて下に来た語やリンクに当たった時は、何も起こさない。 */
+  const ignoreWhileReturning = (event: MouseEvent) => {
+    if (performance.now() >= quietUntilRef.current) return;
+    event.preventDefault();
+    event.stopPropagation();
   };
 
   useImperativeHandle(ref, () => ({ search: searchFor }));
@@ -269,7 +278,8 @@ export const Pane = ({
       <div
         ref={scrollRef}
         tabIndex={-1}
-        onScroll={(e) => setIsScrolled(e.currentTarget.scrollTop > 50)}
+        onScroll={handleScroll}
+        onClickCapture={ignoreWhileReturning}
         className="flex-1 overflow-y-auto scrollbar-hide text-[1em] focus:outline-none"
       >
         {view === 'home' && !replay.isActive && (
@@ -280,7 +290,7 @@ export const Pane = ({
                 trends={yahooTrends.items}
                 updateTime={yahooTrends.updateTime}
                 isLoading={yahooTrends.isLoading}
-                onTrendClick={searchTrend}
+                onTrendClick={searchFor}
                 onRetry={yahooTrends.load}
                 onBackToTop={backToTop}
                 scrollRef={scrollRef}
@@ -296,7 +306,7 @@ export const Pane = ({
                 filter={ngOnlyFilterFn}
                 openMenuId={openMenuId}
                 onMenuToggle={onMenuToggle}
-                onHashtagClick={searchTrend}
+                onHashtagClick={searchFor}
                 onAddNgUser={addNgUser}
                 onRetry={postSource.load}
                 onBackToTop={backToTop}
@@ -305,9 +315,9 @@ export const Pane = ({
             {isShowingTrends && trendTab === 'railway' && (
               <RailDelayList
                 t={t}
-                areas={yahooTrends.railDelays}
+                areas={yahooTrends.rail.areas}
                 isLoading={yahooTrends.isLoading}
-                onLineClick={(line) => searchTrend(railSearchWord(line))}
+                onLineClick={(line) => searchFor(railSearchWord(line))}
                 onRetry={yahooTrends.load}
               />
             )}

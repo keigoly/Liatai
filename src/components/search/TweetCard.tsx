@@ -22,6 +22,9 @@ export const TweetCard = ({
     onHashtagClick,
     onAddNgUser,
 }: TweetCardProps) => {
+    // 人気ポストには、投稿した人の名前も ID も入っていない（名前だけが無いことは、ふつうのポストにもある）
+    const hasAuthor = tweet.author !== '' || tweet.handle !== '';
+
     return (
         <div
             className={`border-b border-[var(--border-color)] hover:bg-[var(--card-bg-color)] transition-colors relative ${tweet.isBest ? 'bg-[rgba(29,155,240,0.1)]' : ''
@@ -33,7 +36,7 @@ export const TweetCard = ({
                     href={`https://x.com/${tweet.handle.replace(/^@/, '')}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={`flex-shrink-0 group ${tweet.author ? '' : 'hidden'}`}
+                    className={`flex-shrink-0 group ${hasAuthor ? '' : 'hidden'}`}
                 >
                     {tweet.iconUrl ? (
                         <img
@@ -57,7 +60,7 @@ export const TweetCard = ({
                 {/* コンテンツ */}
                 <div className="flex-1 min-w-0 relative">
                     {/* ヘッダー */}
-                    <div className={`flex items-baseline justify-between mb-0.5 ${tweet.author ? '' : 'hidden'}`}>
+                    <div className={`flex items-baseline justify-between mb-0.5 ${hasAuthor ? '' : 'hidden'}`}>
                         <div className="flex flex-wrap gap-1 items-baseline min-w-0 pr-6">
                             <a
                                 href={`https://x.com/${tweet.handle.replace(/^@/, '')}`}
@@ -219,7 +222,7 @@ export const TweetCard = ({
                             {tweet.timestamp === 'Now' ? (
                                 'Now'
                             ) : (
-                                <RelativeTime initialText={tweet.timestamp} createdAt={tweet.createdAt} />
+                                <RelativeTime key={tweet.timestamp} initialText={tweet.timestamp} createdAt={tweet.createdAt} />
                             )}
                         </a>
                     </div>
