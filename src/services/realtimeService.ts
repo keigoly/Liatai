@@ -495,6 +495,7 @@ export const fetchCachedTweets = async (
   }
 };
 
+/** トレンドの 1〜20 位。パソコン向けの画面から取る（順位の上下の印が付く）。取れなかった時は 0 件で返す。 */
 export const fetchRealtimeTrends = async (): Promise<TrendResult> => {
   // 省略 (変更なし)
   try {
@@ -569,5 +570,21 @@ export const fetchRealtimeTrends = async (): Promise<TrendResult> => {
     return { updateTime: updateTime, items: trends.sort((a, b) => a.rank - b.rank) };
   } catch {
     return { updateTime: "", items: [] };
+  }
+};
+
+/** トレンドの 1〜100 位。スマートフォン向けの画面が読んでいる一覧で、印は「急上昇」（hotBuzz が 1〜3）だけ。取れなかった時は 0 件で返す。 */
+export const fetchTrendRanking = async (): Promise<TrendResult> => {
+  try {
+    const response = await fetch('https://search.yahoo.co.jp/realtime/api/v1/toptab/trend', { signal: AbortSignal.timeout(REALTIME_TIMEOUT_MS) });
+    if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
+
+    const { time, items } = (await response.json()).response as { time?: string; items: { rank: number; title: string; hotBuzz?: number }[] };
+    return {
+      updateTime: time ? `${time}更新` : '',
+      items: items.map(({ rank, title, hotBuzz }) => ({ rank, keyword: title, state: Number(hotBuzz) > 0 ? 'up' : 'keep' })),
+    };
+  } catch {
+    return { updateTime: '', items: [] };
   }
 };

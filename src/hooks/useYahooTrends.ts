@@ -1,10 +1,11 @@
 // src/hooks/useYahooTrends.ts
 // Yahoo!リアルタイム検索のトレンド。どの画面でも中身は同じなので、1 回だけ取って全画面で使う
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { TRENDS_STALE_MS } from '../constants/index';
-import { fetchRealtimeTrends } from '../services/realtimeService';
+import { fetchRealtimeTrends, fetchTrendRanking } from '../services/realtimeService';
 import type { TrendResult } from '../types/index';
+import { joinTrends, keepRecent, NO_TRENDS } from '../utils/trends';
 
 export interface YahooTrendsState extends TrendResult {
   isLoading: boolean;
@@ -22,7 +23,8 @@ interface UseYahooTrendsProps {
 const MAX_TRENDS = 50;
 
 export function useYahooTrends({ isActive, refreshMs }: UseYahooTrendsProps): YahooTrendsState {
-  const [trends, setTrends] = useState<TrendResult>({ updateTime: '', items: [] });
+  const [page, setPage] = useState(NO_TRENDS);       // 1〜20 位
+  const [ranking, setRanking] = useState(NO_TRENDS); // 1〜100 位（21 位から下に使う）
   const [isLoading, setIsLoading] = useState(true);
   const isRequesting = useRef(false);
   const loadedAt = useRef(0);
@@ -32,16 +34,32 @@ export function useYahooTrends({ isActive, refreshMs }: UseYahooTrendsProps): Ya
     if (isRequesting.current) return;
     isRequesting.current = true;
     setIsLoading(true);
-    // 失敗した時は reject せず、0 件で返る
-    fetchRealtimeTrends().then((result) => {
+    // どちらも、失敗した時は reject せず、0 件で返る。
+    // 1〜20 位は、続きを待たずに出す。続きは、必ずその後で足す（先に出すと、上下の印が後から付いて、並び直したように見える）
+    const first = fetchRealtimeTrends().then((result) => {
+      const isLoaded = result.items.length > 0;
+      if (isLoaded) {
+        loadedAt.current = Date.now();
+        setPage({ ...result, at: loadedAt.current });
+      }
+      return isLoaded;
+    });
+    Promise.all([first, fetchTrendRanking()]).then(([hasPage, result]) => {
+      const now = Date.now();
+      const hasRanking = result.items.length > 0;
       isRequesting.current = false;
       setIsLoading(false);
-      // 取れなかった時は、表示中のトレンドを残す
-      if (result.items.length === 0) return;
-      loadedAt.current = Date.now();
-      setTrends({ ...result, items: result.items.slice(0, MAX_TRENDS) });
+      if (hasRanking) setRanking({ ...result, at: now });
+      // 片方だけ取れなかった時は、その分だけ前の物を残す。どちらも取れなかった時は、表示中のまま何も変えない
+      if (hasPage && !hasRanking) setRanking((previous) => keepRecent(previous, now));
+      if (hasRanking && !hasPage) setPage((previous) => keepRecent(previous, now));
     });
   }, []);
+
+  const trends = useMemo((): TrendResult => {
+    const { updateTime, items } = joinTrends(page, ranking);
+    return { updateTime, items: items.slice(0, MAX_TRENDS) };
+  }, [page, ranking]);
 
   // 表示し始めた時に、まだ無いか古くなっていれば取る
   useEffect(() => {
