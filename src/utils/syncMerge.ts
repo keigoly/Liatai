@@ -11,19 +11,6 @@ import type { NgSettings, RegisteredItem, FolderItem } from '../types/index';
 export type DeletedIds = ReadonlySet<string> | undefined;
 
 /**
- * 設定値のマージ（last-writer-wins）
- * リモートのupdatedAtがローカルより新しければリモートを採用
- */
-export function mergeSettings<T>(
-  local: T,
-  remote: T,
-  localUpdatedAt: number,
-  remoteUpdatedAt: number
-): T {
-  return remoteUpdatedAt > localUpdatedAt ? remote : local;
-}
-
-/**
  * ID付き配列のマージ（union by id）
  * 同じIDのアイテムはupdatedAtが新しい側を採用
  * 片方にしかないアイテムはそのまま追加

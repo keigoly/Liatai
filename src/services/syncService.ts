@@ -8,7 +8,7 @@
 //   検索履歴         まだ届いていない分があれば両方を足し合わせる。無ければサーバーに合わせる
 
 import {
-  doc, getDoc, setDoc, deleteDoc, onSnapshot,
+  doc, setDoc, deleteDoc, onSnapshot,
   serverTimestamp,
 } from 'firebase/firestore';
 import type { Unsubscribe } from 'firebase/firestore';
@@ -209,68 +209,6 @@ export function forgetSyncRecords(): void {
     const isCurrent = currentUid && key.startsWith(`${BASE_KEY_PREFIX}${currentUid}:`);
     if (key.startsWith(BASE_KEY_PREFIX) && !isCurrent) localStorage.removeItem(key);
   }
-}
-
-/**
- * Firestoreからデータを読み込み（一回限り）
- */
-export async function pullFromRemote<T>(uid: string, docName: string): Promise<{ data: T; updatedAt: number; deleted: Tombstone[] } | null> {
-  try {
-    const docRef = doc(db, 'users', uid, 'sync', docName);
-    const snapshot = await getDoc(docRef);
-    if (snapshot.exists()) {
-      const docData = snapshot.data();
-      return {
-        data: docData.data as T,
-        updatedAt: docData.updatedAt as number,
-        deleted: Array.isArray(docData.deleted) ? (docData.deleted as Tombstone[]) : [],
-      };
-    }
-    return null;
-  } catch (err) {
-    console.error(`[Sync] Failed to pull ${docName}:`, err);
-    return null;
-  }
-}
-
-/**
- * 初回サインイン時のデータアップロード
- * ローカルの全データをFirestoreにアップロード
- */
-export async function uploadInitialData(uid: string): Promise<void> {
-  const settings = {
-    language: loadStorage(STORAGE_KEYS.LANGUAGE, DEFAULTS.LANGUAGE),
-    autoRefresh: loadStorage(STORAGE_KEYS.AUTO_REFRESH, DEFAULTS.AUTO_REFRESH),
-    trendTabs: loadStorage(STORAGE_KEYS.TREND_TABS, DEFAULTS.TREND_TABS),
-    trendCount: loadStorage(STORAGE_KEYS.TREND_COUNT, DEFAULTS.TREND_COUNT),
-    trendInterval: loadStorage(STORAGE_KEYS.TREND_INTERVAL, DEFAULTS.TREND_INTERVAL),
-    searchInterval: loadStorage(STORAGE_KEYS.SEARCH_INTERVAL, DEFAULTS.SEARCH_INTERVAL),
-    themeColor: loadStorage(STORAGE_KEYS.THEME_COLOR, DEFAULTS.THEME_COLOR),
-    bgMode: loadStorage(STORAGE_KEYS.BG_MODE, DEFAULTS.BG_MODE),
-    fontSize: loadStorage(STORAGE_KEYS.FONT_SIZE, DEFAULTS.FONT_SIZE),
-    graphDefaultPeriod: loadStorage(STORAGE_KEYS.GRAPH_DEFAULT_PERIOD, DEFAULTS.GRAPH_DEFAULT_PERIOD),
-    bestPostInterval: loadStorage(STORAGE_KEYS.BEST_POST_INTERVAL, DEFAULTS.BEST_POST_INTERVAL),
-  };
-
-  const ngSettings = loadStorage(STORAGE_KEYS.NG_SETTINGS, { comments: [], userIds: [] });
-  const registeredWords = loadStorage(STORAGE_KEYS.REGISTERED_WORDS, []);
-  const folders = loadStorage(STORAGE_KEYS.FOLDERS, []);
-  const searchHistory = loadStorage(STORAGE_KEYS.SEARCH_HISTORY, []);
-
-  const now = Date.now();
-  const base = { updatedAt: now, sourceDeviceId: deviceId, serverUpdatedAt: serverTimestamp() };
-
-  await Promise.all([
-    setDoc(doc(db, 'users', uid, 'sync', 'settings'), { data: settings, ...base }),
-    setDoc(doc(db, 'users', uid, 'sync', 'ngSettings'), { data: ngSettings, deleted: getTombstones('ngSettings'), ...base }),
-    setDoc(doc(db, 'users', uid, 'sync', 'registeredWords'), { data: registeredWords, deleted: getTombstones('registeredWords'), ...base }),
-    setDoc(doc(db, 'users', uid, 'sync', 'folders'), { data: folders, deleted: getTombstones('folders'), ...base }),
-    setDoc(doc(db, 'users', uid, 'sync', 'searchHistory'), { data: searchHistory, ...base }),
-  ]);
-  saveBase('registeredWords', registeredWords);
-  saveBase('folders', folders);
-
-  saveStorage(STORAGE_KEYS.AUTH_LAST_SYNC, now);
 }
 
 /**
