@@ -15,6 +15,11 @@ const Skeleton = ({ label, children }: { label: string; children: ReactNode }) =
   </div>
 );
 
+/** 文字 1 行ぶん。行の高さの中に、少し細い枠を置く */
+const Line = ({ row, bar }: { row: string; bar: string }) => (
+  <div className={`flex items-center ${row}`}><Bar className={bar} /></div>
+);
+
 const rows = (count: number) => Array.from({ length: count }, (_, i) => i);
 
 /** 投稿の一覧（TweetCard と同じ寸法）。 */
@@ -48,5 +53,17 @@ export const TrendListSkeleton = ({ label }: { label: string }) => (
         </div>
       ))}
     </div>
+  </Skeleton>
+);
+
+/** ポスト数グラフ（TweetGraph の中身と同じ寸法）。 */
+export const GraphSkeleton = ({ label }: { label: string }) => (
+  <Skeleton label={label}>
+    <Line row="h-7 mb-1" bar="h-5 w-28" />
+    <Line row="h-4 mb-1" bar="h-3 w-20" />
+    <Bar className="w-full aspect-[320/124]" />
+    <Line row="h-[15px]" bar="h-2 w-52" />
+    <Line row="h-4 mt-2 mb-1" bar="h-3 w-16" />
+    <Line row="mt-2 justify-center" bar="w-12 h-12 !rounded-full" />
   </Skeleton>
 );

@@ -61,6 +61,7 @@ export const translations = {
         noSavedPosts: 'この日時に保存したポストはありません。',
         savedNote: 'このデバイスに保存したポストです。内容は保存した時のもので、元のポストは変わったり消えたりしていることがあります。',
         graphPickHint: 'グラフを押すと、その時間帯のポストを表示します。',
+        graphFailed: '取得できませんでした',
 
         // ========== 画面を横に並べる ==========
         paneLabel: '画面 {n}',
@@ -304,6 +305,7 @@ export const translations = {
         noSavedPosts: 'No posts were saved for that time.',
         savedNote: 'These posts were saved on this device. They show what was there at the time; the originals may have changed or been deleted.',
         graphPickHint: 'Click the graph to see the posts from that time.',
+        graphFailed: 'Could not load',
 
         // ========== Panels side by side ==========
         paneLabel: 'Panel {n}',

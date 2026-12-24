@@ -431,14 +431,14 @@ const GRAPH_PARAMS: Record<GraphPeriod, { span: number; interval: number }> = {
   '30d': { span: 2592000, interval: 86400 },
 };
 
-export const fetchTransitionGraph = async (keyword: string, period: GraphPeriod = '6h'): Promise<TransitionResult> => {
-  const empty: TransitionResult = { totalCount: 0, entries: [], positive: 0, negative: 0 };
-  if (!keyword) return empty;
+/** ポスト数の推移。取れなかった時は null で返す（本当に 0 件の時と見分けられるように）。 */
+export const fetchTransitionGraph = async (keyword: string, period: GraphPeriod = '6h'): Promise<TransitionResult | null> => {
+  if (!keyword) return null;
 
   try {
     const { span, interval } = GRAPH_PARAMS[period];
     const targetUrl = `https://search.yahoo.co.jp/realtime/api/v1/transition?p=${encodeURIComponent(keyword)}&interval=${interval}&span=${span}&samplingRate=100&rkf=3`;
-    const response = await fetch(targetUrl);
+    const response = await fetch(targetUrl, { signal: AbortSignal.timeout(REALTIME_TIMEOUT_MS) });
     if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
 
     const json = await response.json();
@@ -458,7 +458,7 @@ export const fetchTransitionGraph = async (keyword: string, period: GraphPeriod 
     };
   } catch (error) {
     console.error('[Service] Fetch transition graph failed:', error);
-    return empty;
+    return null;
   }
 };
 

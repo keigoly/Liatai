@@ -6,6 +6,8 @@ import { fetchTransitionGraph } from '../../services/realtimeService';
 import type { Language, TranslationKey } from '../../i18n/translations';
 import type { TransitionResult, GraphPeriod, PostPeriod } from '../../types/index';
 import { formatPeriod } from '../../utils/period';
+import { LoadFailed } from '../common/Notice';
+import { GraphSkeleton } from '../common/Skeleton';
 
 interface TweetGraphProps {
   t: (key: TranslationKey) => string;
@@ -18,6 +20,10 @@ interface TweetGraphProps {
   /** グラフの点を押して、その時間帯のポストを見る。渡さない時は、押せない。 */
   onPick?: (period: PostPeriod) => void;
 }
+
+/** 1 つの期間のグラフ。取れるまでは、取っている途中か、取れなかったか */
+type GraphState = TransitionResult | 'loading' | 'failed';
+const isLoaded = (graph?: GraphState): graph is TransitionResult => typeof graph === 'object';
 
 const PERIOD_LABELS: { key: GraphPeriod; label: string }[] = [
   { key: '6h', label: '6時間' },
@@ -156,73 +162,53 @@ const SentimentChart = ({ positive, negative }: { positive: number; negative: nu
   );
 };
 
+/** 検索した語のポスト数。語か、デフォルト期間が変わる時は、key を変えて作り直す（前の語の結果が、遅れて届いて混ざらないように）。 */
 export const TweetGraph = ({ t, language, keyword, defaultPeriod = '6h', refreshTrigger = 0, shown, onPick }: TweetGraphProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const [period, setPeriod] = useState<GraphPeriod>(defaultPeriod);
-  const [cache, setCache] = useState<Partial<Record<GraphPeriod, TransitionResult>>>({});
-  const [isLoading, setIsLoading] = useState(false);
-  const contentRef = useRef<HTMLDivElement>(null);
+  const [graphs, setGraphs] = useState<Partial<Record<GraphPeriod, GraphState>>>({});
 
-  const data = cache[period] || null;
-  const summaryData = cache[defaultPeriod] || null;
+  const graph = graphs[period];
+  const summary = graphs[defaultPeriod];
 
   const loadGraph = useCallback(async (p: GraphPeriod) => {
     if (!keyword) return;
-    setIsLoading(true);
-    try {
-      const result = await fetchTransitionGraph(keyword, p);
-      setCache(prev => ({ ...prev, [p]: result }));
-    } finally {
-      setIsLoading(false);
-    }
+    // 取れている分は、取り直している間も、取り直せなかった時も残す
+    const put = (next: GraphState) => setGraphs(prev => (isLoaded(prev[p]) && !isLoaded(next) ? prev : { ...prev, [p]: next }));
+    put('loading');
+    put(await fetchTransitionGraph(keyword, p) ?? 'failed');
   }, [keyword]);
 
-  // キーワード変更時: リセット + デフォルト期間を自動取得（件数表示用）
+  // デフォルト期間を自動取得（件数表示用）
   useEffect(() => {
-    setCache({});
-    setIsOpen(false);
-    setPeriod(defaultPeriod);
-    if (keyword) {
-      fetchTransitionGraph(keyword, defaultPeriod).then(result => {
-        setCache({ [defaultPeriod]: result });
-      });
-    }
-  }, [keyword, defaultPeriod]);
+    void loadGraph(defaultPeriod);
+  }, [defaultPeriod, loadGraph]);
 
   // ベストポスト更新時にグラフも再取得
-  const lastRefreshTrigger = useRef(0);
+  const lastRefreshTrigger = useRef(refreshTrigger);
   useEffect(() => {
     if (refreshTrigger > lastRefreshTrigger.current && keyword) {
       lastRefreshTrigger.current = refreshTrigger;
-      fetchTransitionGraph(keyword, defaultPeriod).then(result => {
-        setCache(prev => ({ ...prev, [defaultPeriod]: result }));
-      });
+      void loadGraph(defaultPeriod);
       // グラフが開いていて別の期間を表示中ならそちらも更新
-      if (isOpen && period !== defaultPeriod) {
-        fetchTransitionGraph(keyword, period).then(result => {
-          setCache(prev => ({ ...prev, [period]: result }));
-        });
-      }
+      if (isOpen && period !== defaultPeriod) void loadGraph(period);
     }
-  }, [refreshTrigger, keyword, defaultPeriod, isOpen, period]);
+  }, [refreshTrigger, keyword, defaultPeriod, isOpen, period, loadGraph]);
 
-  // パネルを開いた時、キャッシュになければ取得
-  useEffect(() => {
-    if (isOpen && !cache[period]) loadGraph(period);
-  }, [isOpen, period, cache, loadGraph]);
-
-  // コンテンツ変更時に max-height を再計算
-  useEffect(() => {
-    if (isOpen && contentRef.current) {
-      contentRef.current.style.maxHeight = `${contentRef.current.scrollHeight}px`;
-    }
-  }, [isOpen, data, isLoading]);
+  // 開いた時と、期間を選んだ時。まだ無ければ取りに行く（前に取れなかった時も、もう一度）
+  const showPeriod = (p: GraphPeriod) => {
+    setPeriod(p);
+    if (!graphs[p] || graphs[p] === 'failed') void loadGraph(p);
+  };
 
   return (
     <div className="border-b border-[var(--border-color)]">
       {/* 開閉ボタン */}
       <button
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={() => {
+          if (!isOpen) showPeriod(period);
+          setIsOpen(!isOpen);
+        }}
         className="w-full flex items-center justify-between px-4 py-2 text-xs text-[#8b98a5] hover:bg-[var(--card-bg-color)] transition-colors"
       >
         <span className="flex items-center gap-1.5">
@@ -230,7 +216,8 @@ export const TweetGraph = ({ t, language, keyword, defaultPeriod = '6h', refresh
             <polyline points="22,12 18,12 15,21 9,3 6,12 2,12" />
           </svg>
           ポスト数グラフ
-          {summaryData && !isOpen && <span className="text-[var(--theme-color)] font-bold ml-1">{summaryData.totalCount}件</span>}
+          {!isOpen && isLoaded(summary) && <span className="text-[var(--theme-color)] font-bold ml-1">{summary.totalCount}件</span>}
+          {!isOpen && summary === 'failed' && <span className="ml-1">{t('graphFailed')}</span>}
         </span>
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
           className={`transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}>
@@ -238,22 +225,19 @@ export const TweetGraph = ({ t, language, keyword, defaultPeriod = '6h', refresh
         </svg>
       </button>
 
-      {/* パネル内容（アニメーション付き開閉） */}
+      {/* パネル内容（アニメーション付き開閉）。閉じている間は、中の案内やボタンを読み上げにもキー操作にも出さない */}
       <div
-        ref={contentRef}
-        className="overflow-hidden transition-all duration-300 ease-out"
-        style={{
-          maxHeight: isOpen ? contentRef.current?.scrollHeight ? `${contentRef.current.scrollHeight + 20}px` : '500px' : '0px',
-          opacity: isOpen ? 1 : 0,
-        }}
+        className={`grid transition-all duration-300 ease-out ${
+          isOpen ? 'grid-rows-[1fr] pb-3 opacity-100' : 'grid-rows-[0fr] opacity-0 invisible'
+        }`}
       >
-        <div className="px-4 pb-3">
+        <div className="overflow-hidden px-4">
           {/* 期間タブ */}
           <div className="flex border border-[var(--border-color)] rounded overflow-hidden mb-2">
             {PERIOD_LABELS.map(({ key, label }) => (
               <button
                 key={key}
-                onClick={() => setPeriod(key)}
+                onClick={() => showPeriod(key)}
                 className={`flex-1 text-[10px] py-1 transition-colors ${
                   period === key
                     ? 'bg-[var(--theme-color)] text-white font-bold'
@@ -265,35 +249,31 @@ export const TweetGraph = ({ t, language, keyword, defaultPeriod = '6h', refresh
             ))}
           </div>
 
-          {isLoading ? (
-            <div className="flex justify-center py-6">
-              <div className="animate-spin h-5 w-5 border-2 border-[var(--theme-color)] rounded-full border-t-transparent" />
-            </div>
-          ) : data ? (
+          {isLoaded(graph) ? (
             <>
               {/* 総ポスト数 */}
               <div className="mb-1">
-                <span className="text-lg font-bold text-[#e7e9ea]">{data.totalCount}件</span>
+                <span className="text-lg font-bold text-[#e7e9ea]">{graph.totalCount}件</span>
                 <span className="text-xs ml-1 text-[#8b98a5]">のポスト</span>
               </div>
 
               {/* グラフ */}
               <div className="text-xs mb-1 text-[#8b98a5]">ポスト数の推移</div>
-              <LineChart data={data} period={period} language={language} shown={shown} onPick={onPick} />
-              {onPick && data.entries.length > 0 && <div className="text-[10px] text-[#8b98a5]">{t('graphPickHint')}</div>}
+              <LineChart data={graph} period={period} language={language} shown={shown} onPick={onPick} />
+              {onPick && graph.entries.length > 0 && <div className="text-[10px] text-[#8b98a5]">{t('graphPickHint')}</div>}
 
               {/* 感情グラフ */}
-              {(data.positive > 0 || data.negative > 0) && (
+              {(graph.positive > 0 || graph.negative > 0) && (
                 <>
                   <div className="text-xs mt-2 mb-1 text-[#8b98a5]">感情の割合</div>
-                  <SentimentChart positive={data.positive} negative={data.negative} />
+                  <SentimentChart positive={graph.positive} negative={graph.negative} />
                 </>
               )}
             </>
+          ) : graph === 'failed' ? (
+            <LoadFailed t={t} onRetry={() => void loadGraph(period)} />
           ) : (
-            <div className="text-center py-4 text-xs text-[#8b98a5]">
-              データを取得できませんでした
-            </div>
+            <GraphSkeleton label={t('loading')} />
           )}
         </div>
       </div>

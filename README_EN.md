@@ -22,7 +22,7 @@
 
 ### Fixes
 * **📋 Search lists with many posts**: Fixed issues where posts in the middle of the list could go missing or new replies could disappear in searches receiving many posts at once. Also fixed an issue where the new-post count on the "Latest posts" button could show more than the actual number.
-* **📊 Post count graph labels**: Fixed an issue where times and counts could be cut off at the edges of the graph.
+* **📊 Post count graph**: Fixed an issue where times and counts could be cut off at the edges of the graph, and an issue where "0" was shown when the count could not be loaded.
 * **🔒 Unused permissions**: Removed unused permissions. The "Read your browsing history" message shown when installing this extension will no longer appear (this extension has never read your browsing history).
 * **🧹 Unused account information**: When you sign in with a Google account, the extension no longer writes an unused copy of your email address, name, and picture link to the sync database. The existing copy is deleted the next time you open the extension. Signing in and syncing work as before.
 
