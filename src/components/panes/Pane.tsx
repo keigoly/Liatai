@@ -248,13 +248,14 @@ export const Pane = ({
           <div key="home-view" className="h-full flex flex-col">
             {homeTab === 'trends' && (
               <TrendList
-                key={yahooTrends.updateTime}
                 t={t}
                 trends={yahooTrends.items}
+                updateTime={yahooTrends.updateTime}
                 isLoading={yahooTrends.isLoading}
                 onTrendClick={searchTrend}
                 onRetry={yahooTrends.load}
                 onBackToTop={backToTop}
+                scrollRef={scrollRef}
               />
             )}
             {homeTab === 'registered' && <RegisteredPanel t={t} onSearch={searchFor} />}
