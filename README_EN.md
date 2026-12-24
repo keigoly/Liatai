@@ -16,11 +16,13 @@
 * **📌 Keep new windows on top**: Windows opened with "Open in new window" can stay in front of other windows and apps. Switch it with "On top" next to Auto-refresh (Chrome 116 or later).
 
 ### Improvements
+* **📈 More trends**: Trends now show the top 50 (up from 20).
 * **🔽 More posts per "Load more"**: Clicking "Load more" on search results now loads up to 100 posts at a time (up from 10).
 * **🔄 Loading and error displays**: Placeholder frames matching the final layout appear while loading, and failed loads show the reason with a "Try again" button.
 
 ### Fixes
 * **📋 Search lists with many posts**: Fixed issues where posts in the middle of the list could go missing or new replies could disappear in searches receiving many posts at once. Also fixed an issue where the new-post count on the "Latest posts" button could show more than the actual number.
+* **📊 Post count graph labels**: Fixed an issue where times and counts could be cut off at the edges of the graph.
 * **🔒 Unused permissions**: Removed unused permissions. The "Read your browsing history" message shown when installing this extension will no longer appear (this extension has never read your browsing history).
 * **🧹 Unused account information**: When you sign in with a Google account, the extension no longer writes an unused copy of your email address, name, and picture link to the sync database. The existing copy is deleted the next time you open the extension. Signing in and syncing work as before.
 
