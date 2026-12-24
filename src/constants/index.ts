@@ -175,9 +175,6 @@ export const POST_LOG = {
 /** Yahoo!リアルタイム検索の応答を待つ上限。過ぎたら失敗として扱い、読み込み中の表示を終わらせる。 */
 export const REALTIME_TIMEOUT_MS = 20000;
 
-/** 一覧の自動更新は、応答待ちを入れても 30 秒に 1 回はある。これより長く空いたら、止まっていた間の投稿を取り切れていないことがある。 */
-export const FEED_PAUSED_MS = 30000;
-
 /** 表示していない間はトレンドを取り直さないので、これより古くなっていたら、次に表示する時に取り直す。 */
 export const TRENDS_STALE_MS = 60000;
 
