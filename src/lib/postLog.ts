@@ -189,10 +189,11 @@ export const loggedDays = (keyword: string, before: number): Promise<string[]> =
 
 export const countLog = (): Promise<number> => withStores('readonly', (_, meta) => readCount(meta));
 
-/** すべて消す。中身だけを消すと、ブラウザが片付けるまでかえって容量が増えるので、置き場ごと消す。 */
+/**
+ * すべて消す。中身だけを消すと、ブラウザが片付けるまでかえって容量が増えるので、置き場ごと消す。
+ * 開けなくなった置き場も消せるように、先に開かない（開いている接続は、消す知らせを受けて自分で閉じる）。
+ */
 export const clearLog = async (): Promise<void> => {
-  (await open()).close();
-  connection = undefined;
   await promisifyRequest(indexedDB.deleteDatabase(DB_NAME));
 };
 

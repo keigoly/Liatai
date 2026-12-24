@@ -311,12 +311,12 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   // ストレージを初期化（全データ削除）
   const clearAllStorage = async () => {
     if (!confirm('全てのデータを削除しますか？\n登録ワード、フォルダ、検索履歴、保存したポストも全て削除されます。')) return;
+    localStorage.removeItem(STORAGE_KEYS.SAVE_POSTS); // 消している間に届いたポストを、また保存しない
     try {
       await clearLog();
     } catch (e) {
       console.error('Failed to delete saved posts', e);
-      alert(t('deletePostsFailed'));
-      return;
+      alert(t('deletePostsFailed')); // 残りのデータは、このまま消す
     }
     for (const key of ALL_STORAGE_KEYS) localStorage.removeItem(key);
     location.reload();

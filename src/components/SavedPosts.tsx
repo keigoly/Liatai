@@ -35,7 +35,8 @@ const Row = ({ label, note, children, isDanger, disabled, onClick }: RowProps) =
 );
 
 export const SavedPosts = ({ t, language }: { t: (key: TranslationKey) => string; language: Language }) => {
-  const [count, setCount] = useState<number>();
+  /** 保存した件数。数えている間は undefined、読み出せなければ null。 */
+  const [count, setCount] = useState<number | null>();
   /** 読み込んだ件数。読み込んでいない時は無い。 */
   const [importedCount, setImportedCount] = useState<number>();
   const [isExporting, setIsExporting] = useState(false);
@@ -50,7 +51,10 @@ export const SavedPosts = ({ t, language }: { t: (key: TranslationKey) => string
   };
 
   // 開いている間も、検索が進めば増えていく。押すたびに数え直せば足りる
-  const refresh = () => countLog().then(setCount, (error) => console.error('Failed to count saved posts:', error));
+  const refresh = () => countLog().then(setCount, (error) => {
+    console.error('Failed to count saved posts:', error);
+    setCount(null);
+  });
   useEffect(() => { void refresh(); }, []);
 
   const importFrom = async (file: File) => {
@@ -92,7 +96,9 @@ export const SavedPosts = ({ t, language }: { t: (key: TranslationKey) => string
   return (
     <>
       <div className="border-y border-[var(--border-color)] py-3 text-xs text-gray-400">
-        <div className="text-sm text-white">{t('savedPosts')}: {count === undefined ? '…' : fill('savedPostsSize', count)}</div>
+        <div className="text-sm text-white">
+          {t('savedPosts')}: {count === undefined ? '…' : count === null ? t('savedPostsUnreadable') : fill('savedPostsSize', count)}
+        </div>
         <p className="mt-1 leading-relaxed">{fill('savedPostsLimit', POST_LOG.MAX_POSTS)}</p>
         {message && <p role="status" className="mt-2 text-white">{message}</p>}
       </div>
@@ -102,7 +108,8 @@ export const SavedPosts = ({ t, language }: { t: (key: TranslationKey) => string
       <Row label={t('exportPosts')} note={t('exportPostsNote')} disabled={isBusy || !count} onClick={() => void exportAll()}>
         {t('export')}
       </Row>
-      <Row label={t('deletePosts')} isDanger disabled={isBusy || !count} onClick={() => void deleteAll()}>
+      {/* 読み出せない時も、消せば使い直せる */}
+      <Row label={t('deletePosts')} isDanger disabled={isBusy || (!count && count !== null)} onClick={() => void deleteAll()}>
         {t('deleteAll')}
       </Row>
     </>
