@@ -9,15 +9,21 @@ import { clearLog } from '../lib/postLog';
 import { canStayOnTop } from '../utils/newWindow';
 import { SavedPosts } from './SavedPosts';
 
-const RegExpSwitch: React.FC<{ checked: boolean; onChange: (checked: boolean) => void }> = ({ checked, onChange }) => {
+/** label は、読み上げ用の名前。 */
+const RegExpSwitch: React.FC<{ checked: boolean; onChange: (checked: boolean) => void; label?: string }> = ({ checked, onChange, label }) => {
   return (
     <label className="relative inline-flex items-center cursor-pointer">
-      <input type="checkbox" className="sr-only peer" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <input type="checkbox" aria-label={label} className="sr-only peer" checked={checked} onChange={(e) => onChange(e.target.checked)} />
       <div className={`w-11 h-6 rounded-full peer transition-colors duration-200 ease-in-out ${checked ? 'bg-[var(--theme-color)]' : 'bg-gray-600'}`}></div>
       <div className={`absolute left-[2px] top-[2px] bg-white w-5 h-5 rounded-full transition-transform duration-200 ease-in-out ${checked ? 'translate-x-full border-white' : ''}`}></div>
     </label>
   );
 };
+
+/** 新しく増えた項目の印。題の長さに関わらず、行の右端にそろえる。 */
+const NewBadge = () => (
+  <span className="flex-shrink-0 bg-red-500 text-white text-[0.6rem] font-bold px-1.5 py-0.5 rounded animate-pulse">NEW</span>
+);
 
 interface AccordionProps {
   title: string;
@@ -33,14 +39,13 @@ const SettingsAccordion: React.FC<AccordionProps> = ({ title, currentValueLabel,
   const [animationParent] = useAutoAnimate({ duration: 300, easing: 'ease-in-out' });
   return (
     <div ref={animationParent} className="border border-[var(--border-color)] rounded-lg overflow-hidden bg-[var(--card-bg-color)] transition-colors">
-      <button onClick={onToggle} className="w-full flex items-center justify-between p-3 text-left hover:brightness-110 transition-all z-10 relative bg-[var(--card-bg-color)]">
-        <div>
-          <div className="flex items-center gap-2">
-            <div className="text-sm font-bold text-white">{title}</div>
-            {isNew && <span className="bg-red-500 text-white text-[0.6rem] font-bold px-1.5 py-0.5 rounded animate-pulse">NEW</span>}
-          </div>
+      <button onClick={onToggle} aria-expanded={isOpen} className="w-full flex items-center gap-1.5 p-3 text-left hover:brightness-110 transition-all z-10 relative bg-[var(--card-bg-color)]">
+        <div className="flex-1 min-w-0">
+          {/* 幅が狭くて 2 行になる時は、言葉の切れ目で、長さをそろえて折り返す（最後の 2 文字だけが次の行に残らないように） */}
+          <div className="text-sm font-bold text-white text-balance [word-break:auto-phrase]">{title}</div>
           {currentValueLabel && <div className="text-xs text-gray-400 mt-0.5">{currentLabelText}: {currentValueLabel}</div>}
         </div>
+        {isNew && <NewBadge />}
         <div className={`text-gray-400 transition-transform duration-300 ease-in-out ${isOpen ? 'rotate-180' : ''}`}>▼</div>
       </button>
       {isOpen && <div className="border-t border-[var(--border-color)] bg-[var(--bg-color)]">{children}</div>}
@@ -55,9 +60,11 @@ const GoogleAccountSection: React.FC<{ t: (key: TranslationKey) => string }> = (
   return (
     <div className="border border-[var(--border-color)] rounded-lg overflow-hidden bg-[var(--card-bg-color)] transition-colors">
       <div className="p-3">
-        <div className="flex items-center gap-2 mb-3">
-          <span className="text-sm font-bold text-white">{t('account')}</span>
-          <span className="bg-red-500 text-white text-[0.6rem] font-bold px-1.5 py-0.5 rounded animate-pulse">NEW</span>
+        <div className="flex items-center gap-1.5 mb-3">
+          <span className="flex-1 text-sm font-bold text-white">{t('account')}</span>
+          <NewBadge />
+          {/* 下の欄の ▼ と同じ幅を空けて、NEW の位置をそろえる */}
+          <span aria-hidden="true" className="invisible leading-none">▼</span>
         </div>
 
         {isSignedIn && user ? (
@@ -178,6 +185,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
 }) => {
   const groupId = useId(); // 設定を並べて開いても、選択肢が画面ごとに分かれるようにする
   const [isLanguageSettingOpen, setIsLanguageSettingOpen] = useState(false);
+  const [isOnTopSettingOpen, setIsOnTopSettingOpen] = useState(false);
   const [isTrendSettingOpen, setIsTrendSettingOpen] = useState(false);
   const [isSearchSettingOpen, setIsSearchSettingOpen] = useState(false);
   const [isGraphPeriodOpen, setIsGraphPeriodOpen] = useState(false);
@@ -586,16 +594,19 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
 
         {/* 新しいウィンドウを最前面で開く */}
         {canStayOnTop && (
-          <div className="flex items-center gap-3 p-3 border border-[var(--border-color)] rounded-lg bg-[var(--card-bg-color)]">
-            <div className="flex-1">
-              <div className="flex items-center gap-2">
-                <div className="text-sm font-bold text-white">{t('openOnTop')}</div>
-                <span className="bg-red-500 text-white text-[0.6rem] font-bold px-1.5 py-0.5 rounded animate-pulse">NEW</span>
-              </div>
-              <p className="text-xs text-gray-400 mt-1 leading-relaxed">{t('openOnTopNote')}</p>
+          <SettingsAccordion
+            title={t('openOnTop')}
+            currentValueLabel={t(alwaysOnTop ? 'on' : 'off')}
+            currentLabelText={t('currentLabel')}
+            isOpen={isOnTopSettingOpen}
+            onToggle={() => setIsOnTopSettingOpen(!isOnTopSettingOpen)}
+            isNew
+          >
+            <div className="p-4 flex items-center gap-3">
+              <p className="flex-1 text-xs text-gray-400 leading-relaxed">{t('openOnTopNote')}</p>
+              <RegExpSwitch checked={alwaysOnTop} onChange={setAlwaysOnTop} label={t('openOnTop')} />
             </div>
-            <RegExpSwitch checked={alwaysOnTop} onChange={setAlwaysOnTop} />
-          </div>
+          </SettingsAccordion>
         )}
 
         <SettingsAccordion
@@ -766,7 +777,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
           <div className="p-4 flex flex-col gap-4">
             <div className="flex items-center gap-3">
               <p className="flex-1 text-xs text-gray-400 leading-relaxed">{t('savePostsNote').replace('{n}', String(PAST.DAYS))}</p>
-              <RegExpSwitch checked={savePosts === true} onChange={setSavePosts} />
+              <RegExpSwitch checked={savePosts === true} onChange={setSavePosts} label={t('savePosts')} />
             </div>
             <SavedPosts t={t} language={language} />
           </div>

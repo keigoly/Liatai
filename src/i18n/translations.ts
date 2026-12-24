@@ -103,6 +103,8 @@ export const translations = {
         createNewFolderButton: '新規フォルダを追加',
         youCanCreateFolders: 'フォルダを作成できます',
         currentLabel: '現在',
+        on: 'オン',
+        off: 'オフ',
 
         // ========== 設定画面 ==========
         language: '言語',
@@ -348,6 +350,8 @@ export const translations = {
         createNewFolderButton: 'Create New Folder',
         youCanCreateFolders: 'You can create folders',
         currentLabel: 'Current',
+        on: 'On',
+        off: 'Off',
 
         // ========== Settings ==========
         language: 'Language',
