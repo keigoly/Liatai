@@ -11,17 +11,20 @@
 
 ### New Features
 * **📑 Side-by-side panels**: Pull the edge of the side panel wider and click "+" to line up to 6 panels side by side. The actual number depends on your window width.
+* **🔥 Trend tabs**: The Trends screen now shows 6 tabs side by side: "Ranking", "Popular posts", "Train delays", "Entertainment", "Sports", and "Anime & games" (previously "Ranking" only). You can choose which tabs to show and change their order under "Trend tabs" in Settings.
 * **🕒 Past posts**: Open "Past posts" on a search screen and pick a date and time range to read posts in newest-first order. You can go back up to 30 days.
 * **💾 Save displayed posts**: Posts shown in searches can be saved on this device, and are never sent anywhere. You choose whether to save them the first time you search. Saved posts remain viewable under "Past posts" beyond 30 days.
 * **📌 Keep new windows on top**: Windows opened with "Open in new window" can stay in front of other windows and apps. Switch it with "On top" next to Auto-refresh (Chrome 116 or later).
 
 ### Improvements
-* **📈 More trends**: Trends now show the top 50 (up from 20). Click "Back to top" at the end of the list to return to No. 1.
+* **📈 More trends**: The trend ranking now shows the top 50 (up from 20). You can choose from the top 50, 30, 20, or 10 under "Number of trends" in Settings. Click "Back to top" at the end of the list to return to No. 1.
 * **🔽 More posts per "Load more"**: Clicking "Load more" on search results now loads up to 100 posts at a time (up from 10).
 * **🔄 Loading and error displays**: Placeholder frames matching the final layout appear while loading, and failed loads show the reason with a "Try again" button.
 
 ### Fixes
 * **📋 Search lists with many posts**: Fixed issues where posts in the middle of the list could go missing or new replies could disappear in searches receiving many posts at once. Also fixed an issue where the new-post count on the "Latest posts" button could show more than the actual number.
+* **↕️ Trend scroll position**: Fixed an issue where scrolling down in Trends, opening Settings, and returning would show the list partway down instead of starting from No. 1.
+* **🕒 Elapsed time of posts**: Fixed an issue where the elapsed time of a displayed post went back to an old value such as "3 minutes ago" once the post was more than an hour old.
 * **📊 Post count graph**: Fixed an issue where times and counts could be cut off at the edges of the graph, and an issue where "0" was shown when the count could not be loaded.
 * **🔒 Unused permissions**: Removed unused permissions. The "Read your browsing history" message shown when installing this extension will no longer appear (this extension has never read your browsing history).
 * **🧹 Unused account information**: When you sign in with a Google account, the extension no longer writes an unused copy of your email address, name, and picture link to the sync database. The existing copy is deleted the next time you open the extension. Signing in and syncing work as before.
@@ -208,6 +211,15 @@ Posts shown in your searches can be saved on this device (inside your browser) a
 * **Control and delete**: You choose whether to save posts the first time you search (nothing is saved until you choose). You can switch it on or off, or delete all saved posts, anytime under "Save displayed posts" in Settings.
 * **Storage limit**: Holds up to 1 million posts (about 900 MB), deleting the oldest ones once full (removing this extension deletes them all).
 * **Export and import**: Use "Export saved posts" to save a file and "Import saved posts" to load it in another browser.
+
+### 11. 🔥 Trend Tabs
+The Trends screen displays 6 tabs side by side: "Ranking", "Popular posts", "Train delays", "Entertainment", "Sports", and "Anime & games". When using side-by-side panels, you can open a different tab in each panel.
+
+* **"Ranking"**: Choose from the top 50, 30, 20, or 10 under "Number of trends" in Settings (top 50 by default). Click "Back to top" at the end of the list to return to No. 1.
+* **"Popular posts"**: Lists posts with images that are currently getting a lot of engagement.
+* **"Train delays"**: Lists conventional lines, private railways, and subways in Japan that are currently delayed, grouped by region. Click a line to search for posts about it.
+* **"Entertainment", "Sports", and "Anime & games"**: Automatically searches for posts containing terms in each category and sorts them by buzz or most likes. The search terms are shown at the top of the list, and posts matching your "Block Settings" are hidden.
+* **Show, hide, and reorder tabs**: Toggle each tab on or off under "Trend tabs" in Settings. Drag a row or click the arrows to change the order. The top tab appears on the far left and opens first.
 
 ---
 

@@ -23,6 +23,14 @@
 ・並びを記憶: 2 つ以上並べている時は、閉じて開き直しても並びと検索ワードが戻ります。「新しいウィンドウで開く」でも並びごと開けます。
 ・画面ごとの自動更新: 自動更新は画面ごとに動き、検索元への負担を増やさないよう検索中の画面が増えると間隔が長くなります（全画面を合わせて 1 秒に 1 回まで）。
 
+■ 🔥 トレンドのタブ
+トレンドの画面に、「ランキング」「人気ポスト」「電車の遅延」「エンタメ」「スポーツ」「アニメ・ゲーム」の 6 つのタブが横に並びます。画面を横に並べている時は、画面ごとに違うタブを開けます。
+・「ランキング」: 設定の「ランキングの表示数」で、50 位・30 位・20 位・10 位までから選べます（最初は 50 位まで）。一番下の「上位に戻る」を押すと、1 位まで戻れます。
+・「人気ポスト」: いま反応の多い、画像の付いたポストを一覧で見られます。
+・「電車の遅延」: いま遅れが出ている在来線・私鉄・地下鉄の路線が、地域ごとに表示されます。路線を押すと、その路線についてのポストを検索します。
+・「エンタメ」「スポーツ」「アニメ・ゲーム」: その分野の言葉が入ったポストを自動で検索し、話題の順か、いいねの多い順に並べます。何を検索したかは一覧の一番上に表示され、「NG 設定」に合うポストは出ません。
+・タブの表示と並び順: 設定の「トレンドのタブ」で、タブごとに出すかどうかをスイッチで選べます。順番は、行をつかんで動かすか矢印を押して変えられます。一番上に置いたタブが画面の一番左に並び、開いた時に最初に出ます。
+
 ■ 🕒 過去のポスト
 検索した画面の「過去のポスト」から日付と時刻を決めると、その間のポストを新しい順に読めます。さかのぼれるのは 30 日前までで、30 日より前は、このデバイスで表示して保存した分だけ表示されます。
 ・グラフから開く: ポスト数グラフの点を押しても、その時間帯のポストを開けます。
@@ -76,7 +84,7 @@
 設定・登録ワード・検索履歴・表示したポストなどは、このデバイスの中に保存します。Google アカウントでサインインした時だけ、メールアドレス・名前・プロフィール画像と、設定・登録ワード・フォルダ・NG 設定・検索履歴を、同期のために Google のクラウドサービス（Firebase）に保存しますが、表示したポストは同期しません。閲覧履歴や Cookie は集めず、情報を売ったり広告に使ったりもしません。くわしくは、プライバシーポリシーをご覧ください。
 
 ◇ 更新履歴
-v2.0.0: 画面を横に並べる機能、「過去のポスト」（30 日前まで）、表示したポストの保存を追加、新しいウィンドウの最前面表示に対応、トレンドを 50 位まで表示、「もっと見る」の件数を拡大（1 回 100 件）、読み込み中とエラー時の表示を改善、投稿の多い検索でのポスト抜け・返信が消える問題・新着件数のずれ・グラフの端で文字が欠ける問題を修正、使っていない権限を削除
+v2.0.0: 画面を横に並べる機能、「過去のポスト」（30 日前まで）、表示したポストの保存、トレンドの 6 つのタブ（「ランキング」「人気ポスト」「電車の遅延」「エンタメ」「スポーツ」「アニメ・ゲーム」）を追加、新しいウィンドウの最前面表示に対応、トレンドのランキングを 50 位まで表示（50 位・30 位・20 位・10 位まで選択可）、「もっと見る」の件数を拡大（1 回 100 件）、読み込み中とエラー時の表示を改善、投稿の多い検索でのポスト抜け・返信が消える問題・新着件数のずれ・グラフの端で文字が欠ける問題・設定から戻るとトレンドが途中から表示される問題を修正、使っていない権限を削除
 v1.3.3: 検索欄に入力候補（サジェスト）を表示（Yahoo!リアルタイム検索と同じ候補・初回のみ許可が必要）
 v1.3.2: 長時間使うと動作が重くなる問題を修正（メモリ使用量を改善）、フォルダ間のワード移動・フォルダから外す操作・並べ替えがデバイス間で同期されない問題を修正
 v1.3.1: フォルダにサブカラー追加（2色表示）、登録ワード・フォルダの同期の不具合修正、SNSシェアの重複表示を修正
@@ -114,6 +122,14 @@ Pull the edge of the side panel wider to see "Pull a little wider" on the right,
 ・Independent views: Open separate searches, trends, saved words, or settings in each panel to follow multiple topics at once, such as sports games or your favorite topics. Close any panel you don't need with "×".
 ・Saved layout: When 2 or more panels are open, closing and reopening the side panel restores your layout and search words. "Open in new window" carries the layout over too.
 ・Per-panel auto-refresh: Auto-refresh runs for each panel and slows down as more panels are searching (up to once per second across all panels) to keep the load on the search source down.
+
+■ 🔥 Trend Tabs
+The Trends screen displays 6 tabs side by side: "Ranking", "Popular posts", "Train delays", "Entertainment", "Sports", and "Anime & games". When using side-by-side panels, you can open a different tab in each panel.
+・"Ranking": Choose from the top 50, 30, 20, or 10 under "Number of trends" in Settings (top 50 by default). Click "Back to top" at the end of the list to return to No. 1.
+・"Popular posts": Lists posts with images that are currently getting a lot of engagement.
+・"Train delays": Lists conventional lines, private railways, and subways in Japan that are currently delayed, grouped by region. Click a line to search for posts about it.
+・"Entertainment", "Sports", and "Anime & games": Automatically searches for posts containing terms in each category and sorts them by buzz or most likes. The search terms are shown at the top of the list, and posts matching your "Block Settings" are hidden.
+・Show, hide, and reorder tabs: Toggle each tab on or off under "Trend tabs" in Settings. Drag a row or click the arrows to change the order. The top tab appears on the far left and opens first.
 
 ■ 🕒 Past Posts
 Pick a date and time range under "Past posts" on a search screen to read posts from that period in newest-first order. You can go back up to 30 days; beyond 30 days, only posts displayed and saved on this device are shown.
@@ -168,7 +184,7 @@ Click "Open in new window" to switch from the side panel to an independent windo
 Your settings, saved words, search history, displayed posts, and similar data are stored on this device. Only when you sign in with a Google account does this extension save your email address, name, profile image, settings, saved words, folders, block settings, and search history to Google's cloud service (Firebase) for sync; displayed posts are not synced. This extension does not collect browsing history or cookies, and never sells your data or uses it for ads. See the Privacy Policy for details.
 
 ◇ Changelog
-v2.0.0: Added side-by-side panels, added "Past posts" (up to 30 days back), added "Save displayed posts", added always-on-top for new windows, expanded trends (top 50) and "Load more" (100 at a time), improved loading and error displays, fixed missing posts, disappearing replies, and inflated new-post counts in busy searches, fixed cut-off labels in the post count graph, and removed unused permissions
+v2.0.0: Added side-by-side panels, added "Past posts" (up to 30 days back), added "Save displayed posts", added always-on-top for new windows, added 6 trend tabs ("Ranking", "Popular posts", "Train delays", "Entertainment", "Sports", and "Anime & games"), expanded trends (top 50 by default; choose 50, 30, 20, or 10) and "Load more" (100 at a time), improved loading and error displays, fixed missing posts, disappearing replies, and inflated new-post counts in busy searches, fixed cut-off labels in the post count graph, fixed Trends opening partway down after returning from Settings, and removed unused permissions
 v1.3.3: Search suggestions in the search box (same as Yahoo! Real-time Search; permission requested on first use)
 v1.3.2: Fixed slowdown during long sessions (reduced memory usage), fixed moving words between folders, removing words from folders, and reordering not syncing across devices
 v1.3.1: Added folder sub colors (two-tone labels), fixed sync for saved words and folders, fixed duplicated SNS share section
