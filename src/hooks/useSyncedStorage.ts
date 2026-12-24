@@ -4,7 +4,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { loadStorage, saveStorage } from '../utils/storage';
 import { useAuthContext } from '../contexts/AuthContext';
-import { pushToRemote, onSyncChange, setLocalChangeTimestamp, addTombstones } from '../services/syncService';
+import { pushToRemote, onSyncChange, addTombstones } from '../services/syncService';
 import { collectIds, diffDeleted, isTombstoneDoc } from '../utils/tombstones';
 import { SYNC_KEY_MAP } from '../constants/index';
 
@@ -23,8 +23,10 @@ export function useSyncedStorage<T>(
   defaultValue: T,
 ): [T, React.Dispatch<React.SetStateAction<T>>] {
   const [value, setValue] = useState<T>(() => loadStorage(key, defaultValue));
-  const { user, isSignedIn } = useAuthContext();
-  const lastRemoteValueRef = useRef<string>('');
+  const { isSignedIn } = useAuthContext();
+  // 最後に確かめた値。これと違う値になった時だけ、ここで変えたとみなす。
+  // 開いただけ・サインインしただけの値を送ると、ほかの端末で変えた分を古い値で消してしまう
+  const knownJsonRef = useRef<string | null>(null);
   const syncMapping = SYNC_KEY_MAP[key];
   // 直前の値に含まれていた id。push 直前に差分を取って「このデバイスで消えたもの」を墓標にする。
   // リモート適用の経路でも更新するので、リモート由来の消滅を二重に墓標化しない。
@@ -61,41 +63,25 @@ export function useSyncedStorage<T>(
     if (!isFirst) peers.get(key)?.forEach((receive) => receive(value, json));
   }, [key, value]);
 
-  // Firestoreへのプッシュ（サインイン中 & ローカル起因の変更のみ）
+  // Firestoreへのプッシュ（ここで変えた時だけ。サインインしていなければ、送る側で止まる）
   useEffect(() => {
     const isReceived = receivedRef.current?.value === value;
     receivedRef.current = null;
-    if (!isSignedIn || !user || !syncMapping) return;
-
-    // 他の場所で変えた分は、そちらが墓標を付けて送る。ここでは次の差分の基準だけを合わせる
-    if (isReceived) {
-      if (isTombstoneDoc(syncMapping.doc)) prevIdsRef.current = collectIds(syncMapping.doc, value);
-      return;
-    }
-
-    // リモート起因の変更ならスキップ
-    if (JSON.stringify(value) === lastRemoteValueRef.current) {
-      return;
-    }
+    const json = JSON.stringify(value);
+    const isChanged = knownJsonRef.current !== null && json !== knownJsonRef.current;
+    knownJsonRef.current = json;
+    if (!syncMapping) return;
 
     // ローカル起因で消えた id を墓標にする（＝相手に「消した」を伝える）。
-    if (isTombstoneDoc(syncMapping.doc)) {
+    // 他の場所で変えた分は、そちらが墓標を付けて送る。ここでは次の差分の基準だけを合わせる
+    if (isSignedIn && isTombstoneDoc(syncMapping.doc)) {
       const nextIds = collectIds(syncMapping.doc, value);
-      const gone = diffDeleted(prevIdsRef.current, nextIds, Date.now());
-      if (gone.length > 0) addTombstones(syncMapping.doc, gone);
+      if (!isReceived) addTombstones(syncMapping.doc, diffDeleted(prevIdsRef.current, nextIds, Date.now()));
       prevIdsRef.current = nextIds;
     }
 
-    setLocalChangeTimestamp(syncMapping.doc);
-
-    if (syncMapping.field) {
-      // 設定ドキュメントの1フィールド（フィールド名を渡して蓄積）
-      pushToRemote(user.uid, syncMapping.doc, value, syncMapping.field);
-    } else {
-      // ドキュメント全体
-      pushToRemote(user.uid, syncMapping.doc, value);
-    }
-  }, [value, isSignedIn, user, syncMapping]);
+    if (isChanged && !isReceived) pushToRemote(key);
+  }, [key, value, isSignedIn, syncMapping]);
 
   // リモートからの変更を監視
   useEffect(() => {
@@ -106,7 +92,9 @@ export function useSyncedStorage<T>(
 
       // localStorageから最新値を再読み込み（syncServiceが既にマージ済み）
       const updated = loadStorage(key, defaultValue);
-      lastRemoteValueRef.current = JSON.stringify(updated);
+      const json = JSON.stringify(updated);
+      if (json === knownJsonRef.current) return;
+      knownJsonRef.current = json;
       // リモート適用の結果を基準に更新する（この消滅は相手発なので墓標を作り直さない）。
       if (isTombstoneDoc(syncMapping.doc)) {
         prevIdsRef.current = collectIds(syncMapping.doc, updated);

@@ -164,7 +164,12 @@ export function mergeFolders(
 //   「base からの変更」を合わせる。ローカルに未送信の変更が無ければ結果はリモートそのもの
 //   （移動・外す・並べ替え・名前変更がそのまま届く）。両方に変更があれば両方を生かす。
 
-const sameJson = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+/** 中身が同じか。サーバーから戻った値は項目の並びが変わるので、並びをそろえてから比べる。 */
+const sortKeys = (_key: string, value: unknown): unknown =>
+  value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)))
+    : value;
+export const sameJson = (a: unknown, b: unknown): boolean => JSON.stringify(a, sortKeys) === JSON.stringify(b, sortKeys);
 
 /** 片側だけが変えたならその側、両方変えたならローカル（直後にこちらが push して収束する）。 */
 export function pickChanged<T>(base: T | undefined, local: T, remote: T): T {

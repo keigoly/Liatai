@@ -1,8 +1,14 @@
 // src/services/syncService.ts
 // Firestoreとの同期サービス
+//
+// 合わせるのは、サーバーの中身を確かめられた時だけ。送るのは、合わせた結果がサーバーと違う時だけ。
+//   設定             この端末で変えて、まだ届いていない項目は手元を残す。ほかはサーバーに合わせる
+//   登録ワード・フォルダ  前に同期した時の中身（基準）と比べて、両方の変更を残す
+//   NG設定           両方の分を足し合わせ、消した物（墓標）を引く
+//   検索履歴         まだ届いていない分があれば両方を足し合わせる。無ければサーバーに合わせる
 
 import {
-  doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot,
+  doc, getDoc, setDoc, deleteDoc, onSnapshot,
   serverTimestamp,
 } from 'firebase/firestore';
 import type { Unsubscribe } from 'firebase/firestore';
@@ -10,12 +16,13 @@ import { db } from '../lib/firebase';
 import { SYNC_DEBOUNCE_MS, STORAGE_KEYS, DEFAULTS, SYNC_KEY_MAP } from '../constants/index';
 import { loadStorage, saveStorage } from '../utils/storage';
 import {
-  mergeSettings, mergeNgSettings, mergeRegisteredWords, mergeSearchHistory,
+  sameJson, mergeNgSettings, mergeRegisteredWords, mergeSearchHistory,
   merge3RegisteredWords, merge3Folders, mergeFoldersWithoutBase, dropDeletedFolders,
 } from '../utils/syncMerge';
 import {
-  isTombstoneDoc, mergeTombstones, tombstoneIdSet, type Tombstone,
+  collectIds, diffDeleted, isTombstoneDoc, mergeTombstones, tombstoneIdSet, type Tombstone,
 } from '../utils/tombstones';
+import { clearUnsent, loadUnsent, markUnsent, openUnsent } from '../utils/unsentChanges';
 import type { NgSettings, RegisteredItem, FolderItem } from '../types/index';
 
 // ========== 墓標（tombstone）==========
@@ -69,7 +76,8 @@ const isBaseDoc = (docName: string): docName is BaseDoc =>
 
 // 基準はアカウント単位（別アカウントでサインインし直したときに前の基準を使わない）。
 let currentUid: string | null = null;
-const baseKey = (docName: string) => `sidestream_sync_base_v1:${currentUid ?? '-'}:${docName}`;
+const BASE_KEY_PREFIX = 'sidestream_sync_base_v1:';
+const baseKey = (docName: string) => `${BASE_KEY_PREFIX}${currentUid ?? '-'}:${docName}`;
 
 function loadBase<T>(docName: string): T | null {
   if (!currentUid) return null;
@@ -97,6 +105,9 @@ const WHOLE_DOC_STORAGE_KEY: Record<string, string> = Object.fromEntries(
     .map(([storageKey, v]) => [v.doc, storageKey])
 );
 
+/** 端末にまだ何も保存していない時の、ドキュメント全体の値。 */
+const emptyDoc = (docName: string): unknown => (docName === 'ngSettings' ? DEFAULTS.NG_SETTINGS : []);
+
 // settingsドキュメントのリモートフィールド名 → ローカルストレージキーのマッピング（モジュール定数）
 const SETTINGS_FIELD_TO_KEY: Record<string, string> = Object.fromEntries(
   Object.entries(SYNC_KEY_MAP)
@@ -122,81 +133,82 @@ const debounceTimers: Record<string, number> = {};
 // アクティブなスナップショットリスナーのunsubscribe関数群
 let activeUnsubscribes: Unsubscribe[] = [];
 
-// 自デバイスからの書き込みを無視するためのタイムスタンプ
-const recentWrites: Record<string, number> = {};
-const WRITE_IGNORE_WINDOW_MS = 1000;
+// サーバーの中身を確かめられている doc。つながっていない間は、端末の中の控え（古いことがある）しか
+// 見えないので、合わせることも送ることもしない
+const liveDocs = new Set<string>();
 
-// フィールドレベル更新の蓄積バッファ
-const pendingFields: Record<string, Record<string, unknown>> = {};
+// サーバーに断られた doc。送り直しても同じなので、次にこの端末で変えるまで送らない
+const refusedDocs = new Set<string>();
+
+/** この端末で変えた値を送る。送る前に閉じても、つながらなくても、印が残るので次に確かめられた時に送る。 */
+export function pushToRemote(storageKey: string): void {
+  const docName = SYNC_KEY_MAP[storageKey].doc;
+  markUnsent([storageKey]);
+  refusedDocs.delete(docName);
+  schedulePush(docName);
+}
+
+/** 続けて変えた分をまとめるため、少し待ってから送る。 */
+function schedulePush(docName: string): void {
+  window.clearTimeout(debounceTimers[docName]);
+  debounceTimers[docName] = window.setTimeout(() => push(docName), SYNC_DEBOUNCE_MS);
+}
+
+async function push(docName: string): Promise<void> {
+  const uid = currentUid;
+  if (!uid || !liveDocs.has(docName)) return;
+
+  // 設定は、変えた項目だけを送る（ほかの項目は、ほかの端末で変わっているかもしれない）
+  const keys = docName === 'settings'
+    ? loadUnsent().filter(key => SYNC_KEY_MAP[key]?.field && localStorage.getItem(key) !== null)
+    : [WHOLE_DOC_STORAGE_KEY[docName]];
+  if (keys.length === 0) return;
+
+  const sent = keys.map(key => localStorage.getItem(key));
+  const docRef = doc(db, 'users', uid, 'sync', docName);
+  const stamp = { updatedAt: Date.now(), sourceDeviceId: deviceId, serverUpdatedAt: serverTimestamp() };
+  try {
+    if (docName === 'settings') {
+      const data = Object.fromEntries(keys.map(key => [SYNC_KEY_MAP[key].field, loadStorage(key, null)]));
+      await setDoc(docRef, { data, ...stamp }, { merge: true });
+    } else {
+      // 削除を伝えるため墓標を常に載せる（相手が未対応なら無視されるだけ）。
+      const data = loadStorage(keys[0], emptyDoc(docName));
+      await setDoc(docRef, { data, deleted: getTombstones(docName), ...stamp });
+      if (currentUid === uid) saveBase(docName, data);
+    }
+    // 返事を待つ間にまた変えた物は、印を残す
+    if (currentUid === uid) clearUnsent(keys.filter((key, i) => localStorage.getItem(key) === sent[i]));
+  } catch (err) {
+    refusedDocs.add(docName);
+    console.error(`[Sync] Failed to push ${docName}:`, err);
+  }
+}
 
 /**
- * Firestoreにデータを書き込み（デバウンス付き）
- * field指定時はフィールドレベルで蓄積し、デバウンス後にまとめてupdateDoc
+ * 設定画面の「リセット」「初期化」で、保存してある値を消す前に呼ぶ。
+ * サインインしていれば、開き直した後に、消したことをほかの端末へも伝える。
  */
-export function pushToRemote(uid: string, docName: string, data: unknown, field?: string): void {
-  if (debounceTimers[docName]) {
-    window.clearTimeout(debounceTimers[docName]);
+export function markErased(storageKeys: string[]): void {
+  if (!currentUid) return;
+  markUnsent(storageKeys);
+  // NG は両方の分を足し合わせるので、墓標が無いと戻ってくる
+  if (storageKeys.includes(STORAGE_KEYS.NG_SETTINGS)) {
+    const ids = collectIds('ngSettings', loadStorage(STORAGE_KEYS.NG_SETTINGS, null));
+    addTombstones('ngSettings', diffDeleted(ids, [], Date.now()));
   }
+}
 
-  // フィールドレベルの場合は蓄積
-  if (field) {
-    if (!pendingFields[docName]) pendingFields[docName] = {};
-    pendingFields[docName][field] = data;
+/**
+ * 「初期化」で、前に同期した時の基準と墓標も消す。残っていると、次にサインインした時に「この端末で消した」と
+ * みなして、クラウドの分まで消す。いまサインインしているアカウントの分は、消したことを伝えるために残す。
+ */
+export function forgetSyncRecords(): void {
+  if (!currentUid) localStorage.removeItem(TOMBSTONE_STORAGE_KEY);
+  for (const key of Object.keys(localStorage)) {
+    const isCurrent = currentUid && key.startsWith(`${BASE_KEY_PREFIX}${currentUid}:`);
+    if (key.startsWith(BASE_KEY_PREFIX) && !isCurrent) localStorage.removeItem(key);
   }
-
-  debounceTimers[docName] = window.setTimeout(async () => {
-    try {
-      const docRef = doc(db, 'users', uid, 'sync', docName);
-      const now = Date.now();
-
-      if (field && pendingFields[docName]) {
-        // フィールドレベル更新：蓄積したフィールドをまとめてupdateDoc
-        const updates: Record<string, unknown> = {};
-        for (const [k, v] of Object.entries(pendingFields[docName])) {
-          updates[`data.${k}`] = v;
-        }
-        updates.updatedAt = now;
-        updates.sourceDeviceId = deviceId;
-        updates.serverUpdatedAt = serverTimestamp();
-        delete pendingFields[docName];
-
-        try {
-          await updateDoc(docRef, updates);
-        } catch {
-          // ドキュメントが存在しない場合はsetDocでフル作成
-          const fullData: Record<string, unknown> = {};
-          for (const [k, v] of Object.entries(updates)) {
-            if (k.startsWith('data.')) {
-              fullData[k.slice(5)] = v;
-            }
-          }
-          await setDoc(docRef, {
-            data: fullData,
-            updatedAt: now,
-            sourceDeviceId: deviceId,
-            serverUpdatedAt: serverTimestamp(),
-          });
-        }
-      } else {
-        // ドキュメント全体の書き込み。**送る値は発火時点の最新を読み直す**（呼ばれた時点の値を
-        // 送ると、待っている間に取り込んだ相手の変更を古い値で上書きしてしまう）。
-        // 削除を伝えるため墓標を常に載せる（相手が未対応なら無視されるだけ）。
-        const storageKey = WHOLE_DOC_STORAGE_KEY[docName];
-        const latest = storageKey ? loadStorage<unknown>(storageKey, data) : data;
-        await setDoc(docRef, {
-          data: latest,
-          deleted: getTombstones(docName),
-          updatedAt: now,
-          sourceDeviceId: deviceId,
-          serverUpdatedAt: serverTimestamp(),
-        });
-        saveBase(docName, latest);
-      }
-      recentWrites[docName] = now;
-    } catch (err) {
-      console.error(`[Sync] Failed to push ${docName}:`, err);
-    }
-  }, SYNC_DEBOUNCE_MS);
 }
 
 /**
@@ -261,84 +273,72 @@ export async function uploadInitialData(uid: string): Promise<void> {
   saveStorage(STORAGE_KEYS.AUTH_LAST_SYNC, now);
 }
 
-// ドキュメントごとのローカル変更タイムスタンプ
-const localChangeTimestamps: Record<string, number> = {};
-
-export function setLocalChangeTimestamp(docName: string): void {
-  localChangeTimestamps[docName] = Date.now();
-}
-
-function getLocalChangeTimestamp(docName: string): number {
-  return localChangeTimestamps[docName] || 0;
-}
-
 /**
  * リモートからローカルへのマージ処理。
  * 戻り値 true＝マージ結果がリモートと違う（＝こちらにしか無い変更がある）ので push が要る。
  */
-function mergeRemoteToLocal(
-  docName: string,
-  remoteData: unknown,
-  remoteUpdatedAt: number,
-  remoteDeleted: Tombstone[] = []
-): boolean {
-  const localUpdatedAt = getLocalChangeTimestamp(docName);
+function mergeRemoteToLocal(docName: string, remoteData: unknown, remoteDeleted: Tombstone[]): boolean {
+  const unsent = loadUnsent();
+
+  if (docName === 'settings') {
+    const remote = (remoteData ?? {}) as Record<string, unknown>;
+    let needsPush = false;
+    for (const [field, storageKey] of Object.entries(SETTINGS_FIELD_TO_KEY)) {
+      if (!unsent.includes(storageKey)) {
+        if (field in remote) saveStorage(storageKey, remote[field]);
+      } else if (sameJson(loadStorage(storageKey, null), remote[field])) {
+        clearUnsent([storageKey]);
+      } else {
+        needsPush = true;
+      }
+    }
+    return needsPush;
+  }
+
   // リモートの墓標を自分の墓標へ取り込み、合算した集合でマージ結果から削除分を引く。
   const deleted = tombstoneIdSet(
     isTombstoneDoc(docName) ? addTombstones(docName, remoteDeleted) : []
   );
+  const storageKey = WHOLE_DOC_STORAGE_KEY[docName];
+  const isUnsent = unsent.includes(storageKey);
+  // 同じ物が両方にある時と並び順は、まだ届いていない変更があれば手元を、無ければリモートを優先する
+  const byPriority = <T>(local: T, remote: T): [T, T, number, number] =>
+    isUnsent ? [local, remote, 1, 0] : [remote, local, 1, 0];
 
+  const local = loadStorage<unknown>(storageKey, emptyDoc(docName));
+  let merged: unknown = remoteData;
   switch (docName) {
-    case 'settings': {
-      const remote = remoteData as Record<string, unknown>;
-      for (const [remoteKey, storageKey] of Object.entries(SETTINGS_FIELD_TO_KEY)) {
-        if (remoteKey in remote) {
-          const localVal = loadStorage(storageKey, null);
-          const merged = mergeSettings(localVal, remote[remoteKey], localUpdatedAt, remoteUpdatedAt);
-          saveStorage(storageKey, merged);
-        }
-      }
+    case 'ngSettings':
+      merged = mergeNgSettings(...byPriority(local as NgSettings, remoteData as NgSettings), deleted);
       break;
-    }
-    case 'ngSettings': {
-      const local = loadStorage<NgSettings>(STORAGE_KEYS.NG_SETTINGS, { comments: [], userIds: [] });
-      const remote = remoteData as NgSettings;
-      const merged = mergeNgSettings(local, remote, localUpdatedAt, remoteUpdatedAt, deleted);
-      saveStorage(STORAGE_KEYS.NG_SETTINGS, merged);
-      break;
-    }
     case 'registeredWords': {
-      const local = loadStorage<RegisteredItem[]>(STORAGE_KEYS.REGISTERED_WORDS, []);
       const remote = ((remoteData as RegisteredItem[]) ?? []).filter(w => !deleted.has(w.id));
       const base = loadBase<RegisteredItem[]>(docName);
-      const merged = base
-        ? merge3RegisteredWords(base, local, remote, deleted)
-        : mergeRegisteredWords(local, remote, localUpdatedAt, remoteUpdatedAt, deleted);
-      saveStorage(STORAGE_KEYS.REGISTERED_WORDS, merged);
+      merged = base
+        ? merge3RegisteredWords(base, local as RegisteredItem[], remote, deleted)
+        : mergeRegisteredWords(...byPriority(local as RegisteredItem[], remote), deleted);
       saveBase(docName, remote);
-      return JSON.stringify(merged) !== JSON.stringify(remote);
+      break;
     }
     case 'folders': {
-      const local = loadStorage<FolderItem[]>(STORAGE_KEYS.FOLDERS, []);
       const remote = dropDeletedFolders((remoteData as FolderItem[]) ?? [], deleted);
       const base = loadBase<FolderItem[]>(docName);
       // base が無いとき（この版で初めて同期）: この端末にしか無いフォルダは残し、両方に在る
       // フォルダの中身はリモートに合わせる（旧版の union が元フォルダに残した移動済みワードを掃除する）。
-      const merged = base
-        ? merge3Folders(base, local, remote, deleted)
-        : mergeFoldersWithoutBase(local, remote, deleted);
-      saveStorage(STORAGE_KEYS.FOLDERS, merged);
+      merged = base
+        ? merge3Folders(base, local as FolderItem[], remote, deleted)
+        : mergeFoldersWithoutBase(local as FolderItem[], remote, deleted);
       saveBase(docName, remote);
-      return JSON.stringify(merged) !== JSON.stringify(remote);
-    }
-    case 'searchHistory': {
-      const local = loadStorage<string[]>(STORAGE_KEYS.SEARCH_HISTORY, []);
-      const remote = remoteData as string[];
-      const merged = mergeSearchHistory(local, remote, localUpdatedAt, remoteUpdatedAt);
-      saveStorage(STORAGE_KEYS.SEARCH_HISTORY, merged);
       break;
     }
+    case 'searchHistory':
+      if (isUnsent) merged = mergeSearchHistory(local as string[], remoteData as string[], 1, 0);
+      break;
   }
+  saveStorage(storageKey, merged);
+  // 墓標で引く前のリモートと比べる（消したのにリモートに残っている分も、送って消す）
+  if (!sameJson(merged, remoteData)) return true;
+  clearUnsent([storageKey]);
   return false;
 }
 
@@ -364,44 +364,39 @@ export function onSyncChange(callback: SyncCallback): () => void {
 export function startSyncListeners(uid: string): void {
   stopSyncListeners(); // 既存リスナーをクリア
   currentUid = uid;
+  // このアカウントにサインインした直後は、設定はクラウドの値にそろえ、ほかは手元の分も残して合わせる
+  openUnsent(uid, Object.values(WHOLE_DOC_STORAGE_KEY));
 
   const docNames = ['settings', 'ngSettings', 'registeredWords', 'folders', 'searchHistory'];
 
   for (const docName of docNames) {
     const docRef = doc(db, 'users', uid, 'sync', docName);
-    const unsubscribe = onSnapshot(docRef, (snapshot) => {
-      if (!snapshot.exists()) return;
-
-      const docData = snapshot.data();
-      const sourceDeviceId = docData.sourceDeviceId as string;
-
-      // 自デバイスからの変更は無視
-      if (sourceDeviceId === deviceId) {
-        // ただし、最近の書き込みでなければ処理する（別セッションの可能性）
-        const lastWrite = recentWrites[docName] || 0;
-        if (Date.now() - lastWrite < WRITE_IGNORE_WINDOW_MS) {
-          return;
-        }
+    const unsubscribe = onSnapshot(docRef, { includeMetadataChanges: true }, (snapshot) => {
+      if (snapshot.metadata.fromCache) {
+        liveDocs.delete(docName);
+        return;
       }
+      liveDocs.add(docName);
+      if (snapshot.metadata.hasPendingWrites) return; // 自分の書き込みが届いてから合わせる
 
-      const remoteData = docData.data;
-      const remoteUpdatedAt = docData.updatedAt as number;
-      const remoteDeleted = Array.isArray(docData.deleted) ? (docData.deleted as Tombstone[]) : [];
-
-      // リモートデータをローカルにマージ（削除は墓標で引く）
-      const needsPush = mergeRemoteToLocal(docName, remoteData, remoteUpdatedAt, remoteDeleted);
+      let needsPush = true;
+      if (snapshot.exists()) {
+        const { data, deleted } = snapshot.data();
+        needsPush = mergeRemoteToLocal(docName, data, Array.isArray(deleted) ? (deleted as Tombstone[]) : []);
+      } else {
+        // サーバーにまだ無い（初めてのサインイン）。この端末の分をすべて送る
+        markUnsent(Object.keys(SYNC_KEY_MAP).filter(key => SYNC_KEY_MAP[key].doc === docName));
+      }
       // こちらにしか無い変更（未送信の編集・この端末だけのフォルダ）が残ったら、合わせた結果を返す。
       // 相手の変更は取り込み済みなので上書きにはならない。
-      if (needsPush) {
-        const storageKey = WHOLE_DOC_STORAGE_KEY[docName];
-        if (storageKey) pushToRemote(uid, docName, loadStorage<unknown>(storageKey, []));
-      }
+      if (needsPush && !refusedDocs.has(docName)) schedulePush(docName);
 
       // コールバック通知
       for (const cb of syncCallbacks) {
         cb(docName);
       }
     }, (err) => {
+      liveDocs.delete(docName);
       console.error(`[Sync] Snapshot error for ${docName}:`, err);
     });
 
@@ -419,13 +414,14 @@ export function stopSyncListeners(): void {
   }
   activeUnsubscribes = [];
   currentUid = null;
+  liveDocs.clear();
+  refusedDocs.clear();
 
   // デバウンス中の書き込みをキャンセル（サインアウト後のstale writeを防止）
   for (const timerId of Object.values(debounceTimers)) {
     window.clearTimeout(timerId);
   }
   Object.keys(debounceTimers).forEach(k => delete debounceTimers[k]);
-  Object.keys(pendingFields).forEach(k => delete pendingFields[k]);
 }
 
 /**
