@@ -41,8 +41,9 @@ const LineChart = ({ data, period, language, shown, onPick }: { data: Transition
   if (entries.length === 0) return null;
 
   const W = 320;
-  const H = 120;
-  const PAD = { top: 20, right: 10, bottom: 28, left: 5 };
+  const H = 124;
+  // 上の余白には、いちばん高い点の件数と時刻が入る
+  const PAD = { top: 24, right: 10, bottom: 28, left: 5 };
   const chartW = W - PAD.left - PAD.right;
   const chartH = H - PAD.top - PAD.bottom;
 
@@ -60,6 +61,11 @@ const LineChart = ({ data, period, language, shown, onPick }: { data: Transition
 
   // ピーク地点
   const peak = points.reduce((max, p) => p.count > max.count ? p : max, points[0]);
+
+  // 左右の端の文字は、枠からはみ出すと欠けるので、収まる所まで内側へ寄せる（half は文字の幅の半分。時刻は 21、件数は数字 1 つ 5.5 と「件」8 で見積もる）
+  const inside = (x: number, half: number) => Math.min(Math.max(x, half), W - half);
+  const timeHalf = 10.5;
+  const peakX = inside(peak.x, Math.max(timeHalf, (String(peak.count).length * 5.5 + 8) / 2));
 
   // X軸ラベル（5つ程度）
   const labelStep = Math.max(1, Math.floor(entries.length / 5));
@@ -82,10 +88,10 @@ const LineChart = ({ data, period, language, shown, onPick }: { data: Transition
       {peak.count > 0 && (
         <>
           <circle cx={peak.x} cy={peak.y} r="3" fill="var(--theme-color)" />
-          <text x={peak.x} y={peak.y - 8} textAnchor="middle" fontSize="8" fill="#e7e9ea" fontWeight="bold">
+          <text x={peakX} y={peak.y - 8} textAnchor="middle" fontSize="8" fill="#e7e9ea" fontWeight="bold">
             {peak.count}件
           </text>
-          <text x={peak.x} y={peak.y - 16} textAnchor="middle" fontSize="7" fill="#8b98a5">
+          <text x={peakX} y={peak.y - 16} textAnchor="middle" fontSize="7" fill="#8b98a5">
             {formatTime(peak.from, period)}
           </text>
         </>
@@ -94,7 +100,7 @@ const LineChart = ({ data, period, language, shown, onPick }: { data: Transition
       {/* X軸ラベル */}
       {xLabels.map((e, i) => {
         const idx = entries.indexOf(e);
-        const x = PAD.left + (idx / divisor) * chartW;
+        const x = inside(PAD.left + (idx / divisor) * chartW, timeHalf);
         return (
           <text key={i} x={x} y={H - 4} textAnchor="middle" fontSize="7" fill="#8b98a5">
             {formatTime(e.from, period)}

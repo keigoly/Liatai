@@ -63,7 +63,7 @@ powershell -Command "Start-Process powershell -Verb RunAs -ArgumentList '-NoProf
 - `client/src/views/Settings/Plugins.vue` — プラグイン設定ページ
 
 - **データ取得**: `__NEXT_DATA__` JSON（`pageProps.pageData`）を優先し、フォールバックとしてDOM パース（`#bt`, `#autosr`, `#sr`）
-- **API連携**: Yahoo の `/realtime/api/v1/pagination`（もっと見る）、`/realtime/api/v1/transition`（ポスト数グラフ）
+- **API連携**: Yahoo の `/realtime/api/v1/pagination`（もっと見る）、`/realtime/api/v1/transition`（ポスト数グラフ）、`/realtime/api/v1/toptab/trend`（トレンドの続き）
 - **i18n**: アプリ内は `src/i18n/translations.ts`（ja/en）、Chrome Web Store は `public/_locales/`（ja/en）
 
 ## 開発ルール（Claude Code 向け）

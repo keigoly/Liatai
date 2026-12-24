@@ -70,7 +70,7 @@ Click "Open in new window" to switch from the side panel to an independent windo
 Your settings, saved words, search history, displayed posts, and similar data are stored on this device. Only when you sign in with a Google account does this extension save your email address, name, profile image, settings, saved words, folders, block settings, and search history to Google's cloud service (Firebase) for sync; displayed posts are not synced. This extension does not collect browsing history or cookies, and never sells your data or uses it for ads. See the Privacy Policy for details.
 
 - Changelog
-v2.0.0: Added side-by-side panels, added "Past posts" (up to 30 days back), added "Save displayed posts", added always-on-top for new windows, expanded "Load more" (100 at a time), improved loading and error displays, fixed missing posts, disappearing replies, and inflated new-post counts in busy searches, and removed unused permissions
+v2.0.0: Added side-by-side panels, added "Past posts" (up to 30 days back), added "Save displayed posts", added always-on-top for new windows, expanded trends (top 50) and "Load more" (100 at a time), improved loading and error displays, fixed missing posts, disappearing replies, and inflated new-post counts in busy searches, fixed cut-off labels in the post count graph, and removed unused permissions
 v1.3.3: Search suggestions in the search box (same as Yahoo! Real-time Search; permission requested on first use)
 v1.3.2: Fixed slowdown during long sessions (reduced memory usage), fixed moving words between folders, removing words from folders, and reordering not syncing across devices
 v1.3.1: Added folder sub colors (two-tone labels), fixed sync for saved words and folders, fixed duplicated SNS share section

@@ -15,6 +15,9 @@ interface TrendListProps {
     onRetry: () => void;
 }
 
+/** 開いてすぐ見える分だけ、上から順に現れる動きを付ける。その下は、下へ動かした時に空白にならないよう、すぐに出す。 */
+const ANIMATED_ROWS = 20;
+
 const getRankColor = (rank: number): string => {
     if (rank === 1) return RANK_COLORS[1];
     if (rank === 2) return RANK_COLORS[2];
@@ -85,7 +88,7 @@ export const TrendList = ({ t, trends, isLoading, onTrendClick, onRetry }: Trend
                 <div
                     key={item.rank}
                     onClick={() => onTrendClick(item.keyword)}
-                    className="flex p-3 border-b border-[var(--border-color)] hover:bg-[var(--card-bg-color)] cursor-pointer transition-colors animate-rank-in"
+                    className={`flex p-3 border-b border-[var(--border-color)] hover:bg-[var(--card-bg-color)] cursor-pointer transition-colors ${index < ANIMATED_ROWS ? 'animate-rank-in' : ''}`}
                     style={{ animationDelay: `${index * 0.1}s` }}
                 >
                     {/* ランク */}

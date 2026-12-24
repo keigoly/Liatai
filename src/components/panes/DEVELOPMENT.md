@@ -102,6 +102,7 @@ Yahoo! の決まり（2026-12-23 に実測。公開された仕様ではない�
 - 1 回に 10 件ずつ、新しい順に返る。続きは、前の回の最後の投稿の番号を `oldestTweetId` に入れて取る（最初は空）。
 - `totalResultsAvailable` は、その回の分も含めた残りの件数。最初の応答なら期間全体の件数になる。1 件も無い時は空の配列が返るので、失敗とは見分けられる。
 - グラフの点の件数は、終わった時間帯なら一覧の件数と同じ。左端の点だけは途中の時刻から数えられていて、少なく出る（52 件の点を押すと 403 件あった）。右端には、まだ来ていない時間帯が 0 件で付く。
+- グラフの文字は、枠からはみ出した分が欠ける。端の文字は、点の位置を変えずに、収まる所まで内側へ寄せてある。
 - さかのぼれるのは 30 日前まで（公式ヘルプでは「過去1か月以内」）。古い日ほど減ることは無く、4 つの語で日ごとの件数を見ると、30 日の間ほぼ同じだった。
 - 件数は語でまったく違う。1 日分で「盆栽」は約 400 件、「ラーメン」は約 3 万件、「おはよう」は約 15 万件。「地震」は 2,500 件の日も、6 万 4 千件の日もあった。
 - 1,000 件をまとめて取っても（続けて 105 回・約 20 秒）、断られなかった。断られた時は、失敗の表示が出て、続きから取り直せる。
@@ -228,7 +229,7 @@ Yahoo! の決まり（2026-12-23 に実測。公開された仕様ではない�
 - `src/components/Header.tsx` … 「×」と「新しいウィンドウで開く」（並んでいる時は、並びごと開く）
 - `src/utils/newWindow.ts`・`src/utils/newWindowSize.ts` … 新しいウィンドウと最前面のしくみ、その大きさ（大きさは `tests/newWindowSize.test.ts`）
 - `src/components/AppWindow.tsx`・`src/components/OnTopSwitch.tsx` … 土台に出す画面と、「最前面」の切り替え
-- `src/hooks/useYahooTrends.ts` … 全画面で使うトレンド
+- `src/hooks/useYahooTrends.ts`・`src/utils/trends.ts` … 全画面で使うトレンド（50 位まで）。1〜20 位はパソコン向けの画面から（順位の上下の印が付く）、その下は `/realtime/api/v1/toptab/trend` から取り（100 位まであるが、印は「急上昇」だけ）、つなげて出す。1〜20 位は、続きを待たずに出す。片方だけ取れない時は、その分だけ前の物を使い（15 分まで）、まだ無ければ取れた方だけで出す。つなぎ方は `tests/trends.test.ts`
 - `src/hooks/useTweets.ts`・`src/utils/tweetList.ts` … Yahoo! の一覧（新着を上へ、「もっと見る」の続きを下へ足す。足し方は `tests/tweetList.test.ts`）
 - `src/components/search/PastControls.tsx`・`src/components/search/PastFeed.tsx`・`src/hooks/usePastPosts.ts` … 過去のポスト（日時を決める小窓と操作・一覧・取得）。期間の計算は `src/utils/period.ts`（`tests/period.test.ts`）、足し方は `src/utils/pastList.ts`（`tests/pastList.test.ts`）
 - `src/lib/postLog.ts`・`src/components/SavedPosts.tsx`・`src/components/search/AskToSave.tsx` … 表示したポストの保存（書く・読む・書き出す・読み込む・消す）と、設定の中の操作、保存するかを尋ねる所。語の揃え方とファイルの行の読み方は `tests/postLog.test.ts`
