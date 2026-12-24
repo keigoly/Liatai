@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { appendOlder, oldestIdOf, prependNewer } from '../src/utils/tweetList.ts';
+import { appendOlder, newestOf, oldestIdOf, prependNewer } from '../src/utils/tweetList.ts';
 import type { Tweet, TweetList } from '../src/types/index';
 
 const tweet = (n: number, extra: Partial<Tweet> = {}): Tweet => ({
@@ -48,6 +48,13 @@ test('prependNewer: 溜めてあった分に前のベストポストが混ざっ
   const next = prependNewer(list([best(5), tweet(20)]), [best(7), tweet(40), best(6), tweet(30)], 50);
   assert.deepEqual(ids(next), [7, 40, 6, 30, 5, 20]);
   assert.deepEqual(bests(next), [7]);
+});
+
+test('newestOf: 返信も、ふつうの投稿も、新しい方から残す', () => {
+  const reply = (n: number) => tweet(n, { replyTo: '@someone' });
+  const posts = [tweet(40), tweet(20), tweet(10), reply(30), reply(5)];
+  assert.deepEqual(newestOf(posts, 3).map((t) => t.id), ['40', '30', '20']);
+  assert.equal(newestOf(posts, 5), posts);
 });
 
 test('appendOlder: 続きを下に足す。ベストポストとして出してある投稿は、もう一度出さない', () => {

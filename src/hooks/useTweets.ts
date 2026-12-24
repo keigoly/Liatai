@@ -5,7 +5,7 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import { logPosts } from '../lib/postLog';
 import { fetchRealtimeTweets, fetchMoreTweets, fetchOlderTweets, fetchTweetsAtTime } from '../services/realtimeService';
 import { sortNewestFirst, isRelevantToKeyword } from '../utils/helpers';
-import { appendOlder, oldestIdOf, prependNewer } from '../utils/tweetList';
+import { appendOlder, newestOf, oldestIdOf, prependNewer } from '../utils/tweetList';
 import { DEFAULTS, FEED_PAUSED_MS, LOAD_MORE_COUNT, REALTIME_TIMEOUT_MS } from '../constants/index';
 import type { Tweet, TweetList, NgSettings } from '../types/index';
 
@@ -87,8 +87,11 @@ export function useTweets({
         pendingRef.current = pendingTweets;
         pendingIdsRef.current = new Set(pendingTweets.map(t => t.id));
     }, [pendingTweets]);
-    /** 一覧か、溜めている新着に、もう入っている。 */
-    const isKnown = useCallback((t: Tweet) => tweetIdsRef.current.has(t.id) || pendingIdsRef.current.has(t.id), []);
+    // 前の応答に入っていた投稿。一覧から落とした分（返信は後ろに並ぶので、先に落ちる）も、しばらくは次の応答に入り続ける。
+    // 覚えておかないと、また新着と数えてしまい、古い返信が先頭に戻ってくる・件数が増える・同じ投稿を保存し直す
+    const lastIdsRef = useRef<Set<string>>(new Set());
+    /** もう受け取っている。 */
+    const isKnown = useCallback(({ id }: Tweet) => tweetIdsRef.current.has(id) || pendingIdsRef.current.has(id) || lastIdsRef.current.has(id), []);
 
     const clearPending = useCallback(() => {
         setPendingTweets(NO_TWEETS); // 毎回新しい配列にすると、新着が無い更新でも描き直してしまう
@@ -116,8 +119,7 @@ export function useTweets({
     // 捨てられる）。件数は別に数えて表示する。上限なしで溜めると、スクロールしたまま
     // 置いておく間ずっと配列が伸び、毎回の重複判定とソートも全件に走ってメモリと CPU を
     // 食い続けていた（1 秒更新で 6 分放置すると 1 万件超・ヒープ約 3 倍）。
-    const queuePending = useCallback((allNew: Tweet[], isSplit: boolean) => {
-        const uniqueNew = allNew.filter(t => !isKnown(t));
+    const queuePending = useCallback((uniqueNew: Tweet[], isSplit: boolean) => {
         if (uniqueNew.length === 0) return;
         for (const t of uniqueNew) pendingIdsRef.current.add(t.id);
         const max = keepCount.current;
@@ -127,9 +129,9 @@ export function useTweets({
             const pendingIds = new Set(prevPending.map(t => t.id));
             const add = uniqueNew.filter(t => !pendingIds.has(t.id));
             if (add.length === 0) return prevPending;
-            return sortNewestFirst([...add, ...prevPending]).slice(0, max);
+            return sortNewestFirst(newestOf([...add, ...prevPending], max));
         });
-    }, [isKnown]);
+    }, []);
 
     const loadTweets = useCallback(async (isBackground = false, targetKeyword?: string) => {
         const query = targetKeyword || searchKeyword;
@@ -169,9 +171,13 @@ export function useTweets({
             }
 
             const initialList = (effectiveBest ? [effectiveBest, ...sortedTimeline] : sortedTimeline).slice(0, DEFAULTS.MAX_TWEETS);
-            if (isLogging) {
-                // 自動更新では同じ投稿が何度も届くので、初めて届いた分だけを保存する
-                void logPosts(query, isBackground ? initialList.filter(t => !isKnown(t)) : initialList);
+            // 初めて届いた分。自動更新では、同じ投稿が何度も届く
+            const arrived = isBackground ? initialList.filter(t => !isKnown(t)) : initialList;
+            if (isLogging) void logPosts(query, arrived);
+            if (!isBackground || initialList.length > 0) {
+                // ベストポストは、出す番でない間も覚えておく（まだ出していないものは、出す時に初めて届いたことにする）
+                const shownBest = best && isKnown(best) ? [best] : [];
+                lastIdsRef.current = new Set([...shownBest, ...initialList].map(t => t.id));
             }
 
             if (isReplacing && isScrolled) {
@@ -180,13 +186,12 @@ export function useTweets({
                 setPendingCount(initialList.length);
             } else if (isAppending) {
                 // 新着だけを足す。ベストポストの更新も、リロードせず、他の新着と一緒に上から自然に流す
-                const newBest = effectiveBest ? [effectiveBest] : [];
-
                 if (isScrolled) {
-                    queuePending([...newBest, ...sortedTimeline], isSplit);
+                    queuePending(arrived, isSplit);
                 } else {
                     // 自分で先頭へ戻った時は、溜めたままの分も一緒に出す（出さないと、間が抜ける）
-                    const newer = [...newBest, ...sortNewestFirst([...sortedTimeline, ...pendingRef.current])];
+                    const newBest = effectiveBest ? [effectiveBest] : [];
+                    const newer = [...newBest, ...sortNewestFirst([...arrived, ...pendingRef.current])];
                     addNewer(newer, isSplit || isPendingSplit.current);
                 }
             } else {

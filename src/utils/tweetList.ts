@@ -13,6 +13,10 @@ export const withoutKnown = (incoming: Tweet[], known: Tweet[]): Tweet[] => {
   });
 };
 
+/** 新しい方から max 件だけ残す。並べた後の一覧を後ろから落とすと、後ろに並ぶ返信ばかりが先に落ちる。 */
+export const newestOf = (tweets: Tweet[], max: number): Tweet[] =>
+  tweets.length <= max ? tweets : [...tweets].sort((a, b) => b.createdAt - a.createdAt).slice(0, max);
+
 const demoteBest = (t: Tweet): Tweet => (t.isBest ? { ...t, isBest: false, wasBest: true } : t);
 
 /**
