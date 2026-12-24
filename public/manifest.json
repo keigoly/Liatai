@@ -7,8 +7,6 @@
   "default_locale": "ja",
   "permissions": [
     "sidePanel",
-    "windows",
-    "tabs",
     "identity",
     "unlimitedStorage"
   ],
