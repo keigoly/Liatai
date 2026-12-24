@@ -10,7 +10,7 @@ import { useTweets } from '../../hooks/useTweets';
 import type { YahooTrendsState } from '../../hooks/useYahooTrends';
 import { BACK_TO_TOP, PANES } from '../../constants/index';
 import type { Language, TranslationKey } from '../../i18n/translations';
-import type { PaneState, PostPeriod, TabType, Tweet, ViewType } from '../../types/index';
+import type { HomeTabType, PaneState, PostPeriod, TabType, Tweet, ViewType } from '../../types/index';
 import type { PanePatch } from '../../utils/panes';
 import { PostListSkeleton } from '../common';
 import { Header } from '../Header';
@@ -168,6 +168,12 @@ export const Pane = ({
     yahooTrends.load();
   };
 
+  /** ホームのタブを替える。3 つのタブは同じ入れ物を使うので、戻さないと、前のタブで下げた所から始まる。 */
+  const changeHomeTab = (tab: HomeTabType) => {
+    scrollRef.current?.scrollTo({ top: 0 });
+    onChange({ homeTab: tab });
+  };
+
   /** トレンドの一番下から、上位へ戻る。「視差効果を減らす」設定では、一度で戻る。 */
   const backToTop = () => {
     const isInstant = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -198,7 +204,7 @@ export const Pane = ({
         language={language}
         currentView={view}
         homeTab={homeTab}
-        setHomeTab={(tab) => onChange({ homeTab: tab })}
+        setHomeTab={changeHomeTab}
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         inputValue={inputValue}
