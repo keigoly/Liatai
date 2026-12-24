@@ -2,3 +2,5 @@
 // 共通コンポーネントのエクスポート
 
 export { RelativeTime } from './RelativeTime';
+export { LoadFailed, NoticeButton } from './Notice';
+export { PostListSkeleton, TrendListSkeleton } from './Skeleton';

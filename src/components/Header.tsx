@@ -1,13 +1,18 @@
 // src/components/Header.tsx
 import { useState, useRef, useEffect } from 'react';
 import { useAutoAnimate } from '@formkit/auto-animate/react';
-import type { TranslationKey } from '../i18n/translations';
-import type { ViewType, HomeTabType, TabType } from '../types/index';
+import type { Language, TranslationKey } from '../i18n/translations';
+import type { ViewType, HomeTabType, PostPeriod, TabType } from '../types/index';
 import { useSuggest } from '../hooks/useSuggest';
+import { hasOnTopSwitch, openNewWindow, setSearchParams } from '../utils/newWindow';
+import { newWindowSize } from '../utils/newWindowSize';
 import { buildAssistItems } from '../utils/searchAssist';
+import { OnTopSwitch } from './OnTopSwitch';
+import { PastControls } from './search/PastControls';
 
 interface HeaderProps {
   t: (key: TranslationKey) => string;
+  language: Language;
   currentView: ViewType;
   homeTab: HomeTabType;
   setHomeTab: (tab: HomeTabType) => void;
@@ -24,11 +29,22 @@ interface HeaderProps {
   onRemoveHistory: (word: string) => void;
   onSuggestionClick: (word: string) => void;
   onClearAllHistory: () => void;
+  /** 検索中の語（検索欄に打ちかけの語ではない）。 */
+  keyword: string;
+  /** 過去のポストを見ている時の期間。 */
+  period?: PostPeriod;
+  /** 過去のポストを見る期間を変える（渡さなければ最新に戻る）。過去を見られない所では渡さない。 */
+  onPeriodChange?: (period?: PostPeriod) => void;
   isSyncMode?: boolean;  // 録画リプレイ中: ホーム非表示・検索ロック
+  /** いま横に並んでいる、同じ画面の数。 */
+  paneCount: number;
+  /** この画面を閉じる。渡さない時は「×」を出さない。 */
+  onClose?: () => void;
 }
 
 export const Header = ({
   t,
+  language,
   currentView,
   homeTab,
   setHomeTab,
@@ -45,7 +61,12 @@ export const Header = ({
   onRemoveHistory,
   onSuggestionClick,
   onClearAllHistory,
+  keyword,
+  period,
+  onPeriodChange,
   isSyncMode = false,
+  paneCount,
+  onClose,
 }: HeaderProps) => {
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const searchContainerRef = useRef<HTMLDivElement>(null);
@@ -76,8 +97,23 @@ export const Header = ({
 
   const showAutoRefresh = (currentView === 'home' && homeTab === 'trends') || currentView === 'search';
 
+  const [isOpening, setIsOpening] = useState(false);
+  const openWindow = async () => {
+    const params = new URLSearchParams({ popup: 'true' });
+    // 現在の検索キーワードをURLパラメータに含める。横に並んでいる時は、保存してある並びごと開く
+    if (paneCount === 1) setSearchParams(params, inputValue, period);
+    setIsOpening(true);
+    try {
+      await openNewWindow(params, newWindowSize(paneCount, window.innerWidth, screen.availHeight), paneCount);
+    } catch (error) {
+      console.error('新しいウィンドウを開けませんでした', error);
+    }
+    setIsOpening(false);
+  };
+
   return (
-    <header className="flex-shrink-0 bg-[var(--bg-color)] border-b border-[var(--border-color)] z-20 relative transition-colors duration-300">
+    // 日時を決める小窓（form）を開いている間は、「最新のポストへ」や、投稿のメニューのボタンより手前に出す
+    <header className="flex-shrink-0 bg-[var(--bg-color)] border-b border-[var(--border-color)] z-20 has-[form]:z-[60] relative transition-colors duration-300">
 
       {/* 上段: ホームアイコンと検索窓 */}
       <div className="flex items-center gap-3 p-3">
@@ -221,6 +257,12 @@ export const Header = ({
             {t('search')}
           </button>
         )}
+
+        {onClose && (
+          <button onClick={onClose} title={t('closePane')} aria-label={t('closePane')} className="flex-shrink-0 -mx-1 p-1.5 rounded-full text-gray-400 hover:text-white hover:bg-[var(--card-bg-color)] transition-colors">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+          </button>
+        )}
       </div>
 
       {/* 下段: タブ切り替え（録画リプレイ中は常にフィルタタブのみ表示） */}
@@ -242,34 +284,19 @@ export const Header = ({
 
       {/* 更新情報バー（録画リプレイ中は非表示） */}
       {!isSyncMode && (
-      <div className="flex justify-between items-center px-4 py-1 bg-[var(--card-bg-color)] border-b border-[var(--border-color)] text-xs text-gray-400">
-        <span>{currentView === 'home' && homeTab === 'trends' ? trendUpdateTime : ''}</span>
+      <div className="relative flex justify-between items-center gap-2 px-4 py-1 bg-[var(--card-bg-color)] border-b border-[var(--border-color)] text-xs text-gray-400 [container-type:inline-size]">
+        {currentView === 'search' && onPeriodChange
+          ? <PastControls t={t} language={language} keyword={keyword} period={period} onChange={onPeriodChange} />
+          : <span className="truncate">{currentView === 'home' && homeTab === 'trends' ? trendUpdateTime : ''}</span>}
 
         {showAutoRefresh && (
-          <div className="flex items-center gap-3">
+          <div className="flex-shrink-0 flex items-center gap-3">
             {/* 新しいウィンドウで開くボタン（サイドパネルのみ表示） */}
             {!window.location.search.includes('popup=true') && (
               <button
-                onClick={() => {
-                  // 現在の検索キーワードをURLパラメータに含める
-                  const params = new URLSearchParams({ popup: 'true' });
-                  const currentInput = document.querySelector<HTMLInputElement>('input[type="text"]');
-                  if (currentInput?.value) params.set('q', currentInput.value);
-                  const popupHeight = Math.min(screen.availHeight - 40, 1200);
-
-                  if (typeof chrome !== 'undefined' && chrome.windows) {
-                    chrome.windows.create({
-                      url: chrome.runtime.getURL(`index.html?${params.toString()}`),
-                      type: 'popup',
-                      width: 420,
-                      height: popupHeight,
-                    });
-                    window.close();
-                  } else {
-                    window.open(`${window.location.pathname}?${params.toString()}`, '_blank', `width=420,height=${popupHeight},popup=true`);
-                  }
-                }}
-                className="p-1.5 rounded-full hover:bg-[var(--bg-color)] transition-colors text-gray-400 hover:text-[var(--theme-color)]"
+                onClick={() => void openWindow()}
+                disabled={isOpening}
+                className="p-1.5 rounded-full hover:bg-[var(--bg-color)] transition-colors text-gray-400 hover:text-[var(--theme-color)] disabled:animate-pulse"
                 title={t('openInNewWindow')}
               >
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -279,15 +306,20 @@ export const Header = ({
               </button>
             )}
 
-            {/* 自動更新スイッチ */}
+            {/* 最前面スイッチ（新しいウィンドウのみ表示） */}
+            {hasOnTopSwitch && <OnTopSwitch t={t} paneCount={paneCount} />}
+
+            {/* 自動更新スイッチ（過去のポストは更新されないので、見ている間は出さない） */}
+            {!period && (
             <label className="flex items-center cursor-pointer">
               <div className="relative">
                 <input type="checkbox" className="sr-only" checked={autoRefresh} onChange={(e) => setAutoRefresh(e.target.checked)} />
                 <div className={`block w-8 h-5 rounded-full transition-colors ${autoRefresh ? 'bg-[var(--theme-color)]' : 'bg-gray-600'}`}></div>
                 <div className={`dot absolute left-1 top-1 bg-white w-3 h-3 rounded-full transition-transform ${autoRefresh ? 'transform translate-x-3' : ''}`}></div>
               </div>
-              <span className="ml-2">{t('autoRefresh')}</span>
+              <span className="ml-2 whitespace-nowrap">{t('autoRefresh')}</span>
             </label>
+            )}
           </div>
         )}
       </div>

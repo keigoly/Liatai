@@ -86,9 +86,15 @@ export const STORAGE_KEYS = {
     REGISTERED_PANEL_TAB: 'sidestream_registered_panel_tab',
     GRAPH_DEFAULT_PERIOD: 'sidestream_settings_graphDefaultPeriod',
     BEST_POST_INTERVAL: 'sidestream_settings_bestPostInterval',
+    // 新しいウィンドウを最前面で開くか（ディスプレイの大きさなどで変わるので、このデバイスだけに保存する）
+    ALWAYS_ON_TOP: 'sidestream_settings_alwaysOnTop',
+    // 表示したポストを保存するか（保存する場所がこのデバイスなので、設定もこのデバイスだけに保存する）
+    SAVE_POSTS: 'sidestream_settings_savePosts',
     DEVICE_ID: 'sidestream_device_id',
     AUTH_LAST_SYNC: 'sidestream_auth_last_sync',
     WELCOME_COMPLETED: 'sidestream_welcome_completed',
+    // 横に並べた画面と、それぞれの検索ワード（このデバイスだけに保存する）
+    PANES: 'sidestream_panes',
 } as const;
 
 // ストレージキー → Firestoreドキュメントのマッピング
@@ -124,6 +130,8 @@ export const DEFAULTS: {
     MAX_HISTORY: number;
     GRAPH_DEFAULT_PERIOD: GraphPeriod;
     BEST_POST_INTERVAL: number;
+    ALWAYS_ON_TOP: boolean;
+    SAVE_POSTS: boolean | null;
 } = {
     LANGUAGE: 'ja',
     AUTO_REFRESH: true,
@@ -138,7 +146,67 @@ export const DEFAULTS: {
     MAX_HISTORY: 20,
     GRAPH_DEFAULT_PERIOD: '6h',
     BEST_POST_INTERVAL: 300000, // 5分
+    ALWAYS_ON_TOP: true,
+    SAVE_POSTS: null, // まだ選んでいない。最初の検索で選んでもらい、「保存する」を選ぶまでは保存しない
 };
+
+/** 「もっと見る」を 1 回押した時に足す件数。 */
+export const LOAD_MORE_COUNT = 100;
+
+// ========== 過去のポスト ==========
+export const PAST = {
+    DAYS: 30,                 // Yahoo! でさかのぼれる日数
+    FIRST_COUNT: 50,          // 日時を決めた時に、まず出す件数
+    BULK_COUNT: 1000,         // 残りをまとめて読み込む時に、1 回押すごとに足す件数の上限
+    BLOCK_SIZE: 100,          // 一覧を描き直す単位
+    REQUEST_SPACING_MS: 200,  // 続けて取る時に、これより詰めて頼まない
+} as const;
+
+// ========== 表示したポストの保存 ==========
+export const POST_LOG = {
+    FORMAT: 'riatai-posts',   // 書き出したファイルの 1 行目に入れる、形式の名前
+    VERSION: 1,               // 書き出す項目の意味を変えたら上げる（前の版のファイルも、読めるようにしておく）
+    MAX_POSTS: 1_000_000,     // これを超えたら、古いポストから消す
+    POST_BYTES: 900,          // 1 件が使う容量の目安（2026-12-24 に、実物と同じ大きさの 10 万件で実測）
+    BATCH_SIZE: 1000,         // 書き出し・読み込みで、1 回に扱う件数
+} as const;
+
+// ========== 通信 ==========
+/** Yahoo!リアルタイム検索の応答を待つ上限。過ぎたら失敗として扱い、読み込み中の表示を終わらせる。 */
+export const REALTIME_TIMEOUT_MS = 20000;
+
+/** 表示していない間はトレンドを取り直さないので、これより古くなっていたら、次に表示する時に取り直す。 */
+export const TRENDS_STALE_MS = 60000;
+
+// ========== 画面（横に並べる、同じ画面の 1 つ分） ==========
+export const PANES = {
+    MAX: 6,                   // 並べられる数の上限
+    WIDTH_PX: 360,            // 1 画面の元の幅（サイドパネルの最小の幅）。これがもう 1 つ入る所まで引っ張ると「＋」が出る
+    MAX_WIDTH_PX: 450,        // 1 画面の幅の上限
+    MIN_ADD_PX: 280,          // 枠をそこまで広げられない時に、足した画面がこれより細くなるなら「＋」を出さない
+    MIN_KEEP_PX: 250,         // 並べた画面がこれより細くなったら、右端から隠す
+    MIN_LAYOUT_PX: 345,       // 中身をふつうの大きさで並べる、いちばん狭い幅。これより狭い場所には、全体を縮めて収める
+    ADD_PX: 72,               // 「＋」を置くために、画面の右にいつも残す幅
+    MIN_GAP_PX: 28,           // 案内の文字が入る幅。これより細い残りは、画面を広げて埋める
+    EDGE_PX: 24,              // 枠を広げ切る、これだけ手前で「＋」を出す（広げられる幅の見込みが外れても、届くように）
+    SETTLE_DELAY_MS: 180,     // 幅が変わらなくなってから、止まったとみなすまでの時間
+    SETTLE_MS: 220,           // 画面を足した・閉じた時などに、ちょうど収まる幅へ揃える動きの長さ
+    REFRESH_SPACING_MS: 1000, // 全画面を合わせた Yahoo! への自動更新が、この間隔より詰まらないようにする
+    INITIAL_STAGGER_MS: 400,  // 開いた直後に全画面が同時に取りに行かないためのずらし
+} as const;
+
+// ========== 新しいウィンドウ ==========
+export const NEW_WINDOW = {
+    WIDTH_PX: 420,            // 1 画面で開く時の幅
+    MAX_HEIGHT_PX: 1200,
+    // 最前面のウィンドウは、Chrome が大きさを抑える。開く時はディスプレイの面積の 4 分の 1 まで、手で広げる時は縦横それぞれ 8 割まで
+    ON_TOP_AREA_RATIO: 0.25,
+    ON_TOP_SIDE_RATIO: 0.8,
+    ON_TOP_FRAME_PX: 34,      // 最前面のウィンドウの上の帯。面積には、これも入る
+    ON_TOP_HEIGHT_PX: 640,    // 面積が足りない時に、幅を譲ってでも残す高さ
+    ON_TOP_MIN_HEIGHT_PX: 400, // 並べた画面が入りきらなくなっても残す高さ
+    SWAP_MS: 300,             // 最前面のウィンドウとふつうのウィンドウを入れ替える時に、出てくる方が出きるのを待つ時間
+} as const;
 
 // ========== ランクカラー ==========
 export const RANK_COLORS = {

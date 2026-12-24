@@ -1,19 +1,24 @@
 // src/hooks/useTweets.ts
 // ツイート取得・管理フック
 
-import { useState, useRef, useCallback, useEffect } from 'react';
-import { fetchRealtimeTweets, fetchMoreTweets, fetchTweetsAtTime } from '../services/realtimeService';
+import { useState, useRef, useCallback, useEffect, useEffectEvent } from 'react';
+import { logPosts } from '../lib/postLog';
+import { fetchRealtimeTweets, fetchMoreTweets, fetchOlderTweets, fetchTweetsAtTime } from '../services/realtimeService';
 import { sortNewestFirst, isRelevantToKeyword } from '../utils/helpers';
-import { DEFAULTS } from '../constants/index';
-import type { Tweet, NgSettings } from '../types/index';
+import { appendOlder, newestOf, oldestIdOf, prependNewer, restartFrom, withoutKnown } from '../utils/tweetList';
+import { DEFAULTS, LOAD_MORE_COUNT, REALTIME_TIMEOUT_MS } from '../constants/index';
+import type { Tweet, TweetList, NgSettings } from '../types/index';
 
 export interface UseTweetsState {
     tweets: Tweet[];
-    pendingTweets: Tweet[];
-    /** スクロール中に届いた新着の件数（pendingTweets は最新 MAX_TWEETS 件しか持たない）。 */
+    /** スクロール中に届いた新着の件数。 */
     pendingCount: number;
     isTweetLoading: boolean;
+    /** 最初の読み込みに失敗した（0 件だったのとは区別する）。取れたら false に戻る。 */
+    loadFailed: boolean;
     isLoadingMore: boolean;
+    /** 「もっと見る」の途中で取れなくなった。もう一度呼べば、続きから取る。 */
+    loadMoreFailed: boolean;
     hasMoreTweets: boolean;
     bestPostUpdatedAt: number;
     fullRefreshKey: number;
@@ -31,7 +36,14 @@ interface UseTweetsProps {
     scrollContainerRef: React.RefObject<HTMLDivElement | null>;
     setIsScrolled: (value: boolean) => void;
     bestPostInterval: number;
+    /** 表示した投稿を、このデバイスに保存する（設定で切れる）。 */
+    isLogging: boolean;
+    /** 設定が「保存する」になっている。 */
+    savesPosts: boolean;
 }
+
+const NO_TWEETS: Tweet[] = [];
+const EMPTY_LIST: TweetList = { tweets: NO_TWEETS, hasMore: true };
 
 export function useTweets({
     searchKeyword,
@@ -39,61 +51,100 @@ export function useTweets({
     scrollContainerRef,
     setIsScrolled,
     bestPostInterval,
+    isLogging,
+    savesPosts,
 }: UseTweetsProps): UseTweetsState {
-    const [tweets, setTweets] = useState<Tweet[]>([]);
-    const [pendingTweets, setPendingTweets] = useState<Tweet[]>([]);
+    const [list, setList] = useState<TweetList>(EMPTY_LIST);
+    const { tweets, hasMore: hasMoreTweets } = list;
     const [pendingCount, setPendingCount] = useState(0);
     const [isTweetLoading, setIsTweetLoading] = useState(false);
+    const [loadFailed, setLoadFailed] = useState(false);
     const [isLoadingMore, setIsLoadingMore] = useState(false);
-    const [hasMoreTweets, setHasMoreTweets] = useState(true);
+    const [loadMoreFailed, setLoadMoreFailed] = useState(false);
     const [bestPostUpdatedAt, setBestPostUpdatedAt] = useState<number>(0);
     const [fullRefreshKey, setFullRefreshKey] = useState(0);
     const lastBestPostTime = useRef<number>(0);
     const currentPage = useRef<number>(1); // 現在のページ（1 = 最初の20件）
-    // tweets の最新IDセットを ref で追跡（setPendingTweets 内での stale closure 回避）
+    // 何回目の検索か。語を変えた後に、前の検索の応答が遅れて届いても混ぜないために使う
+    const searchSeq = useRef(0);
+    // 一覧に残す件数。「もっと見る」で出した分だけ増やし、新着が届いても、出した分を消さない
+    const keepCount = useRef(DEFAULTS.MAX_TWEETS);
+    // スクロール中に溜めている新着。画面に出すのは件数だけなので、描き直しを待たずに書き換える
+    // （state にすると、届いてから描き直すまでの間に「最新のポストへ」を押した時、届いた分が消える）
+    const pending = useRef(NO_TWEETS);
+    // 溜めている新着と一覧の間が抜けている（取り切れないほど届いた・更新が止まっていた・溜め切れなかった）
+    const isPendingSplit = useRef(false);
+    // 何回目の「もっと見る」か。一覧を作り直した時にも進め、前の一覧の続きが遅れて届いても混ぜない
+    const moreSeq = useRef(0);
+    // tweets の最新IDセットを ref で追跡（応答を受け取った時に、いまの一覧と比べる）
     const tweetIdsRef = useRef<Set<string>>(new Set());
     useEffect(() => {
         tweetIdsRef.current = new Set(tweets.map(t => t.id));
     }, [tweets]);
-    const pendingIdsRef = useRef<Set<string>>(new Set());
-    useEffect(() => {
-        pendingIdsRef.current = new Set(pendingTweets.map(t => t.id));
-    }, [pendingTweets]);
+    // 前の応答に入っていた投稿（一覧に出さなかった分も）。次の応答にも、ほとんどが入っている。
+    // 覚えておかないと、一覧から落とした分をまた新着と数えたり、応答どうしが繋がっているのに、間が抜けたと間違えたりする
+    const lastIdsRef = useRef<Set<string>>(new Set());
+    /** もう受け取っている。 */
+    const isKnown = useCallback(({ id }: Tweet) => tweetIdsRef.current.has(id) || lastIdsRef.current.has(id) || pending.current.some(t => t.id === id), []);
+
+    // 「保存する」を選んだ時に、もう受け取っている分も保存する（この後の分は、届くたびに保存する）
+    const logReceived = useEffectEvent(() => { if (isLogging) void logPosts(searchKeyword, [...tweets, ...pending.current]); });
+    useEffect(() => { if (savesPosts) logReceived(); }, [savesPosts]);
 
     const clearPending = useCallback(() => {
-        setPendingTweets([]);
+        pending.current = NO_TWEETS;
+        isPendingSplit.current = false;
         setPendingCount(0);
     }, []);
 
-    // スクロール中の新着を溜める。**持つのは最新 MAX_TWEETS 件だけ**（合流時にそれ以上は
+    // 「もっと見る」を押す前の状態に戻す（読み込み中なら止める）。一覧を作り直す時に呼ぶ
+    const resetLoadMore = useCallback(() => {
+        moreSeq.current++;
+        keepCount.current = DEFAULTS.MAX_TWEETS;
+        setIsLoadingMore(false);
+        setLoadMoreFailed(false);
+    }, []);
+
+    // 新着を一覧の上に足す。一覧との間が抜けている時は、新着だけの一覧に作り直す
+    const addNewer = useCallback((newer: Tweet[], isSplit: boolean) => {
+        if (isSplit) resetLoadMore();
+        const max = keepCount.current;
+        setList(prev => (isSplit ? restartFrom : prependNewer)(prev, newer, max));
+        clearPending();
+    }, [resetLoadMore, clearPending]);
+
+    // スクロール中の新着を溜める。**持つのは一覧に残す件数まで**（合流時にそれ以上は
     // 捨てられる）。件数は別に数えて表示する。上限なしで溜めると、スクロールしたまま
     // 置いておく間ずっと配列が伸び、毎回の重複判定とソートも全件に走ってメモリと CPU を
     // 食い続けていた（1 秒更新で 6 分放置すると 1 万件超・ヒープ約 3 倍）。
-    const queuePending = useCallback((allNew: Tweet[]) => {
-        const uniqueNew = allNew.filter(t => !tweetIdsRef.current.has(t.id) && !pendingIdsRef.current.has(t.id));
-        if (uniqueNew.length === 0) return;
-        for (const t of uniqueNew) pendingIdsRef.current.add(t.id);
-        setPendingCount(c => c + uniqueNew.length);
-        setPendingTweets(prevPending => {
-            const pendingIds = new Set(prevPending.map(t => t.id));
-            const add = uniqueNew.filter(t => !pendingIds.has(t.id));
-            if (add.length === 0) return prevPending;
-            return sortNewestFirst([...add, ...prevPending]).slice(0, DEFAULTS.MAX_TWEETS);
-        });
+    const queuePending = useCallback((arrived: Tweet[], isSplit: boolean) => {
+        const waiting = isSplit ? NO_TWEETS : pending.current; // 間が抜けている時は、前に溜めた分とも繋がらない
+        const added = withoutKnown(arrived, waiting);
+        const max = keepCount.current;
+        if (isSplit || added.length + waiting.length > max) isPendingSplit.current = true;
+        pending.current = sortNewestFirst(newestOf([...added, ...waiting], max));
+        setPendingCount(c => c + added.length);
     }, []);
 
     const loadTweets = useCallback(async (isBackground = false, targetKeyword?: string) => {
         const query = targetKeyword || searchKeyword;
         if (!query) return;
+        const seq = isBackground ? searchSeq.current : ++searchSeq.current;
         if (!isBackground) setIsTweetLoading(true);
 
         try {
-            const { best, timeline } = await fetchRealtimeTweets(query);
+            const { best, timeline, failed = false } = await fetchRealtimeTweets(query);
+            if (seq !== searchSeq.current) return;
+            // 自動更新の失敗は出さない（表示中の一覧はそのまま残り、次の更新で追いつく）
+            if (!isBackground || !failed) setLoadFailed(failed);
             const relevantTimeline = timeline.filter(t => isRelevantToKeyword(t.text, query));
             const sortedTimeline = sortNewestFirst([...relevantTimeline]);
 
             const now = Date.now();
             let effectiveBest = best;
+
+            // 前に受け取った分と 1 件も重ならない = 間が抜けている。関連の薄い投稿を除く前の並びで比べる
+            const isSplit = sortedTimeline.length > 0 && !timeline.some(isKnown);
 
             if (isBackground) {
                 if (best && (now - lastBestPostTime.current < bestPostInterval)) {
@@ -106,55 +157,40 @@ export function useTweets({
                 if (best) lastBestPostTime.current = now;
             }
 
-            if (isBackground && effectiveBest) {
-                // ベストポスト更新: リロードせず、他の新着と一緒に上から自然に流す
-                const newBest = effectiveBest;
-                const allNew = [newBest, ...sortedTimeline];
+            const initialList = (effectiveBest ? [effectiveBest, ...sortedTimeline] : sortedTimeline).slice(0, DEFAULTS.MAX_TWEETS);
+            // 初めて届いた分。自動更新では、同じ投稿が何度も届く
+            const arrived = isBackground ? initialList.filter(t => !isKnown(t)) : initialList;
+            if (isLogging) void logPosts(query, arrived);
+            if (!isBackground || timeline.length > 0) {
+                // ベストポストは、出す番でない間も覚えておく（まだ出していないものは、出す時に初めて届いたことにする）
+                const shownBest = best && (effectiveBest || isKnown(best)) ? [best] : [];
+                lastIdsRef.current = new Set([...shownBest, ...timeline].map(t => t.id));
+            }
 
+            if (isBackground) {
+                // 新着だけを足す。ベストポストの更新も、リロードせず、他の新着と一緒に上から自然に流す
                 if (isScrolled) {
-                    queuePending(allNew);
+                    queuePending(arrived, isSplit);
                 } else {
-                    setTweets(prev => {
-                        // 旧ベストポストの isBest フラグを解除 & 新ベストと同IDのツイートを除外
-                        const cleaned = prev
-                            .filter(t => t.id !== newBest.id)
-                            .map(t => t.isBest ? { ...t, isBest: false } : t);
-                        const existingIds = new Set(cleaned.map(t => t.id));
-                        const newTimeline = sortedTimeline.filter(t => !existingIds.has(t.id) && t.id !== newBest.id);
-                        const combined = [newBest, ...newTimeline, ...cleaned];
-                        return combined.slice(0, DEFAULTS.MAX_TWEETS);
-                    });
-                    clearPending();
-                }
-            } else if (isBackground) {
-                // 通常のバックグラウンド更新: 新着ツイートのみ追加
-                const allNew = sortedTimeline;
-
-                if (isScrolled) {
-                    queuePending(allNew);
-                } else {
-                    setTweets(prev => {
-                        const existingIds = new Set(prev.map(t => t.id));
-                        const uniqueNew = allNew.filter(t => !existingIds.has(t.id));
-                        if (uniqueNew.length === 0) return prev;
-                        const combined = [...uniqueNew, ...prev];
-                        return combined.slice(0, DEFAULTS.MAX_TWEETS);
-                    });
-                    clearPending();
+                    // 自分で先頭へ戻った時は、溜めたままの分も一緒に出す（出さないと、間が抜ける）
+                    const waiting = isSplit ? NO_TWEETS : pending.current;
+                    const newBest = effectiveBest ? [effectiveBest] : [];
+                    const newer = [...newBest, ...sortNewestFirst([...arrived, ...waiting])];
+                    addNewer(newer, isSplit || isPendingSplit.current);
                 }
             } else {
                 // 初回ロード: key変更でコンテナ再マウント → 全ツイート同時表示 + フェードインアニメーション
                 setFullRefreshKey(k => k + 1);
-                const initialList = effectiveBest ? [effectiveBest, ...sortedTimeline] : sortedTimeline;
-                setTweets(initialList.slice(0, DEFAULTS.MAX_TWEETS));
+                resetLoadMore();
+                setList({ tweets: initialList, hasMore: true });
                 clearPending();
             }
         } catch (err) {
             console.error(err);
         } finally {
-            if (!isBackground) setIsTweetLoading(false);
+            if (!isBackground && seq === searchSeq.current) setIsTweetLoading(false);
         }
-    }, [searchKeyword, isScrolled, bestPostInterval, queuePending, clearPending]);
+    }, [searchKeyword, isScrolled, bestPostInterval, isLogging, isKnown, addNewer, queuePending, resetLoadMore, clearPending]);
 
     // SYNC モード用: Snowflake ID で特定時刻のツイートを直接取得する
     // 放送時間帯にジャンプし、3ページ分（約60件）を連続取得して一括セットする
@@ -174,8 +210,8 @@ export function useTweets({
             }
 
             console.log('[useTweets] loadTweetsFromTime result:', allTweets.length, 'tweets');
-            setTweets(allTweets);
-            setHasMoreTweets(allTweets.length > 0);
+            resetLoadMore();
+            setList({ tweets: allTweets, hasMore: allTweets.length > 0 });
             clearPending();
             currentPage.current = 1;
             setFullRefreshKey(k => k + 1);
@@ -184,22 +220,16 @@ export function useTweets({
         } finally {
             setIsTweetLoading(false);
         }
-    }, [clearPending]);
+    }, [resetLoadMore, clearPending]);
 
     const mergePendingTweets = useCallback(() => {
-        if (pendingTweets.length === 0 && !isScrolled) return;
-        setTweets(prev => {
-            const existingIds = new Set(prev.map(t => t.id));
-            const uniquePending = pendingTweets.filter(t => !existingIds.has(t.id));
-            const combined = [...uniquePending, ...prev];
-            return combined.slice(0, DEFAULTS.MAX_TWEETS);
-        });
-        clearPending();
+        if (pending.current.length === 0 && !isScrolled) return;
+        addNewer(pending.current, isPendingSplit.current);
         if (scrollContainerRef.current) {
             scrollContainerRef.current.scrollTo({ top: 0, behavior: 'smooth' });
         }
         setIsScrolled(false);
-    }, [pendingTweets, isScrolled, scrollContainerRef, setIsScrolled, clearPending]);
+    }, [isScrolled, scrollContainerRef, setIsScrolled, addNewer]);
 
     const filterTweets = useCallback((
         tweetsToFilter: Tweet[],
@@ -236,58 +266,53 @@ export function useTweets({
     }, []);
 
     const resetTweets = useCallback(() => {
-        setTweets([]);
+        searchSeq.current++;
+        setIsTweetLoading(false);
+        resetLoadMore();
+        setList(EMPTY_LIST);
         clearPending();
+        setLoadFailed(false);
         lastBestPostTime.current = 0;
         currentPage.current = 1;
-        setHasMoreTweets(true);
-    }, [clearPending]);
+    }, [resetLoadMore, clearPending]);
 
-    // もっと見る機能（JSON APIを使用）
+    // もっと見る機能（JSON APIを使用）。Yahoo! は 1 回に 10 件ずつしか返さないので、続けて取り、届いた分から出す
     const loadMoreTweets = useCallback(async () => {
         if (!searchKeyword || isLoadingMore || tweets.length === 0) return;
+        const seq = ++moreSeq.current;
+        const shownCount = Math.max(keepCount.current, tweets.length);
+        let fromId = oldestIdOf(tweets);
+        let loadedCount = 0;
+        keepCount.current = Infinity; // 読み込んでいる間に新着が届いても、続きを足す所（一覧の終わり）を落とさない
         setIsLoadingMore(true);
+        setLoadMoreFailed(false);
 
         try {
-            // ベストポストを除いた通常ツイートから最古のIDを取得
-            const normalTweets = tweets.filter(t => !t.isBest);
-            const oldestTweet = normalTweets[normalTweets.length - 1];
-            const oldestTweetId = oldestTweet?.id || '';
-
-            if (!oldestTweetId) {
-                setHasMoreTweets(false);
-                setIsLoadingMore(false);
-                return;
-            }
-
-            const newTweets = await fetchMoreTweets(searchKeyword, oldestTweetId, 0);
-
-            if (newTweets.length === 0) {
-                setHasMoreTweets(false);
-            } else {
-                setTweets(prev => {
-                    const existingIds = new Set(prev.map(t => t.id));
-                    const uniqueNew = newTweets.filter(t => !existingIds.has(t.id));
-                    if (uniqueNew.length === 0) {
-                        setHasMoreTweets(false);
-                        return prev;
-                    }
-                    return [...prev, ...uniqueNew];
-                });
+            while (loadedCount < LOAD_MORE_COUNT) {
+                const older = fromId ? await fetchOlderTweets(searchKeyword, fromId, AbortSignal.timeout(REALTIME_TIMEOUT_MS)) : [];
+                if (seq !== moreSeq.current) return;
+                setList(prev => appendOlder(prev, older));
+                if (older.length === 0) break;
+                if (isLogging) void logPosts(searchKeyword, older);
+                loadedCount += older.length;
+                fromId = older[older.length - 1].id;
             }
         } catch (err) {
+            if (seq !== moreSeq.current) return;
             console.error('Failed to load more tweets:', err);
-        } finally {
-            setIsLoadingMore(false);
+            setLoadMoreFailed(true);
         }
-    }, [searchKeyword, isLoadingMore, tweets]);
+        keepCount.current = shownCount + loadedCount;
+        setIsLoadingMore(false);
+    }, [searchKeyword, isLoadingMore, tweets, isLogging]);
 
     return {
         tweets,
-        pendingTweets,
         pendingCount,
         isTweetLoading,
+        loadFailed,
         isLoadingMore,
+        loadMoreFailed,
         hasMoreTweets,
         bestPostUpdatedAt,
         fullRefreshKey,

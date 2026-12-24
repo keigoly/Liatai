@@ -1,10 +1,13 @@
 // src/components/SettingsPanel.tsx
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useId } from 'react';
 import { useAutoAnimate } from '@formkit/auto-animate/react';
 import type { ThemeColor, BgMode, FontSize, NgSettings, NgWord, GraphPeriod } from '../types';
-import { STORAGE_KEYS, GRAPH_PERIOD_OPTIONS, BEST_POST_INTERVAL_OPTIONS } from '../constants/index';
+import { STORAGE_KEYS, GRAPH_PERIOD_OPTIONS, BEST_POST_INTERVAL_OPTIONS, PAST } from '../constants/index';
 import type { Language, TranslationKey } from '../i18n/translations';
 import { useAuthContext } from '../contexts/AuthContext';
+import { clearLog } from '../lib/postLog';
+import { canStayOnTop } from '../utils/newWindow';
+import { SavedPosts } from './SavedPosts';
 
 const RegExpSwitch: React.FC<{ checked: boolean; onChange: (checked: boolean) => void }> = ({ checked, onChange }) => {
   return (
@@ -157,6 +160,10 @@ interface SettingsPanelProps {
   setGraphDefaultPeriod: (period: GraphPeriod) => void;
   bestPostInterval: number;
   setBestPostInterval: (val: number) => void;
+  alwaysOnTop: boolean;
+  setAlwaysOnTop: (val: boolean) => void;
+  savePosts: boolean | null;
+  setSavePosts: (val: boolean) => void;
 }
 
 export const SettingsPanel: React.FC<SettingsPanelProps> = ({
@@ -165,8 +172,11 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   themeColor, setThemeColor, bgMode, setBgMode, fontSize, setFontSize,
   ngSettings, setNgSettings,
   graphDefaultPeriod, setGraphDefaultPeriod,
-  bestPostInterval, setBestPostInterval
+  bestPostInterval, setBestPostInterval,
+  alwaysOnTop, setAlwaysOnTop,
+  savePosts, setSavePosts
 }) => {
+  const groupId = useId(); // 設定を並べて開いても、選択肢が画面ごとに分かれるようにする
   const [isLanguageSettingOpen, setIsLanguageSettingOpen] = useState(false);
   const [isTrendSettingOpen, setIsTrendSettingOpen] = useState(false);
   const [isSearchSettingOpen, setIsSearchSettingOpen] = useState(false);
@@ -174,6 +184,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   const [isBestPostOpen, setIsBestPostOpen] = useState(false);
   const [isNgSettingOpen, setIsNgSettingOpen] = useState(false);
   const [isDesignSettingOpen, setIsDesignSettingOpen] = useState(false);
+  const [isSavePostsOpen, setIsSavePostsOpen] = useState(false);
   const [isStorageSettingOpen, setIsStorageSettingOpen] = useState(false);
   const [isOtherSettingOpen, setIsOtherSettingOpen] = useState(false);
 
@@ -205,6 +216,9 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
     STORAGE_KEYS.FOLDERS,
     STORAGE_KEYS.SEARCH_HISTORY,
     STORAGE_KEYS.REGISTERED_PANEL_TAB,
+    STORAGE_KEYS.PANES,
+    STORAGE_KEYS.ALWAYS_ON_TOP,
+    STORAGE_KEYS.SAVE_POSTS,
   ];
 
   // ストレージ使用量を計算
@@ -267,7 +281,9 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
         const data = JSON.parse(text);
         for (const [key, value] of Object.entries(data)) {
           if ((ALL_STORAGE_KEYS as string[]).includes(key)) {
-            localStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value));
+            // 読む側（loadStorage）は JSON を期待する。登録タブの位置だけは、文字列のまま保存されている
+            const isPlainText = key === STORAGE_KEYS.REGISTERED_PANEL_TAB;
+            localStorage.setItem(key, isPlainText ? String(value) : JSON.stringify(value));
           }
         }
         alert('設定をインポートしました。ページを再読み込みしてください。');
@@ -293,8 +309,15 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   };
 
   // ストレージを初期化（全データ削除）
-  const clearAllStorage = () => {
-    if (!confirm('全てのデータを削除しますか？\n登録ワード、フォルダ、検索履歴も全て削除されます。')) return;
+  const clearAllStorage = async () => {
+    if (!confirm('全てのデータを削除しますか？\n登録ワード、フォルダ、検索履歴、保存したポストも全て削除されます。')) return;
+    localStorage.removeItem(STORAGE_KEYS.SAVE_POSTS); // 消している間に届いたポストを、また保存しない
+    try {
+      await clearLog();
+    } catch (e) {
+      console.error('Failed to delete saved posts', e);
+      alert(t('deletePostsFailed')); // 残りのデータは、このまま消す
+    }
     for (const key of ALL_STORAGE_KEYS) localStorage.removeItem(key);
     location.reload();
   };
@@ -519,7 +542,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
             ].map((option) => (
               <label key={option.value} className="flex items-center justify-between p-3 rounded-lg cursor-pointer border border-[var(--border-color)] hover:bg-[var(--card-bg-color)] transition-colors">
                 <div className="flex items-center gap-3">
-                  <input type="radio" name="language" value={option.value} checked={language === option.value} onChange={() => setLanguage(option.value)} className="accent-[var(--theme-color)] w-4 h-4" />
+                  <input type="radio" name={`${groupId}-language`} value={option.value} checked={language === option.value} onChange={() => setLanguage(option.value)} className="accent-[var(--theme-color)] w-4 h-4" />
                   <span className="text-sm text-white">{option.label}</span>
                 </div>
               </label>
@@ -561,6 +584,20 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
           )}
         </SettingsAccordion>
 
+        {/* 新しいウィンドウを最前面で開く */}
+        {canStayOnTop && (
+          <div className="flex items-center gap-3 p-3 border border-[var(--border-color)] rounded-lg bg-[var(--card-bg-color)]">
+            <div className="flex-1">
+              <div className="flex items-center gap-2">
+                <div className="text-sm font-bold text-white">{t('openOnTop')}</div>
+                <span className="bg-red-500 text-white text-[0.6rem] font-bold px-1.5 py-0.5 rounded animate-pulse">NEW</span>
+              </div>
+              <p className="text-xs text-gray-400 mt-1 leading-relaxed">{t('openOnTopNote')}</p>
+            </div>
+            <RegExpSwitch checked={alwaysOnTop} onChange={setAlwaysOnTop} />
+          </div>
+        )}
+
         <SettingsAccordion
           title={t('trendAutoRefreshInterval')}
           currentValueLabel={trendIntervalOptions.find(o => o.value === trendRefreshInterval)?.label || `${trendRefreshInterval / 60000}${language === 'ja' ? '分' : ' min'}`}
@@ -572,7 +609,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
             {trendIntervalOptions.map((option) => (
               <label key={`trend-${option.value}`} className="flex items-center justify-between p-3 rounded-lg cursor-pointer border border-[var(--border-color)] hover:bg-[var(--card-bg-color)] transition-colors">
                 <div className="flex items-center gap-3">
-                  <input type="radio" name="trendRefreshInterval" value={option.value} checked={trendRefreshInterval === option.value} onChange={() => setTrendRefreshInterval(option.value)} className="accent-[var(--theme-color)] w-4 h-4" />
+                  <input type="radio" name={`${groupId}-trendRefreshInterval`} value={option.value} checked={trendRefreshInterval === option.value} onChange={() => setTrendRefreshInterval(option.value)} className="accent-[var(--theme-color)] w-4 h-4" />
                   <span className="text-sm text-white">{option.label}</span>
                 </div>
               </label>
@@ -592,7 +629,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
             {searchIntervalOptions.map((option, idx) => (
               <label key={`search-${option.value}-${idx}`} className="flex items-center justify-between p-3 rounded-lg cursor-pointer border border-[var(--border-color)] hover:bg-[var(--card-bg-color)] transition-colors">
                 <div className="flex items-center gap-3">
-                  <input type="radio" name="searchRefreshInterval" value={option.value} checked={searchRefreshInterval === option.value} onChange={() => setSearchRefreshInterval(option.value)} className="accent-[var(--theme-color)] w-4 h-4" />
+                  <input type="radio" name={`${groupId}-searchRefreshInterval`} value={option.value} checked={searchRefreshInterval === option.value} onChange={() => setSearchRefreshInterval(option.value)} className="accent-[var(--theme-color)] w-4 h-4" />
                   <span className="text-sm text-white">{option.label}</span>
                 </div>
               </label>
@@ -613,7 +650,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
             {GRAPH_PERIOD_OPTIONS.map((option) => (
               <label key={option.value} className="flex items-center justify-between p-3 rounded-lg cursor-pointer border border-[var(--border-color)] hover:bg-[var(--card-bg-color)] transition-colors">
                 <div className="flex items-center gap-3">
-                  <input type="radio" name="graphDefaultPeriod" value={option.value} checked={graphDefaultPeriod === option.value} onChange={() => setGraphDefaultPeriod(option.value)} className="accent-[var(--theme-color)] w-4 h-4" />
+                  <input type="radio" name={`${groupId}-graphDefaultPeriod`} value={option.value} checked={graphDefaultPeriod === option.value} onChange={() => setGraphDefaultPeriod(option.value)} className="accent-[var(--theme-color)] w-4 h-4" />
                   <span className="text-sm text-white">{option.label}</span>
                 </div>
               </label>
@@ -634,7 +671,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
             {BEST_POST_INTERVAL_OPTIONS.map((option, idx) => (
               <label key={`best-${option.value}-${idx}`} className="flex items-center justify-between p-3 rounded-lg cursor-pointer border border-[var(--border-color)] hover:bg-[var(--card-bg-color)] transition-colors">
                 <div className="flex items-center gap-3">
-                  <input type="radio" name="bestPostInterval" value={option.value} checked={bestPostInterval === option.value} onChange={() => setBestPostInterval(option.value)} className="accent-[var(--theme-color)] w-4 h-4" />
+                  <input type="radio" name={`${groupId}-bestPostInterval`} value={option.value} checked={bestPostInterval === option.value} onChange={() => setBestPostInterval(option.value)} className="accent-[var(--theme-color)] w-4 h-4" />
                   <span className="text-sm text-white">{option.label}</span>
                 </div>
               </label>
@@ -714,6 +751,24 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                 ))}
               </div>
             </div>
+          </div>
+        </SettingsAccordion>
+
+        {/* 表示したポストの保存 */}
+        <SettingsAccordion
+          title={t('savePosts')}
+          currentValueLabel={t(savePosts ? 'saving' : 'notSaving')}
+          currentLabelText={t('currentLabel')}
+          isOpen={isSavePostsOpen}
+          onToggle={() => setIsSavePostsOpen(!isSavePostsOpen)}
+          isNew
+        >
+          <div className="p-4 flex flex-col gap-4">
+            <div className="flex items-center gap-3">
+              <p className="flex-1 text-xs text-gray-400 leading-relaxed">{t('savePostsNote').replace('{n}', String(PAST.DAYS))}</p>
+              <RegExpSwitch checked={savePosts === true} onChange={setSavePosts} />
+            </div>
+            <SavedPosts t={t} language={language} />
           </div>
         </SettingsAccordion>
 

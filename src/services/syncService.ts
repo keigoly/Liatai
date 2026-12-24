@@ -2,7 +2,7 @@
 // Firestoreとの同期サービス
 
 import {
-  doc, getDoc, setDoc, updateDoc, onSnapshot,
+  doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot,
   serverTimestamp,
 } from 'firebase/firestore';
 import type { Unsubscribe } from 'firebase/firestore';
@@ -434,19 +434,13 @@ export function clearSyncCallbacks(): void {
 }
 
 /**
- * ユーザープロフィールの作成/更新
+ * 1.3.0〜1.3.3 がサーバーに書いていた、アカウントの情報の控え（メールアドレス・名前・画像のリンク）を消す。
+ * どこからも読んでいなかった。画面に出す名前と画像は、サインインの情報から取る。
  */
-export async function createUserProfile(uid: string, user: { email: string | null; displayName: string | null; photoURL: string | null }): Promise<void> {
+export async function removeUserProfile(uid: string): Promise<void> {
   try {
-    const docRef = doc(db, 'users', uid, 'profile', 'info');
-    await setDoc(docRef, {
-      email: user.email,
-      displayName: user.displayName,
-      photoURL: user.photoURL,
-      lastSyncAt: serverTimestamp(),
-      planTier: 'free',
-    }, { merge: true });
+    await deleteDoc(doc(db, 'users', uid, 'profile', 'info'));
   } catch (err) {
-    console.error('[Sync] Failed to create user profile:', err);
+    console.error('[Sync] Failed to remove unused profile:', err);
   }
 }

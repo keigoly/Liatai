@@ -28,8 +28,8 @@ export const WelcomeScreen = ({ t, onComplete }: WelcomeScreenProps) => {
   };
 
   return (
-    <div className="w-full h-screen bg-[var(--bg-color)] flex items-center justify-center transition-colors duration-300">
-      <div className="w-full max-w-[350px] px-6 flex flex-col items-center animate-welcome-in">
+    <div className="w-full h-screen bg-[var(--bg-color)] flex overflow-y-auto transition-colors duration-300">
+      <div className="w-full max-w-[350px] m-auto px-6 flex flex-col items-center animate-welcome-in">
 
         {/* アイコン（パルスアニメーション付き） */}
         <div className="mb-8 animate-welcome-icon">
@@ -63,9 +63,10 @@ export const WelcomeScreen = ({ t, onComplete }: WelcomeScreenProps) => {
                 <path d="M16 3.13a4 4 0 0 1 0 7.75" />
               </svg>
             </div>
-            <p className="text-gray-300 text-xs leading-relaxed">
-              {t('welcomeSyncFeature')}
-            </p>
+            <div>
+              <p className="text-gray-300 text-xs leading-relaxed">{t('welcomeSyncFeature')}</p>
+              <p className="text-gray-400 text-[11px] leading-relaxed mt-2">{t('privacyNotice')}</p>
+            </div>
           </div>
         </div>
 

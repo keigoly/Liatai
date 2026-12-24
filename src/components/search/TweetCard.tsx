@@ -152,9 +152,9 @@ export const TweetCard = ({
                         </div>
                     )}
 
-                    {/* フッター */}
-                    <div className="flex items-center mt-3 text-gray-500 text-[0.85em]">
-                        <div className="flex gap-8">
+                    {/* フッター。幅が狭い時は間隔を詰め、それでも入らなければ時刻を次の行へ送る */}
+                    <div className="flex flex-wrap items-center mt-3 text-gray-500 text-[0.85em] [container-type:inline-size]">
+                        <div className="flex gap-8 [@container(max-width:260px)]:gap-4">
                             {/* リプライ */}
                             <div className="flex items-center gap-1 group cursor-pointer hover:text-[var(--theme-color)] transition-colors">
                                 <svg
@@ -214,7 +214,7 @@ export const TweetCard = ({
                             href={tweet.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="ml-auto text-[#1d9bf0] hover:underline cursor-pointer"
+                            className="ml-auto whitespace-nowrap text-[#1d9bf0] hover:underline cursor-pointer"
                         >
                             {tweet.timestamp === 'Now' ? (
                                 'Now'

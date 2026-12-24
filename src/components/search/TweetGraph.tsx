@@ -3,12 +3,20 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { fetchTransitionGraph } from '../../services/realtimeService';
-import type { TransitionResult, GraphPeriod } from '../../types/index';
+import type { Language, TranslationKey } from '../../i18n/translations';
+import type { TransitionResult, GraphPeriod, PostPeriod } from '../../types/index';
+import { formatPeriod } from '../../utils/period';
 
 interface TweetGraphProps {
+  t: (key: TranslationKey) => string;
+  language: Language;
   keyword: string;
   defaultPeriod?: GraphPeriod;
   refreshTrigger?: number;
+  /** いま見ている、過去のポストの期間。グラフの上に示す。 */
+  shown?: PostPeriod;
+  /** グラフの点を押して、その時間帯のポストを見る。渡さない時は、押せない。 */
+  onPick?: (period: PostPeriod) => void;
 }
 
 const PERIOD_LABELS: { key: GraphPeriod; label: string }[] = [
@@ -28,7 +36,7 @@ const formatTime = (ts: number, period: GraphPeriod): string => {
 };
 
 // SVG折れ線グラフ
-const LineChart = ({ data, period }: { data: TransitionResult; period: GraphPeriod }) => {
+const LineChart = ({ data, period, language, shown, onPick }: { data: TransitionResult; period: GraphPeriod } & Pick<TweetGraphProps, 'language' | 'shown' | 'onPick'>) => {
   const entries = data.entries;
   if (entries.length === 0) return null;
 
@@ -93,6 +101,18 @@ const LineChart = ({ data, period }: { data: TransitionResult; period: GraphPeri
           </text>
         );
       })}
+
+      {/* 点ごとの、押せる範囲。0 件の所は押せない（右端には、まだ来ていない時間帯も並ぶ） */}
+      {onPick && entries.map(({ from, to, count }, i) => {
+        const range = { since: from, until: to - 1 };
+        const isShown = shown !== undefined && shown.since <= range.until && range.since <= shown.until;
+        return (
+          <rect key={from} x={points[i].x - chartW / divisor / 2} y={0} width={chartW / divisor} height={PAD.top + chartH}
+            className={`${count > 0 ? 'cursor-pointer' : 'pointer-events-none'} ${isShown ? 'fill-white/20' : 'fill-transparent hover:fill-white/10'}`} onClick={() => onPick(range)}>
+            <title>{`${formatPeriod(range, language)} ${count}件`}</title>
+          </rect>
+        );
+      })}
     </svg>
   );
 };
@@ -130,7 +150,7 @@ const SentimentChart = ({ positive, negative }: { positive: number; negative: nu
   );
 };
 
-export const TweetGraph = ({ keyword, defaultPeriod = '6h', refreshTrigger = 0 }: TweetGraphProps) => {
+export const TweetGraph = ({ t, language, keyword, defaultPeriod = '6h', refreshTrigger = 0, shown, onPick }: TweetGraphProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const [period, setPeriod] = useState<GraphPeriod>(defaultPeriod);
   const [cache, setCache] = useState<Partial<Record<GraphPeriod, TransitionResult>>>({});
@@ -253,7 +273,8 @@ export const TweetGraph = ({ keyword, defaultPeriod = '6h', refreshTrigger = 0 }
 
               {/* グラフ */}
               <div className="text-xs mb-1 text-[#8b98a5]">ポスト数の推移</div>
-              <LineChart data={data} period={period} />
+              <LineChart data={data} period={period} language={language} shown={shown} onPick={onPick} />
+              {onPick && data.entries.length > 0 && <div className="text-[10px] text-[#8b98a5]">{t('graphPickHint')}</div>}
 
               {/* 感情グラフ */}
               {(data.positive > 0 || data.negative > 0) && (
