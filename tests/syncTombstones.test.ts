@@ -14,7 +14,7 @@ import {
   mergeArrayById, mergeFolders, mergeNgSettings, mergeRegisteredWords,
 } from '../src/utils/syncMerge.ts';
 import {
-  collectIds, diffDeleted, mergeTombstones, tombstoneIdSet,
+  collectIds, diffDeleted, mergeTombstones, renewDeletedIds, tombstoneIdSet,
   TOMBSTONE_TTL_MS, isTombstoneDoc,
 } from '../src/utils/tombstones.ts';
 import type { FolderItem, RegisteredItem } from '../src/types/index.ts';
@@ -148,4 +148,20 @@ test('他デバイスで消したフォルダが拡張で復活しない（そ�
   local = [...local, f('f3', ['z'])];
   const pushed = mergeFolders(local, remote, now, 0, tombstoneIdSet(tombs));
   assert.deepEqual(pushed.map(x => x.id).sort(), ['f1', 'f3']);
+});
+
+test('前に消した物をバックアップから戻すと、新しい id になり、また消えたりしない', () => {
+  const tombs = [{ id: 'a', at: 1 }, { id: 'f1', at: 1 }];
+  const restored = renewDeletedIds([f('f1', ['a', 'b']), f('f2', ['c'])], tombs) as FolderItem[];
+  assert.deepEqual(restored.map(x => [x.name, x.items.map(i => i.text)]), [['F-f1', ['t-a', 't-b']], ['F-f2', ['t-c']]]);
+  const ids = collectIds('folders', restored);
+  assert.equal(new Set(ids).size, 5);
+  assert.ok(!ids.includes('a') && !ids.includes('f1'));
+  assert.ok(['b', 'f2', 'c'].every(id => ids.includes(id)), '消していない物の id は変えない');
+});
+
+test('renewDeletedIds: id の無い値（色・履歴など）は、そのまま返す', () => {
+  for (const value of ['#1d9bf0', 15, true, null, ['天気', 'a']]) {
+    assert.deepEqual(renewDeletedIds(value, [{ id: 'a', at: 1 }]), value);
+  }
 });

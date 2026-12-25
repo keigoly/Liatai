@@ -2,9 +2,11 @@
 import React, { useState, useEffect, useId } from 'react';
 import { useAutoAnimate } from '@formkit/auto-animate/react';
 import type { ThemeColor, BgMode, FontSize, NgSettings, NgWord, GraphPeriod, TrendTab, TrendTabItem } from '../types';
-import { STORAGE_KEYS, GRAPH_PERIOD_OPTIONS, BEST_POST_INTERVAL_OPTIONS, PAST, TREND_COUNT_OPTIONS } from '../constants/index';
+import { STORAGE_KEYS, SYNC_KEY_MAP, GRAPH_PERIOD_OPTIONS, BEST_POST_INTERVAL_OPTIONS, PAST, TREND_COUNT_OPTIONS } from '../constants/index';
 import type { Language, TranslationKey } from '../i18n/translations';
 import { useAuthContext } from '../contexts/AuthContext';
+import { forgetBases, getTombstones, markErased, markImported } from '../services/syncService';
+import { renewDeletedIds } from '../utils/tombstones';
 import { clearLog } from '../lib/postLog';
 import { canStayOnTop } from '../utils/newWindow';
 import { moveTrendTab } from '../utils/trendTabs';
@@ -271,6 +273,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   const [isDesignSettingOpen, setIsDesignSettingOpen] = useState(false);
   const [isSavePostsOpen, setIsSavePostsOpen] = useState(false);
   const [isStorageSettingOpen, setIsStorageSettingOpen] = useState(false);
+  const { isSignedIn } = useAuthContext();
   const [isOtherSettingOpen, setIsOtherSettingOpen] = useState(false);
 
   // ★追加: アップデート情報用のState
@@ -368,8 +371,10 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
       try {
         const text = await file.text();
         const data = JSON.parse(text);
-        for (const [key, value] of Object.entries(data)) {
+        for (const [key, imported] of Object.entries(data)) {
           if ((ALL_STORAGE_KEYS as string[]).includes(key)) {
+            markImported(key);
+            const value = renewDeletedIds(imported, getTombstones(SYNC_KEY_MAP[key]?.doc));
             // 読む側（loadStorage）は JSON を期待する。登録タブの位置だけは、文字列のまま保存されている
             const isPlainText = key === STORAGE_KEYS.REGISTERED_PANEL_TAB;
             localStorage.setItem(key, isPlainText ? String(value) : JSON.stringify(value));
@@ -384,7 +389,8 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
 
   // 設定をリセット（初期値に戻す）
   const resetSettings = () => {
-    if (!confirm('設定を初期値に戻しますか？\nトレンドのタブ、ランキングの表示数、トレンド間隔、検索間隔、テーマ、NG設定がリセットされます。')) return;
+    const others = isSignedIn ? '\n同じアカウントでサインインしている、ほかのデバイスの設定も初期値に戻ります。' : '';
+    if (!confirm(`設定を初期値に戻しますか？\nトレンドのタブ、ランキングの表示数、トレンド間隔、検索間隔、テーマ、NG設定がリセットされます。${others}`)) return;
     const settingsKeysToReset = [
       STORAGE_KEYS.TREND_TABS,
       STORAGE_KEYS.TREND_COUNT,
@@ -395,13 +401,15 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
       STORAGE_KEYS.FONT_SIZE,
       STORAGE_KEYS.NG_SETTINGS,
     ];
+    markErased(settingsKeysToReset);
     for (const key of settingsKeysToReset) localStorage.removeItem(key);
     location.reload();
   };
 
   // ストレージを初期化（全データ削除）
   const clearAllStorage = async () => {
-    if (!confirm('全てのデータを削除しますか？\n登録ワード、フォルダ、検索履歴、保存したポストも全て削除されます。')) return;
+    const others = isSignedIn ? '\n同じアカウントでサインインしている、ほかのデバイスの分も削除されます。' : '';
+    if (!confirm(`全てのデータを削除しますか？\n登録ワード、フォルダ、検索履歴、保存したポストも全て削除されます。${others}`)) return;
     localStorage.removeItem(STORAGE_KEYS.SAVE_POSTS); // 消している間に届いたポストを、また保存しない
     try {
       await clearLog();
@@ -409,6 +417,8 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
       console.error('Failed to delete saved posts', e);
       alert(t('deletePostsFailed')); // 残りのデータは、このまま消す
     }
+    markErased(ALL_STORAGE_KEYS);
+    forgetBases();
     for (const key of ALL_STORAGE_KEYS) localStorage.removeItem(key);
     location.reload();
   };

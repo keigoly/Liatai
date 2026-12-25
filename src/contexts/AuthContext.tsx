@@ -3,13 +3,7 @@
 
 import { createContext, useContext, useEffect, type ReactNode } from 'react';
 import { useAuth, type UseAuthReturn } from '../hooks/useAuth';
-import {
-  uploadInitialData,
-  startSyncListeners,
-  stopSyncListeners,
-  removeUserProfile,
-  pullFromRemote,
-} from '../services/syncService';
+import { forgetChanges, startSyncListeners, stopSyncListeners, removeUserProfile } from '../services/syncService';
 
 const AuthContext = createContext<UseAuthReturn | null>(null);
 
@@ -28,29 +22,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // 前の版がサーバーに書いていた、使っていないアカウントの情報を消す
     removeUserProfile(uid);
 
-    // 初回同期: リモートにデータがなければローカルデータをアップロード
-    const initSync = async () => {
-      try {
-        const remoteSettings = await pullFromRemote(uid, 'settings');
-        if (!remoteSettings) {
-          // リモートにデータがない = 初回サインイン → ローカルデータをアップロード
-          await uploadInitialData(uid);
-        }
-        // リアルタイム同期リスナーを開始
-        startSyncListeners(uid);
-      } catch (err) {
-        console.error('[Sync] Failed to initialize sync:', err);
-        // エラーでもリスナーは開始（オフラインキャッシュが利用可能）
-        startSyncListeners(uid);
-      }
-    };
-
-    initSync();
+    // リアルタイム同期リスナーを開始（サーバーにまだ何も無ければ、この端末の分を送る）
+    startSyncListeners(uid);
 
     return () => {
       stopSyncListeners();
     };
   }, [auth.user]);
+
+  // サインアウトしたら、まだ届いていない変更の記録を消す（次は別のアカウントかもしれない）
+  const isSignedOut = !auth.user && !auth.isLoading;
+  useEffect(() => {
+    if (isSignedOut) forgetChanges();
+  }, [isSignedOut]);
 
   return (
     <AuthContext.Provider value={auth}>

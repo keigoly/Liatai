@@ -11,19 +11,6 @@ import type { NgSettings, RegisteredItem, FolderItem } from '../types/index';
 export type DeletedIds = ReadonlySet<string> | undefined;
 
 /**
- * 設定値のマージ（last-writer-wins）
- * リモートのupdatedAtがローカルより新しければリモートを採用
- */
-export function mergeSettings<T>(
-  local: T,
-  remote: T,
-  localUpdatedAt: number,
-  remoteUpdatedAt: number
-): T {
-  return remoteUpdatedAt > localUpdatedAt ? remote : local;
-}
-
-/**
  * ID付き配列のマージ（union by id）
  * 同じIDのアイテムはupdatedAtが新しい側を採用
  * 片方にしかないアイテムはそのまま追加
@@ -164,7 +151,12 @@ export function mergeFolders(
 //   「base からの変更」を合わせる。ローカルに未送信の変更が無ければ結果はリモートそのもの
 //   （移動・外す・並べ替え・名前変更がそのまま届く）。両方に変更があれば両方を生かす。
 
-const sameJson = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+/** 中身が同じか。サーバーから戻った値は項目の並びが変わるので、並びをそろえてから比べる。 */
+const sortKeys = (_key: string, value: unknown): unknown =>
+  value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)))
+    : value;
+export const sameJson = (a: unknown, b: unknown): boolean => JSON.stringify(a, sortKeys) === JSON.stringify(b, sortKeys);
 
 /** 片側だけが変えたならその側、両方変えたならローカル（直後にこちらが push して収束する）。 */
 export function pickChanged<T>(base: T | undefined, local: T, remote: T): T {
@@ -329,4 +321,19 @@ export function mergeSearchHistory(
   }
 
   return result.slice(0, maxHistory);
+}
+
+/**
+ * 検索履歴の 3-way マージ。前に同期した時の中身（base）と比べて、それから検索した語を前に、
+ * 両方に残っている語を後ろに並べる。どちらかで消した語は入らない。
+ */
+export function merge3SearchHistory(base: string[], local: string[], remote: string[]): string[] {
+  // 検索し直した語は、前にあった語を追い越している（もう片方で上限の件数から押し出されていても残す）
+  const isSearched = (word: string, words: string[]) => {
+    if (!base.includes(word)) return true;
+    const later = words.slice(words.indexOf(word) + 1);
+    return base.slice(0, base.indexOf(word)).some((w) => later.includes(w));
+  };
+  const searched = [local, remote].flatMap((words) => words.filter((word) => isSearched(word, words)));
+  return mergeSearchHistory(searched, local.filter((word) => remote.includes(word)), 1, 0);
 }
