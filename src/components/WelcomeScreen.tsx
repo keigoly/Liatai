@@ -35,7 +35,7 @@ export const WelcomeScreen = ({ t, onComplete }: WelcomeScreenProps) => {
         <div className="mb-8 animate-welcome-icon">
           <div className="w-24 h-24 rounded-3xl overflow-hidden shadow-2xl shadow-[var(--theme-color)]/20">
             <img
-              src="/icon-128.png"
+              src="/icon-256.png"
               alt="リアタイ！"
               className="w-full h-full object-contain"
             />
