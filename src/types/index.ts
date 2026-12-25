@@ -55,6 +55,7 @@ export interface Tweet {
   url: string;
   timestamp: string;
   createdAt: number;
+  /** 投稿した人の名前。人気ポストのように、分からない時は空。 */
   author: string;
   handle: string;
   iconUrl: string;
@@ -86,6 +87,8 @@ export interface PaneState {
   id: string;
   view: ViewType;
   homeTab: HomeTabType;
+  /** トレンドの画面で選んだタブ。まだ選んでいない時は無い。 */
+  trendTab?: TrendTab;
   /** 検索中の語。検索していない時は空。 */
   keyword: string;
   /** 過去のポストを見ている時の期間。最新を見ている時は無い。 */
@@ -99,6 +102,21 @@ export interface OpenMenu {
 }
 
 // ========== トレンド関連 ==========
+/** ジャンルのタブ。 */
+export type TopicTab = 'entertainment' | 'sports' | 'anime';
+
+/** トレンドの画面のタブ。 */
+export type TrendTab = 'ranking' | 'popular' | 'railway' | TopicTab;
+
+/** ポストの一覧を出すタブ。 */
+export type PostTab = 'popular' | TopicTab;
+
+/** トレンドのタブの並びの 1 つ分。この順に、左から出す。 */
+export interface TrendTabItem {
+  tab: TrendTab;
+  isOn: boolean;
+}
+
 export type TrendState = 'up' | 'down' | 'new' | 'keep';
 
 export interface TrendItem {
@@ -112,6 +130,63 @@ export interface TrendItem {
 export interface TrendResult {
   updateTime: string;
   items: TrendItem[];
+}
+
+/** 取れたポストの一覧。まだ取れていない時と、読み取れなかった時は、posts が無い。 */
+export interface LoadedPosts {
+  posts?: Tweet[];
+  /** 取れた時刻（ミリ秒）。まだなら 0。 */
+  at: number;
+}
+
+/** トレンドの画面に出すポストの一覧と、その取り方。 */
+export interface PostSource {
+  latest: LoadedPosts;
+  isLoading: boolean;
+  /** いますぐ取り直す。 */
+  load: () => void;
+}
+
+/** 遅れが出ている路線（地域ごと）。 */
+export interface RailArea {
+  area: string;
+  lines: string[];
+}
+
+/** 取れた電車の遅延。まだ取れていない時と、読み取れなかった時は、areas が無い。 */
+export interface LoadedRail {
+  areas?: RailArea[];
+  /** 取れた時刻（ミリ秒）。まだなら 0。 */
+  at: number;
+}
+
+/** 取れた時刻（ミリ秒）を付けたランキング。まだなら 0。 */
+export interface LoadedTrends extends TrendResult {
+  at: number;
+}
+
+/** トレンドのページから取れた分。どれか 1 つだけ読めないことがあるので、取れた時刻を別々に持つ。 */
+export interface LoadedPage {
+  /** 1〜20 位。 */
+  top: LoadedTrends;
+  popular: LoadedPosts;
+  rail: LoadedRail;
+}
+
+/** 表示している間だけ取りに行くための、いまの様子。 */
+export interface AutoLoad {
+  /** どれかの画面で表示しているか。表示していない間は取りに行かない。 */
+  isActive: boolean;
+  /** 自動更新の間隔（ミリ秒）。0 = しない。 */
+  refreshMs: number;
+}
+
+/** トレンドのページ。1 回の取得で、3 つのタブの分が入っている。 */
+export interface TrendPage extends TrendResult {
+  /** 人気ポスト。読み取れなかった時は無い。 */
+  popularPosts?: Tweet[];
+  /** 電車の遅延。読み取れなかった時は無い（遅れが無い時とは区別する）。 */
+  railDelays?: RailArea[];
 }
 
 export interface FetchTweetsResult {

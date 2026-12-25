@@ -22,7 +22,7 @@ const twoDigits = (n: number): string => String(n).padStart(2, '0');
 const toSeconds = (date: Date): number => Math.floor(date.getTime() / 1000);
 const toDay = (date: Date): string => `${date.getFullYear()}-${twoDigits(date.getMonth() + 1)}-${twoDigits(date.getDate())}`;
 const toTime = (date: Date): string => `${twoDigits(date.getHours())}:${twoDigits(date.getMinutes())}`;
-const toClock = (date: Date): string => `${date.getHours()}:${twoDigits(date.getMinutes())}`;
+export const toClock = (date: Date): string => `${date.getHours()}:${twoDigits(date.getMinutes())}`;
 const toMonthDay = (date: Date): string => `${date.getMonth() + 1}/${date.getDate()}`;
 
 const startOf = ({ since }: PostPeriod): Date => new Date(since * 1000);

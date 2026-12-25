@@ -1,23 +1,26 @@
 // src/components/home/TrendList.tsx
 // トレンド一覧表示コンポーネント
 
+import type { RefObject } from 'react';
 import type { TranslationKey } from '../../i18n/translations';
 import type { TrendItem } from '../../types/index';
 import { RANK_COLORS } from '../../constants/index';
+import { useRankIn } from '../../hooks/useRankIn';
 import { LoadFailed } from '../common/Notice';
 import { TrendListSkeleton } from '../common/Skeleton';
+import { BackToTop } from './BackToTop';
 
 interface TrendListProps {
     t: (key: TranslationKey) => string;
     trends: TrendItem[];
+    updateTime: string;
     isLoading: boolean;
     onTrendClick: (keyword: string) => void;
     onRetry: () => void;
     onBackToTop: () => void;
+    /** この一覧を動かしている入れ物。 */
+    scrollRef: RefObject<HTMLElement | null>;
 }
-
-/** 開いてすぐ見える分だけ、上から順に現れる動きを付ける。その下は、下へ動かした時に空白にならないよう、すぐに出す。 */
-const ANIMATED_ROWS = 20;
 
 const getRankColor = (rank: number): string => {
     if (rank === 1) return RANK_COLORS[1];
@@ -73,7 +76,9 @@ const TrendStatus = ({ state }: { state: string }) => {
     }
 };
 
-export const TrendList = ({ t, trends, isLoading, onTrendClick, onRetry, onBackToTop }: TrendListProps) => {
+export const TrendList = ({ t, trends, updateTime, isLoading, onTrendClick, onRetry, onBackToTop, scrollRef }: TrendListProps) => {
+    const listRef = useRankIn(trends.length, updateTime, scrollRef);
+
     // 更新のたびに一覧を消さないよう、枠を出すのはまだ 1 件も無い時だけにする
     if (trends.length === 0) {
         return isLoading ? (
@@ -84,13 +89,12 @@ export const TrendList = ({ t, trends, isLoading, onTrendClick, onRetry, onBackT
     }
 
     return (
-        <div className="pt-2">
-            {trends.map((item, index) => (
+        <div ref={listRef} className="pt-2">
+            {trends.map((item) => (
                 <div
                     key={item.rank}
                     onClick={() => onTrendClick(item.keyword)}
-                    className={`flex p-3 border-b border-[var(--border-color)] hover:bg-[var(--card-bg-color)] cursor-pointer transition-colors ${index < ANIMATED_ROWS ? 'animate-rank-in' : ''}`}
-                    style={{ animationDelay: `${index * 0.1}s` }}
+                    className="flex p-3 border-b border-[var(--border-color)] hover:bg-[var(--card-bg-color)] cursor-pointer transition-colors animate-rank-in"
                 >
                     {/* ランク */}
                     <div className="flex flex-col items-center w-10 mr-3 pt-1">
@@ -125,15 +129,7 @@ export const TrendList = ({ t, trends, isLoading, onTrendClick, onRetry, onBackT
                 </div>
             ))}
 
-            {/* 一覧の終わり。余白を空けずに、幅いっぱいのボタンにする */}
-            <button
-                type="button"
-                onClick={onBackToTop}
-                className="w-full h-10 flex items-center justify-center gap-1.5 text-[0.9em] font-bold text-[var(--theme-color)] hover:bg-[var(--card-bg-color)] transition-colors"
-            >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
-                <span>{t('trendsToTop')}</span>
-            </button>
+            <BackToTop label={t('trendsToTop')} onClick={onBackToTop} />
         </div>
     );
 };

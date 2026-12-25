@@ -73,6 +73,24 @@ export const translations = {
         updated: '更新',
         trendsFailed: 'トレンドを取得できませんでした。',
         trendsToTop: '上位に戻る',
+        listToTop: '先頭に戻る',
+        updatedAt: '{time}更新',
+
+        // ========== トレンドのタブ ==========
+        trendTabs: 'トレンドのタブ',
+        ranking: 'ランキング',
+        popular: '人気ポスト',
+        railway: '電車の遅延',
+        entertainment: 'エンタメ',
+        sports: 'スポーツ',
+        anime: 'アニメ・ゲーム',
+        topicNote: '{words}を検索して、いいねの多い順に並べています。',
+        andMore: 'など',
+        railNoDelays: '遅延している路線はありません。',
+        railNoDelaysIn: '{areas}には、遅延している路線はありません。',
+        railSearch: '路線を押すと、その路線についてのポストを検索します。',
+        railNote: '在来線・私鉄・地下鉄の情報です。',
+        railInfo: 'Yahoo!路線情報で詳しく見る',
         new: 'NEW',
 
         // ========== 登録パネル ==========
@@ -103,6 +121,8 @@ export const translations = {
         createNewFolderButton: '新規フォルダを追加',
         youCanCreateFolders: 'フォルダを作成できます',
         currentLabel: '現在',
+        on: 'オン',
+        off: 'オフ',
 
         // ========== 設定画面 ==========
         language: '言語',
@@ -110,6 +130,14 @@ export const translations = {
         japanese: '日本語',
         english: 'English',
 
+        trendTabsNote: '上から順に、画面の左から並びます。一番上が、開いた時に出るタブです。行をつかんで動かすか、矢印を押すと、順番を変えられます。すべてオフにすると、ランキングだけになります。',
+        trendTabsAll: 'すべて表示',
+        trendTabsSome: '{all}個中{n}個を表示',
+        trendTabsNone: 'ランキングだけ',
+        moveUp: '「{name}」を上へ',
+        moveDown: '「{name}」を下へ',
+        trendCount: 'ランキングの表示数',
+        trendCountOption: '{n}位まで',
         trendAutoRefreshInterval: 'トレンドの自動更新の間隔',
         searchAutoRefreshInterval: '検索ワード時の自動更新の間隔',
         autoRefreshNote: '※自動更新スイッチがONの場合に有効です。',
@@ -318,6 +346,24 @@ export const translations = {
         updated: 'Updated',
         trendsFailed: 'Could not load trends.',
         trendsToTop: 'Back to top',
+        listToTop: 'Back to top',
+        updatedAt: 'Updated {time}',
+
+        // ========== トレンドのタブ ==========
+        trendTabs: 'Trend tabs',
+        ranking: 'Ranking',
+        popular: 'Popular posts',
+        railway: 'Train delays',
+        entertainment: 'Entertainment',
+        sports: 'Sports',
+        anime: 'Anime & games',
+        topicNote: 'Posts matching {words}, sorted by likes.',
+        andMore: ' and more',
+        railNoDelays: 'No train delays right now.',
+        railNoDelaysIn: 'No delays in {areas}.',
+        railSearch: 'Select a line to search for posts about it.',
+        railNote: 'Covers conventional lines, private railways, and subways in Japan.',
+        railInfo: 'See details on Yahoo! Transit',
         new: 'NEW',
 
         // ========== Registered Panel ==========
@@ -348,6 +394,8 @@ export const translations = {
         createNewFolderButton: 'Create New Folder',
         youCanCreateFolders: 'You can create folders',
         currentLabel: 'Current',
+        on: 'On',
+        off: 'Off',
 
         // ========== Settings ==========
         language: 'Language',
@@ -355,6 +403,14 @@ export const translations = {
         japanese: '日本語',
         english: 'English',
 
+        trendTabsNote: 'The top one appears on the left and opens first. Drag a row or use the arrows to change the order. If all are off, only Ranking is shown.',
+        trendTabsAll: 'All shown',
+        trendTabsSome: '{n} of {all} shown',
+        trendTabsNone: 'Ranking only',
+        moveUp: 'Move {name} up',
+        moveDown: 'Move {name} down',
+        trendCount: 'Number of trends',
+        trendCountOption: 'Top {n}',
         trendAutoRefreshInterval: 'Trend auto-refresh interval',
         searchAutoRefreshInterval: 'Search auto-refresh interval',
         autoRefreshNote: '* Applies when auto-refresh is ON.',

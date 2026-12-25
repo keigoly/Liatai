@@ -1,7 +1,7 @@
 // src/constants/index.ts
 // アプリケーション全体で使用する定数を集約
 
-import type { ThemeColor, FontSize, NgSettings, GraphPeriod } from '../types/index';
+import type { ThemeColor, FontSize, NgSettings, GraphPeriod, TopicTab, TrendTabItem } from '../types/index';
 
 // ========== テーマカラー ==========
 export const THEME_COLORS: ThemeColor[] = [
@@ -30,6 +30,24 @@ export const SEARCH_INTERVAL_OPTIONS = [
     { label: '5秒', value: 5000 },
     { label: '10秒', value: 10000 },
 ] as const;
+
+// ========== ランキングの表示数 ==========
+export const TREND_COUNT_OPTIONS = [100, 50, 30, 20, 10] as const;
+
+// ========== ジャンルのタブ ==========
+/**
+ * このどれかが入っているポストを、いいねの多い順に出す。
+ * 「芸能」「スポーツ」のような広い語にすると、関係の薄いポストが上に来るので、具体的な語を並べる。
+ */
+export const TOPICS: Record<TopicTab, string[]> = {
+    entertainment: ['ドラマ', '映画化', '主題歌', '音楽番組', '主演', '出演決定', '情報解禁', '舞台挨拶', '紅白歌合戦'],
+    sports: ['プロ野球', 'MLB', 'Jリーグ', '大相撲', '高校野球', '侍ジャパン', 'サッカー日本代表', '天皇杯', 'Bリーグ', '箱根駅伝', 'フィギュアスケート'],
+    anime: ['TVアニメ', '劇場版', 'ゲーム実況', 'ポケモン', 'アニメ化', '新作アニメ', '新作ゲーム', 'ドラクエ', 'モンハン', 'スプラトゥーン', 'ゼルダ', 'マイクラ'],
+};
+
+// ========== 電車の遅延 ==========
+/** 詳しい運行情報のページ。人気ポストなどと同じページの「もっと見る」の行き先 */
+export const RAIL_INFO_URL = 'https://transit.yahoo.co.jp/traininfo/top';
 
 // ========== フォルダカラー ==========
 export const FOLDER_COLORS = [
@@ -74,6 +92,8 @@ export const BG_MODE_OPTIONS = [
 export const STORAGE_KEYS = {
     LANGUAGE: 'sidestream_settings_language',
     AUTO_REFRESH: 'sidestream_settings_autoRefresh',
+    TREND_TABS: 'sidestream_settings_trendTabs',
+    TREND_COUNT: 'sidestream_settings_trendCount',
     TREND_INTERVAL: 'sidestream_settings_trendInterval',
     SEARCH_INTERVAL: 'sidestream_settings_searchInterval',
     THEME_COLOR: 'sidestream_settings_themeColor',
@@ -101,6 +121,8 @@ export const STORAGE_KEYS = {
 export const SYNC_KEY_MAP: Record<string, { doc: string; field?: string }> = {
     [STORAGE_KEYS.LANGUAGE]: { doc: 'settings', field: 'language' },
     [STORAGE_KEYS.AUTO_REFRESH]: { doc: 'settings', field: 'autoRefresh' },
+    [STORAGE_KEYS.TREND_TABS]: { doc: 'settings', field: 'trendTabs' },
+    [STORAGE_KEYS.TREND_COUNT]: { doc: 'settings', field: 'trendCount' },
     [STORAGE_KEYS.TREND_INTERVAL]: { doc: 'settings', field: 'trendInterval' },
     [STORAGE_KEYS.SEARCH_INTERVAL]: { doc: 'settings', field: 'searchInterval' },
     [STORAGE_KEYS.THEME_COLOR]: { doc: 'settings', field: 'themeColor' },
@@ -119,6 +141,8 @@ export const SYNC_KEY_MAP: Record<string, { doc: string; field?: string }> = {
 export const DEFAULTS: {
     LANGUAGE: 'ja' | 'en';
     AUTO_REFRESH: boolean;
+    TREND_TABS: TrendTabItem[];
+    TREND_COUNT: number;
     TREND_INTERVAL: number;
     SEARCH_INTERVAL: number;
     THEME_COLOR: string;
@@ -135,6 +159,16 @@ export const DEFAULTS: {
 } = {
     LANGUAGE: 'ja',
     AUTO_REFRESH: true,
+    // Yahoo!リアルタイム検索のアプリと同じ順
+    TREND_TABS: [
+        { tab: 'ranking', isOn: true },
+        { tab: 'popular', isOn: true },
+        { tab: 'railway', isOn: true },
+        { tab: 'entertainment', isOn: true },
+        { tab: 'sports', isOn: true },
+        { tab: 'anime', isOn: true },
+    ],
+    TREND_COUNT: 50,
     TREND_INTERVAL: 60000,
     SEARCH_INTERVAL: 5000,
     THEME_COLOR: '#1d9bf0',
@@ -185,10 +219,10 @@ export const TRENDS_STALE_MS = 60000;
 export const TRENDS_KEEP_MS = 15 * 60 * 1000;
 
 // ========== トレンドの「上位に戻る」 ==========
-/** 押してから、語を押しても検索しない時間。続けて押すと、動いて下に来た語に当たるため。 */
+/** 一覧の中を押しても、何も起こさない時間。続けて押すと、動いて下に来た語やリンクに当たるため。 */
 export const BACK_TO_TOP = {
-    QUIET_MS: 1200,        // 滑らかに戻る時。50 位の下からは、着くまで 0.9〜1 秒かかる
-    QUIET_INSTANT_MS: 600, // 「視差効果を減らす」設定で、一度で戻る時
+    QUIET_MS: 600,              // 押してから
+    QUIET_AFTER_SCROLL_MS: 300, // 止まってから（着くまでの時間は、一覧の長さで変わる。人気ポストで 1.5 秒）
 } as const;
 
 // ========== 画面（横に並べる、同じ画面の 1 つ分） ==========

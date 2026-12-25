@@ -1,23 +1,30 @@
 // src/components/SettingsPanel.tsx
 import React, { useState, useEffect, useId } from 'react';
 import { useAutoAnimate } from '@formkit/auto-animate/react';
-import type { ThemeColor, BgMode, FontSize, NgSettings, NgWord, GraphPeriod } from '../types';
-import { STORAGE_KEYS, GRAPH_PERIOD_OPTIONS, BEST_POST_INTERVAL_OPTIONS, PAST } from '../constants/index';
+import type { ThemeColor, BgMode, FontSize, NgSettings, NgWord, GraphPeriod, TrendTab, TrendTabItem } from '../types';
+import { STORAGE_KEYS, GRAPH_PERIOD_OPTIONS, BEST_POST_INTERVAL_OPTIONS, PAST, TREND_COUNT_OPTIONS } from '../constants/index';
 import type { Language, TranslationKey } from '../i18n/translations';
 import { useAuthContext } from '../contexts/AuthContext';
 import { clearLog } from '../lib/postLog';
 import { canStayOnTop } from '../utils/newWindow';
+import { moveTrendTab } from '../utils/trendTabs';
 import { SavedPosts } from './SavedPosts';
 
-const RegExpSwitch: React.FC<{ checked: boolean; onChange: (checked: boolean) => void }> = ({ checked, onChange }) => {
+/** label は、読み上げ用の名前。 */
+const RegExpSwitch: React.FC<{ checked: boolean; onChange: (checked: boolean) => void; label?: string }> = ({ checked, onChange, label }) => {
   return (
     <label className="relative inline-flex items-center cursor-pointer">
-      <input type="checkbox" className="sr-only peer" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <input type="checkbox" aria-label={label} className="sr-only peer" checked={checked} onChange={(e) => onChange(e.target.checked)} />
       <div className={`w-11 h-6 rounded-full peer transition-colors duration-200 ease-in-out ${checked ? 'bg-[var(--theme-color)]' : 'bg-gray-600'}`}></div>
       <div className={`absolute left-[2px] top-[2px] bg-white w-5 h-5 rounded-full transition-transform duration-200 ease-in-out ${checked ? 'translate-x-full border-white' : ''}`}></div>
     </label>
   );
 };
+
+/** 新しく増えた項目の印。題の長さに関わらず、行の右端にそろえる。 */
+const NewBadge = () => (
+  <span className="flex-shrink-0 bg-red-500 text-white text-[0.6rem] font-bold px-1.5 py-0.5 rounded animate-pulse">NEW</span>
+);
 
 interface AccordionProps {
   title: string;
@@ -33,17 +40,83 @@ const SettingsAccordion: React.FC<AccordionProps> = ({ title, currentValueLabel,
   const [animationParent] = useAutoAnimate({ duration: 300, easing: 'ease-in-out' });
   return (
     <div ref={animationParent} className="border border-[var(--border-color)] rounded-lg overflow-hidden bg-[var(--card-bg-color)] transition-colors">
-      <button onClick={onToggle} className="w-full flex items-center justify-between p-3 text-left hover:brightness-110 transition-all z-10 relative bg-[var(--card-bg-color)]">
-        <div>
-          <div className="flex items-center gap-2">
-            <div className="text-sm font-bold text-white">{title}</div>
-            {isNew && <span className="bg-red-500 text-white text-[0.6rem] font-bold px-1.5 py-0.5 rounded animate-pulse">NEW</span>}
-          </div>
+      <button onClick={onToggle} aria-expanded={isOpen} className="w-full flex items-center gap-1.5 p-3 text-left hover:brightness-110 transition-all z-10 relative bg-[var(--card-bg-color)]">
+        <div className="flex-1 min-w-0">
+          {/* 幅が狭くて 2 行になる時は、言葉の切れ目で、長さをそろえて折り返す（最後の 2 文字だけが次の行に残らないように） */}
+          <div className="text-sm font-bold text-white text-balance [word-break:auto-phrase]">{title}</div>
           {currentValueLabel && <div className="text-xs text-gray-400 mt-0.5">{currentLabelText}: {currentValueLabel}</div>}
         </div>
+        {isNew && <NewBadge />}
         <div className={`text-gray-400 transition-transform duration-300 ease-in-out ${isOpen ? 'rotate-180' : ''}`}>▼</div>
       </button>
       {isOpen && <div className="border-t border-[var(--border-color)] bg-[var(--bg-color)]">{children}</div>}
+    </div>
+  );
+};
+
+// ========== トレンドのタブ（オン・オフと並べ替え） ==========
+const TrendTabSettings: React.FC<{
+  t: (key: TranslationKey) => string;
+  items: TrendTabItem[];
+  onChange: (items: TrendTabItem[]) => void;
+}> = ({ t, items, onChange }) => {
+  const [dragged, setDragged] = useState<TrendTab | null>(null);
+  const [listRef, setAnimated] = useAutoAnimate<HTMLUListElement>({ duration: 200, easing: 'ease-out' });
+
+  // つかんでいる間は、入れ替わる動きを付けない（動いている途中の行がマウスの下に来て、また入れ替わるため）
+  const drag = (tab: TrendTab | null) => {
+    setDragged(tab);
+    setAnimated(tab === null);
+  };
+
+  return (
+    <div className="p-3">
+      <p className="text-xs text-gray-400 leading-relaxed mb-3">{t('trendTabsNote')}</p>
+      <ul
+        ref={listRef}
+        className="space-y-2"
+        onDragOver={(e) => {
+          if (!dragged) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'move';
+        }}
+      >
+        {items.map(({ tab, isOn }, index) => (
+          <li
+            key={tab}
+            draggable
+            onDragStart={(e) => {
+              e.dataTransfer.effectAllowed = 'move';
+              drag(tab);
+            }}
+            onDragEnter={() => {
+              if (dragged && dragged !== tab) onChange(moveTrendTab(items, dragged, index));
+            }}
+            onDragEnd={() => drag(null)}
+            className={`flex flex-wrap items-center gap-2 p-3 rounded-lg cursor-grab border border-[var(--border-color)] hover:bg-[var(--card-bg-color)] ${dragged === tab ? 'opacity-50' : ''}`}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="flex-shrink-0 text-gray-500"><path d="M4 8h16M4 16h16" /></svg>
+            {/* 名前が入り切らない幅では、ボタンを次の行へ送る */}
+            <span className={`flex-1 min-w-[7.5em] text-sm ${isOn ? 'text-white' : 'text-gray-500'}`}>{t(tab)}</span>
+            <div className="ml-auto flex items-center gap-2">
+              {([['moveUp', index - 1, 'm18 15-6-6-6 6'], ['moveDown', index + 1, 'm6 9 6 6 6-6']] as const).map(([label, to, path]) => (
+                // disabled にすると、端まで動かした時に、キーボードで見ている場所が失われる
+                <button
+                  key={label}
+                  type="button"
+                  aria-label={t(label).replace('{name}', t(tab))}
+                  aria-disabled={!items[to]}
+                  onClick={() => onChange(moveTrendTab(items, tab, to))}
+                  className={`flex-shrink-0 p-1 rounded transition-colors ${items[to] ? 'text-gray-400 hover:text-white hover:bg-gray-700' : 'text-gray-400 opacity-30 cursor-not-allowed'}`}
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={path} /></svg>
+                </button>
+              ))}
+              <RegExpSwitch checked={isOn} label={t(tab)} onChange={(checked) => onChange(items.map((item) => (item.tab === tab ? { tab, isOn: checked } : item)))} />
+            </div>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 };
@@ -55,9 +128,11 @@ const GoogleAccountSection: React.FC<{ t: (key: TranslationKey) => string }> = (
   return (
     <div className="border border-[var(--border-color)] rounded-lg overflow-hidden bg-[var(--card-bg-color)] transition-colors">
       <div className="p-3">
-        <div className="flex items-center gap-2 mb-3">
-          <span className="text-sm font-bold text-white">{t('account')}</span>
-          <span className="bg-red-500 text-white text-[0.6rem] font-bold px-1.5 py-0.5 rounded animate-pulse">NEW</span>
+        <div className="flex items-center gap-1.5 mb-3">
+          <span className="flex-1 text-sm font-bold text-white">{t('account')}</span>
+          <NewBadge />
+          {/* 下の欄の ▼ と同じ幅を空けて、NEW の位置をそろえる */}
+          <span aria-hidden="true" className="invisible leading-none">▼</span>
         </div>
 
         {isSignedIn && user ? (
@@ -144,6 +219,11 @@ interface SettingsPanelProps {
   language: Language;
   setLanguage: (lang: Language) => void;
   t: (key: TranslationKey) => string;
+  /** 無い時は、「トレンドのタブ」の欄を出さない（他の画面に埋め込まれている時）。 */
+  trendTabItems?: TrendTabItem[];
+  setTrendTabItems: (items: TrendTabItem[]) => void;
+  trendCount: number;
+  setTrendCount: (val: number) => void;
   trendRefreshInterval: number;
   setTrendRefreshInterval: (val: number) => void;
   searchRefreshInterval: number;
@@ -168,6 +248,8 @@ interface SettingsPanelProps {
 
 export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   language, setLanguage, t,
+  trendTabItems, setTrendTabItems,
+  trendCount, setTrendCount,
   trendRefreshInterval, setTrendRefreshInterval, searchRefreshInterval, setSearchRefreshInterval,
   themeColor, setThemeColor, bgMode, setBgMode, fontSize, setFontSize,
   ngSettings, setNgSettings,
@@ -178,6 +260,9 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
 }) => {
   const groupId = useId(); // 設定を並べて開いても、選択肢が画面ごとに分かれるようにする
   const [isLanguageSettingOpen, setIsLanguageSettingOpen] = useState(false);
+  const [isOnTopSettingOpen, setIsOnTopSettingOpen] = useState(false);
+  const [isTrendTabsOpen, setIsTrendTabsOpen] = useState(false);
+  const [isTrendCountOpen, setIsTrendCountOpen] = useState(false);
   const [isTrendSettingOpen, setIsTrendSettingOpen] = useState(false);
   const [isSearchSettingOpen, setIsSearchSettingOpen] = useState(false);
   const [isGraphPeriodOpen, setIsGraphPeriodOpen] = useState(false);
@@ -206,6 +291,8 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   const ALL_STORAGE_KEYS = [
     STORAGE_KEYS.LANGUAGE,
     STORAGE_KEYS.AUTO_REFRESH,
+    STORAGE_KEYS.TREND_TABS,
+    STORAGE_KEYS.TREND_COUNT,
     STORAGE_KEYS.TREND_INTERVAL,
     STORAGE_KEYS.SEARCH_INTERVAL,
     STORAGE_KEYS.THEME_COLOR,
@@ -226,6 +313,8 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
     let totalSize = 0;
     let settingsSize = 0;
     const settingsKeys = [
+      STORAGE_KEYS.TREND_TABS,
+      STORAGE_KEYS.TREND_COUNT,
       STORAGE_KEYS.TREND_INTERVAL,
       STORAGE_KEYS.SEARCH_INTERVAL,
       STORAGE_KEYS.THEME_COLOR,
@@ -295,8 +384,10 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
 
   // 設定をリセット（初期値に戻す）
   const resetSettings = () => {
-    if (!confirm('設定を初期値に戻しますか？\nトレンド間隔、検索間隔、テーマ、NG設定がリセットされます。')) return;
+    if (!confirm('設定を初期値に戻しますか？\nトレンドのタブ、ランキングの表示数、トレンド間隔、検索間隔、テーマ、NG設定がリセットされます。')) return;
     const settingsKeysToReset = [
+      STORAGE_KEYS.TREND_TABS,
+      STORAGE_KEYS.TREND_COUNT,
       STORAGE_KEYS.TREND_INTERVAL,
       STORAGE_KEYS.SEARCH_INTERVAL,
       STORAGE_KEYS.THEME_COLOR,
@@ -405,6 +496,14 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
       [ngEditMode]: prev[ngEditMode].filter(w => w.id !== id)
     }));
   };
+
+  const trendTabsLabel = (items: TrendTabItem[]) => {
+    const shown = items.filter(({ isOn }) => isOn).length;
+    if (shown === 0) return t('trendTabsNone');
+    if (shown === items.length) return t('trendTabsAll');
+    return t('trendTabsSome').replace('{n}', String(shown)).replace('{all}', String(items.length));
+  };
+  const trendCountLabel = (n: number) => t('trendCountOption').replace('{n}', String(n));
 
   const trendIntervalOptions = [
     { label: t('oneMinute'), value: 60000 },
@@ -586,17 +685,55 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
 
         {/* 新しいウィンドウを最前面で開く */}
         {canStayOnTop && (
-          <div className="flex items-center gap-3 p-3 border border-[var(--border-color)] rounded-lg bg-[var(--card-bg-color)]">
-            <div className="flex-1">
-              <div className="flex items-center gap-2">
-                <div className="text-sm font-bold text-white">{t('openOnTop')}</div>
-                <span className="bg-red-500 text-white text-[0.6rem] font-bold px-1.5 py-0.5 rounded animate-pulse">NEW</span>
-              </div>
-              <p className="text-xs text-gray-400 mt-1 leading-relaxed">{t('openOnTopNote')}</p>
+          <SettingsAccordion
+            title={t('openOnTop')}
+            currentValueLabel={t(alwaysOnTop ? 'on' : 'off')}
+            currentLabelText={t('currentLabel')}
+            isOpen={isOnTopSettingOpen}
+            onToggle={() => setIsOnTopSettingOpen(!isOnTopSettingOpen)}
+            isNew
+          >
+            <div className="p-4 flex items-center gap-3">
+              <p className="flex-1 text-xs text-gray-400 leading-relaxed">{t('openOnTopNote')}</p>
+              <RegExpSwitch checked={alwaysOnTop} onChange={setAlwaysOnTop} label={t('openOnTop')} />
             </div>
-            <RegExpSwitch checked={alwaysOnTop} onChange={setAlwaysOnTop} />
-          </div>
+          </SettingsAccordion>
         )}
+
+        {/* トレンドの画面のタブ */}
+        {trendTabItems && (
+          <SettingsAccordion
+            title={t('trendTabs')}
+            currentValueLabel={trendTabsLabel(trendTabItems)}
+            currentLabelText={t('currentLabel')}
+            isOpen={isTrendTabsOpen}
+            onToggle={() => setIsTrendTabsOpen(!isTrendTabsOpen)}
+            isNew
+          >
+            <TrendTabSettings t={t} items={trendTabItems} onChange={setTrendTabItems} />
+          </SettingsAccordion>
+        )}
+
+        {/* ランキングを何位まで出すか */}
+        <SettingsAccordion
+          title={t('trendCount')}
+          currentValueLabel={trendCountLabel(trendCount)}
+          currentLabelText={t('currentLabel')}
+          isOpen={isTrendCountOpen}
+          onToggle={() => setIsTrendCountOpen(!isTrendCountOpen)}
+          isNew
+        >
+          <div className="space-y-2">
+            {TREND_COUNT_OPTIONS.map((n) => (
+              <label key={n} className="flex items-center justify-between p-3 rounded-lg cursor-pointer border border-[var(--border-color)] hover:bg-[var(--card-bg-color)] transition-colors">
+                <div className="flex items-center gap-3">
+                  <input type="radio" name={`${groupId}-trendCount`} value={n} checked={trendCount === n} onChange={() => setTrendCount(n)} className="accent-[var(--theme-color)] w-4 h-4" />
+                  <span className="text-sm text-white">{trendCountLabel(n)}</span>
+                </div>
+              </label>
+            ))}
+          </div>
+        </SettingsAccordion>
 
         <SettingsAccordion
           title={t('trendAutoRefreshInterval')}
@@ -766,7 +903,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
           <div className="p-4 flex flex-col gap-4">
             <div className="flex items-center gap-3">
               <p className="flex-1 text-xs text-gray-400 leading-relaxed">{t('savePostsNote').replace('{n}', String(PAST.DAYS))}</p>
-              <RegExpSwitch checked={savePosts === true} onChange={setSavePosts} />
+              <RegExpSwitch checked={savePosts === true} onChange={setSavePosts} label={t('savePosts')} />
             </div>
             <SavedPosts t={t} language={language} />
           </div>

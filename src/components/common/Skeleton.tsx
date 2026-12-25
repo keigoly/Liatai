@@ -39,6 +39,34 @@ export const PostListSkeleton = ({ label }: { label: string }) => (
   </Skeleton>
 );
 
+/** 人気ポストの一覧。名前とアイコンは無く、どれにも画像が付く。 */
+export const PopularListSkeleton = ({ label }: { label: string }) => (
+  <Skeleton label={label}>
+    {rows(4).map((i) => (
+      <div key={i} className="p-4 border-b border-[var(--border-color)]">
+        <Bar className="h-[1em] w-full mb-2" />
+        <Bar className={`h-[1em] ${i % 2 ? 'w-3/4' : 'w-2/5'}`} />
+        <Bar className="h-40 w-3/5 !rounded-lg mt-3" />
+        <Bar className="h-[1em] w-full mt-3" />
+      </div>
+    ))}
+  </Skeleton>
+);
+
+/** 電車の遅延（RailDelayList と同じ寸法）。 */
+export const RailDelaySkeleton = ({ label }: { label: string }) => (
+  <Skeleton label={label}>
+    {rows(4).map((i) => (
+      <div key={i}>
+        <Line row="h-9 px-4 pt-2 border-b border-[var(--border-color)]" bar="h-3 w-10" />
+        {rows(2).map((n) => (
+          <Line key={n} row="h-[3.2em] px-4 border-b border-[var(--border-color)]" bar={`h-[1em] ${(i + n) % 2 ? 'w-1/2' : 'w-1/3'}`} />
+        ))}
+      </div>
+    ))}
+  </Skeleton>
+);
+
 /** トレンドの一覧（TrendList と同じ寸法）。 */
 export const TrendListSkeleton = ({ label }: { label: string }) => (
   <Skeleton label={label}>

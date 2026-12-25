@@ -5,11 +5,12 @@ import { useState, useEffect, useRef } from 'react';
 import { STORAGE_KEYS } from './constants/index';
 
 // フック
-import { usePanes, useSettings, useSearchHistory, useTheme, useYahooTrends } from './hooks/index';
+import { usePanes, useSettings, useSearchHistory, useTheme, useTopicPosts, useYahooTrends } from './hooks/index';
 import { useLanguage } from './hooks/useLanguage';
-import { PANES, REPLAY } from './constants/index';
-import type { OpenMenu } from './types/index';
+import { PANES, REPLAY, TOPICS } from './constants/index';
+import type { OpenMenu, PostSource, PostTab, TrendTab } from './types/index';
 import { isNewWindow, keepSearchInUrl, readSearchParams } from './utils/newWindow';
+import { currentTrendTab, shownTrendTabs } from './utils/trendTabs';
 
 // NextGenTV ブリッジ
 import { bridgeState, setBridgeOnInit, setBridgeOnTimeUpdate, setBridgeOnLiveCollect, getBroadcastTimestamp } from './lib/nextgentv-bridge';
@@ -70,12 +71,22 @@ function App() {
   // ========== 全部の画面で共有するもの ==========
   const isSyncMode = bridgeState.mode === 'video' && broadcastTs > 0;
 
-  // トレンドはどの画面でも同じなので、いくつ並べても取るのは 1 回だけにする
-  const isShowingTrends = !isSyncMode && activePanes.some((pane) => pane.view === 'home' && pane.homeTab === 'trends');
-  const yahooTrends = useYahooTrends({
-    isActive: isShowingTrends,
+  // トレンドはどの画面でも同じなので、いくつ並べても取るのは 1 回だけにする。取るのは、どれかの画面で見ているタブの分だけ
+  const trendTabs = shownTrendTabs(bridgeState.isEmbedded ? [] : settings.trendTabItems); // 他の画面に埋め込まれている時は、ランキングだけ
+  const watchedTabs = isSyncMode ? [] : activePanes
+    .filter((pane) => pane.view === 'home' && pane.homeTab === 'trends')
+    .map((pane) => currentTrendTab(trendTabs, pane.trendTab));
+  const autoLoad = (isWatched: (tab: TrendTab) => boolean) => ({
+    isActive: watchedTabs.some(isWatched),
     refreshMs: settings.autoRefresh ? settings.trendRefreshInterval : 0,
   });
+  const yahooTrends = useYahooTrends(settings.trendCount, autoLoad((tab) => !(tab in TOPICS)));
+  const trendPosts: Record<PostTab, PostSource> = {
+    popular: { latest: yahooTrends.popular, isLoading: yahooTrends.isLoading, load: yahooTrends.load },
+    entertainment: useTopicPosts('entertainment', autoLoad((tab) => tab === 'entertainment')),
+    sports: useTopicPosts('sports', autoLoad((tab) => tab === 'sports')),
+    anime: useTopicPosts('anime', autoLoad((tab) => tab === 'anime')),
+  };
 
   // 検索の自動更新は画面ごとに行う。並べた数だけ Yahoo! への要求が増えるので、多い時は間隔を空ける
   const searchingCount = activePanes.filter((pane) => pane.view === 'search' && !pane.period).length;
@@ -143,7 +154,7 @@ function App() {
 
   const shared: SharedState = {
     t, language, setLanguage, settings, history: searchHistoryState,
-    yahooTrends, searchRefreshMs, addNgUser,
+    trendTabs, yahooTrends, trendPosts, searchRefreshMs, addNgUser,
     isEmbedded: bridgeState.isEmbedded,
     replay: {
       isActive: isSyncMode,
@@ -161,7 +172,8 @@ function App() {
         .scrollbar-hide::-webkit-scrollbar { display: none; }
         .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
         @keyframes rank-in { 0% { opacity: 0; transform: translateY(-20px); } 100% { opacity: 1; transform: translateY(0); } }
-        .animate-rank-in { opacity: 0; animation: rank-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+        .animate-rank-in { opacity: 0; animation: rank-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) var(--rank-delay) forwards; } /* --rank-delay が付くまで動かない（useRankIn） */
+        @media (prefers-reduced-motion: reduce) { .animate-rank-in { opacity: 1; animation: none; } }
         @keyframes tweet-list-in { 0% { opacity: 0; transform: translateY(20px); } 100% { opacity: 1; transform: translateY(0); } }
       `}</style>
 
