@@ -17,7 +17,7 @@
 * **📌 Keep new windows on top**: Windows opened with "Open in new window" can stay in front of other windows and apps. Switch it with "On top" next to Auto-refresh (Chrome 116 or later).
 
 ### Improvements
-* **📈 More trends**: The trend ranking now shows the top 50 (up from 20). You can choose from the top 50, 30, 20, or 10 under "Number of trends" in Settings. Click "Back to top" at the end of the list to return to No. 1.
+* **📈 More trends**: The trend ranking now shows the top 50 (up from 20). You can choose from the top 100, 50, 30, 20, or 10 under "Number of trends" in Settings. Click "Back to top" at the end of the list to return to No. 1.
 * **🔽 More posts per "Load more"**: Clicking "Load more" on search results now loads up to 100 posts at a time (up from 10).
 * **🔄 Loading and error displays**: Placeholder frames matching the final layout appear while loading, and failed loads show the reason with a "Try again" button.
 
@@ -215,7 +215,7 @@ Posts shown in your searches can be saved on this device (inside your browser) a
 ### 11. 🔥 Trend Tabs
 The Trends screen displays 6 tabs side by side: "Ranking", "Popular posts", "Train delays", "Entertainment", "Sports", and "Anime & games". When using side-by-side panels, you can open a different tab in each panel.
 
-* **"Ranking"**: Choose from the top 50, 30, 20, or 10 under "Number of trends" in Settings (top 50 by default). Click "Back to top" at the end of the list to return to No. 1.
+* **"Ranking"**: Choose from the top 100, 50, 30, 20, or 10 under "Number of trends" in Settings (top 50 by default). Click "Back to top" at the end of the list to return to No. 1.
 * **"Popular posts"**: Lists posts with images that are currently getting a lot of engagement.
 * **"Train delays"**: Lists conventional lines, private railways, and subways in Japan that are currently delayed, grouped by region. Click a line to search for posts about it.
 * **"Entertainment", "Sports", and "Anime & games"**: Automatically searches for posts containing terms in each category and sorts them by most likes. The search terms are shown at the top of the list, and posts matching your "Block Settings" are hidden.

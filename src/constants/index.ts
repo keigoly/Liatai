@@ -32,7 +32,7 @@ export const SEARCH_INTERVAL_OPTIONS = [
 ] as const;
 
 // ========== ランキングの表示数 ==========
-export const TREND_COUNT_OPTIONS = [50, 30, 20, 10] as const;
+export const TREND_COUNT_OPTIONS = [100, 50, 30, 20, 10] as const;
 
 // ========== ジャンルのタブ ==========
 /**
