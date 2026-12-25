@@ -84,7 +84,7 @@
 設定・登録ワード・検索履歴・表示したポストなどは、このデバイスの中に保存します。Google アカウントでサインインした時だけ、メールアドレス・名前・プロフィール画像と、設定・登録ワード・フォルダ・NG 設定・検索履歴を、同期のために Google のクラウドサービス（Firebase）に保存しますが、表示したポストは同期しません。閲覧履歴や Cookie は集めず、情報を売ったり広告に使ったりもしません。くわしくは、プライバシーポリシーをご覧ください。
 
 ◇ 更新履歴
-v2.0.0: 画面を横に並べる機能、「過去のポスト」（30 日前まで）、表示したポストの保存、トレンドの 6 つのタブ（「ランキング」「人気ポスト」「電車の遅延」「エンタメ」「スポーツ」「アニメ・ゲーム」）を追加、新しいウィンドウの最前面表示に対応、トレンドのランキングを 50 位まで表示（100 位・50 位・30 位・20 位・10 位まで選択可）、「もっと見る」の件数を拡大（1 回 100 件）、読み込み中とエラー時の表示を改善、投稿の多い検索でのポスト抜け・返信が消える問題・新着件数のずれ・グラフの端で文字が欠ける問題・設定から戻るとトレンドが途中から表示される問題を修正、使っていない権限を削除
+v2.0.0: 画面を横に並べる機能、「過去のポスト」（30 日前まで）、表示したポストの保存、トレンドの 6 つのタブ（「ランキング」「人気ポスト」「電車の遅延」「エンタメ」「スポーツ」「アニメ・ゲーム」）を追加、新しいウィンドウの最前面表示に対応、トレンドのランキングを 50 位まで表示（100 位・50 位・30 位・20 位・10 位まで選択可）、「もっと見る」の件数を拡大（1 回 100 件）、読み込み中とエラー時の表示を改善、投稿の多い検索でのポスト抜け・返信が消える問題・新着件数のずれ・グラフの端で文字が欠ける問題・設定から戻るとトレンドが途中から表示される問題・複数の Chrome で使う時に設定が古い内容に戻ったり登録ワードが消えたりする問題を修正、使っていない権限を削除
 v1.3.3: 検索欄に入力候補（サジェスト）を表示（Yahoo!リアルタイム検索と同じ候補・初回のみ許可が必要）
 v1.3.2: 長時間使うと動作が重くなる問題を修正（メモリ使用量を改善）、フォルダ間のワード移動・フォルダから外す操作・並べ替えがデバイス間で同期されない問題を修正
 v1.3.1: フォルダにサブカラー追加（2色表示）、登録ワード・フォルダの同期の不具合修正、SNSシェアの重複表示を修正
@@ -184,7 +184,7 @@ Click "Open in new window" to switch from the side panel to an independent windo
 Your settings, saved words, search history, displayed posts, and similar data are stored on this device. Only when you sign in with a Google account does this extension save your email address, name, profile image, settings, saved words, folders, block settings, and search history to Google's cloud service (Firebase) for sync; displayed posts are not synced. This extension does not collect browsing history or cookies, and never sells your data or uses it for ads. See the Privacy Policy for details.
 
 ◇ Changelog
-v2.0.0: Added side-by-side panels, added "Past posts" (up to 30 days back), added "Save displayed posts", added always-on-top for new windows, added 6 trend tabs ("Ranking", "Popular posts", "Train delays", "Entertainment", "Sports", and "Anime & games"), expanded trends (top 50 by default; choose 100, 50, 30, 20, or 10) and "Load more" (100 at a time), improved loading and error displays, fixed missing posts, disappearing replies, and inflated new-post counts in busy searches, fixed cut-off labels in the post count graph, fixed Trends opening partway down after returning from Settings, and removed unused permissions
+v2.0.0: Added side-by-side panels, added "Past posts" (up to 30 days back), added "Save displayed posts", added always-on-top for new windows, added 6 trend tabs ("Ranking", "Popular posts", "Train delays", "Entertainment", "Sports", and "Anime & games"), expanded trends (top 50 by default; choose 100, 50, 30, 20, or 10) and "Load more" (100 at a time), improved loading and error displays, fixed missing posts, disappearing replies, and inflated new-post counts in busy searches, fixed cut-off labels in the post count graph, fixed Trends opening partway down after returning from Settings, fixed settings reverting and saved words disappearing when syncing across Chrome browsers, and removed unused permissions
 v1.3.3: Search suggestions in the search box (same as Yahoo! Real-time Search; permission requested on first use)
 v1.3.2: Fixed slowdown during long sessions (reduced memory usage), fixed moving words between folders, removing words from folders, and reordering not syncing across devices
 v1.3.1: Added folder sub colors (two-tone labels), fixed sync for saved words and folders, fixed duplicated SNS share section
