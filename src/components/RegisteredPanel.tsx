@@ -7,6 +7,7 @@ import { useSyncedStorage } from '../hooks/useSyncedStorage';
 import { FOLDER_WORD_LIMIT, STORAGE_KEYS } from '../constants/index';
 import type { TranslationKey } from '../i18n/translations';
 import { moveWords, roomIn } from '../utils/folderWords';
+import { merge3Folders } from '../utils/syncMerge';
 import { KebabMenu } from './common';
 
 interface Props {
@@ -209,6 +210,8 @@ export const RegisteredPanel = ({ t, onSearch }: Props) => {
   };
 
   const [modalData, setModalData] = useState<FolderItem | null>(null);
+  // 編集画面に取り込んである、保存してあるフォルダ
+  const [modalSource, setModalSource] = useState<FolderItem | null>(null);
   const [modalWordInput, setModalWordInput] = useState('');
 
   // ドラッグ用（フォルダ一覧のみ）
@@ -224,8 +227,8 @@ export const RegisteredPanel = ({ t, onSearch }: Props) => {
   // 選んでいる間の、編集画面の高さ。行が低くなる分だけ縮むと、画面ごと上下に動くので、押した時の高さを保つ
   const modalRef = useRef<HTMLDivElement>(null);
   const [pickingHeight, setPickingHeight] = useState<number>();
-  // 別のフォルダへ移そうとしているワード
-  const [movingWords, setMovingWords] = useState<RegisteredItem[]>([]);
+  // 別のフォルダへ移そうとしているワードの id
+  const [movingIds, setMovingIds] = useState<string[]>([]);
 
   // アニメーション
   const [listRef] = useAutoAnimate<HTMLDivElement>();
@@ -288,10 +291,12 @@ export const RegisteredPanel = ({ t, onSearch }: Props) => {
   };
 
   const handleOpenEditModal = (folder: FolderItem) => {
-    setModalData({ ...folder });
+    setModalSource(folder);
+    setModalData(folder);
     setModalWordInput('');
     setEditingWordId(null);
     setPickedIds(null);
+    setMovingIds([]);
   };
 
   // ★修正: フォルダ追加時、固定フォルダの下（通常フォルダの先頭）に追加
@@ -352,10 +357,20 @@ export const RegisteredPanel = ({ t, onSearch }: Props) => {
     setEditingWordText('');
   };
 
-  // 新しく作っている途中のフォルダからは、まだ移せない
-  const moveTargets = modalData?.id ? folders.filter(f => f.id !== modalData.id) : [];
-  const selectedIds = moveTargets.length > 0 ? pickedIds : null;
-  const selectedWords = modalData?.items.filter(w => selectedIds?.includes(w.id)) ?? [];
+  // 編集している間に、ほかのウィンドウやデバイスで同じフォルダが変わったら、編集中の内容と合わせる。
+  // 開いた時の内容のまま「保存」すると、その間に移ってきたワードが消える
+  const savedFolder = modalData?.id ? folders.find(f => f.id === modalData.id) : undefined;
+  if (modalData && modalSource && savedFolder && savedFolder !== modalSource) {
+    setModalSource(savedFolder);
+    setModalData(merge3Folders([modalSource], [modalData], [savedFolder])[0]);
+  }
+
+  // 新しく作っている途中のフォルダと、編集している間にほかで消えたフォルダからは、移せない
+  const moveTargets = savedFolder ? folders.filter(f => f !== savedFolder) : [];
+  /** いま編集画面にあるワードを、表示の順に返す（選んだ後に、ほかのウィンドウで移ったワードは入らない）。 */
+  const wordsOf = (ids: string[]) => modalData?.items.filter(w => ids.includes(w.id)) ?? [];
+  const selected = pickedIds && moveTargets.length > 0 ? wordsOf(pickedIds) : null;
+  const movingWords = savedFolder ? wordsOf(movingIds) : [];
 
   const startPicking = () => {
     setPickingHeight(modalRef.current?.offsetHeight);
@@ -368,11 +383,11 @@ export const RegisteredPanel = ({ t, onSearch }: Props) => {
 
   const moveToFolder = (targetId: string) => {
     if (!modalData) return;
-    const movedIds = new Set(movingWords.map(w => w.id));
     setFolders(prev => moveWords(prev, modalData.id, targetId, movingWords));
-    // 編集中の写しからも外す（残すと、「保存」を押した時に元のフォルダへ戻る）
-    setModalData({ ...modalData, items: modalData.items.filter(w => !movedIds.has(w.id)) });
-    setMovingWords([]);
+    // 保存してあるワードは、フォルダから外れた時に、上の合わせる処理で編集画面からも外れる。ここでは、まだ保存していないワードを外す
+    const isSaved = (word: RegisteredItem) => modalSource?.items.some(({ id }) => id === word.id);
+    setModalData({ ...modalData, items: modalData.items.filter(w => isSaved(w) || !movingWords.includes(w)) });
+    setMovingIds([]);
     setPickedIds(null);
   };
 
@@ -469,7 +484,7 @@ export const RegisteredPanel = ({ t, onSearch }: Props) => {
 
   const moveItem = (moving: RegisteredItem[]) => (
     <button
-      onClick={() => setMovingWords(moving)}
+      onClick={() => setMovingIds(moving.map(w => w.id))}
       disabled={moving.length === 0}
       className="w-full flex items-center gap-2 px-3 py-2 text-sm text-white enabled:hover:bg-gray-700 transition-colors disabled:opacity-40"
     >
@@ -509,7 +524,7 @@ export const RegisteredPanel = ({ t, onSearch }: Props) => {
             ref={modalRef}
             className="bg-[#16181c] border border-gray-700 rounded-xl p-5 w-full max-w-sm shadow-2xl flex flex-col max-h-full"
             onClick={e => e.stopPropagation()}
-            style={{ animation: 'modalPopup 0.3s cubic-bezier(0.16, 1, 0.3, 1)', height: selectedIds ? pickingHeight : undefined }}
+            style={{ animation: 'modalPopup 0.3s cubic-bezier(0.16, 1, 0.3, 1)', height: selected ? pickingHeight : undefined }}
           >
             <h3 className="font-bold text-lg mb-4 text-center">
               {modalData.id === '' ? t('createNewFolder') : t('editFolder')}
@@ -591,18 +606,18 @@ export const RegisteredPanel = ({ t, onSearch }: Props) => {
               </div>
               {/* 「一括で選択」を押すと、選んでいる間の操作に替わる */}
               <div className="flex items-center min-h-[30px] mb-2">
-                {selectedIds ? (
+                {selected ? (
                   <>
                     <label className="flex items-center gap-2.5 pl-3 text-xs text-white cursor-pointer">
                       <input
                         type="checkbox" aria-label={t('selectAll')} className="accent-[var(--theme-color)] w-4 h-4"
-                        checked={selectedWords.length > 0 && selectedWords.length === modalData.items.length}
-                        ref={el => { if (el) el.indeterminate = selectedWords.length > 0 && selectedWords.length < modalData.items.length; }}
+                        checked={selected.length > 0 && selected.length === modalData.items.length}
+                        ref={el => { if (el) el.indeterminate = selected.length > 0 && selected.length < modalData.items.length; }}
                         onChange={e => setPickedIds(e.target.checked ? modalData.items.map(w => w.id) : [])}
                       />
                       {t('all')}
                     </label>
-                    <span role="status" className="ml-3 text-xs text-gray-400">{countText(t, 'selectedCount', selectedWords.length)}</span>
+                    <span role="status" className="ml-3 text-xs text-gray-400">{countText(t, 'selectedCount', selected.length)}</span>
                     <button onClick={() => setPickedIds(null)} className="ml-auto px-2 py-1 text-xs font-bold text-gray-400 hover:text-white transition-colors">
                       {t('stopSelecting')}
                     </button>
@@ -611,8 +626,8 @@ export const RegisteredPanel = ({ t, onSearch }: Props) => {
                       className="mr-3 p-1 rounded-full text-white hover:bg-gray-700 transition-colors"
                       menuClassName="bg-[#202327] border border-gray-600 rounded-lg shadow-xl py-1 min-w-[160px]"
                     >
-                      {moveItem(selectedWords)}
-                      {selectedWords.length === 0 && <p className="px-3 py-2 text-xs text-gray-400">{t('selectWordsFirst')}</p>}
+                      {moveItem(selected)}
+                      {selected.length === 0 && <p className="px-3 py-2 text-xs text-gray-400">{t('selectWordsFirst')}</p>}
                     </KebabMenu>
                   </>
                 ) : (
@@ -631,9 +646,9 @@ export const RegisteredPanel = ({ t, onSearch }: Props) => {
                 {modalData.items.length === 0 ? (
                   <div className="text-center text-gray-500 text-xs py-10">{t('noRegisteredWordsShort')}</div>
                 ) : (
-                  modalData.items.map((w, index) => selectedIds ? (
+                  modalData.items.map((w, index) => selected ? (
                     <label key={w.id} className="flex items-center gap-2.5 px-3 py-2.5 border-b border-[var(--border-color)] hover:bg-[var(--card-bg-color)] transition-colors cursor-pointer">
-                      <input type="checkbox" checked={selectedIds.includes(w.id)} onChange={() => togglePicked(w.id)} className="flex-shrink-0 accent-[var(--theme-color)] w-4 h-4" />
+                      <input type="checkbox" checked={selected.includes(w)} onChange={() => togglePicked(w.id)} className="flex-shrink-0 accent-[var(--theme-color)] w-4 h-4" />
                       <span className="text-sm font-bold truncate">{w.text}</span>
                     </label>
                   ) : (
@@ -723,7 +738,7 @@ export const RegisteredPanel = ({ t, onSearch }: Props) => {
       )}
 
       {movingWords.length > 0 && modalData && (
-        <MoveDialog t={t} words={movingWords} from={modalData} targets={moveTargets} onMove={moveToFolder} onClose={() => setMovingWords([])} />
+        <MoveDialog t={t} words={movingWords} from={modalData} targets={moveTargets} onMove={moveToFolder} onClose={() => setMovingIds([])} />
       )}
 
       <div className="flex border-b border-[var(--border-color)]">

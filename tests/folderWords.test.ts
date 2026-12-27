@@ -39,6 +39,11 @@ test('移動先が無くなっていた時は、何も変えない（ワード�
   assert.equal(moveWords(folders, 'A', 'B', A.items), folders);
 });
 
+test('移動元が無くなっていた時も、何も変えない（ワードには「消した」の印が付いていて、移した先からも消える）', () => {
+  const folders = [B, C];
+  assert.equal(moveWords(folders, 'A', 'B', A.items), folders);
+});
+
 test('移動先に入るのは 100 件まで。入りきらない時は、何も変えない', () => {
   const folders = [A, many('M', 97)];
   assert.equal(roomIn(folders[1]), 3);
