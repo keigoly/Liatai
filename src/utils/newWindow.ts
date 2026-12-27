@@ -10,7 +10,7 @@
 
 import { DEFAULTS, NEW_WINDOW, STORAGE_KEYS } from '../constants/index';
 import type { PostPeriod } from '../types/index';
-import { onTopSize, shapeToShow, type Position, type Size } from './newWindowSize';
+import { onlyChanged, onTopSize, shapeToShow, type Position, type Size } from './newWindowSize';
 import { bringBack, type PaneRow } from './panes';
 import { parsePeriod } from './period';
 import { loadStorage, saveStorage } from './storage';
@@ -114,6 +114,8 @@ interface OnTopWindow {
   id?: number;
   /** サイドパネルから直に開いた時は無い（このウィンドウは、まだ一度も出していない）。 */
   before?: Before;
+  /** このウィンドウから移して、出した時の大きさと場所。 */
+  placed?: Size & Position;
 }
 let onTop: OnTopWindow | null = null;
 
@@ -133,7 +135,7 @@ const putAway = async (): Promise<void> => {
 };
 
 /** 画面を、最前面のウィンドウへ移す。ボタンなどを押した直後でないと、Chrome が開かせない。 */
-const moveToTop = async (size: Size, position?: Position, before?: Before): Promise<void> => {
+const moveToTop = async (size: Size, bounds?: Position & Partial<Size>, before?: Before): Promise<void> => {
   const opened = await window.documentPictureInPicture!.requestWindow({ ...size, disallowReturnToOpener: true });
   saveStorage(STORAGE_KEYS.ALWAYS_ON_TOP, true);
 
@@ -157,14 +159,18 @@ const moveToTop = async (size: Size, position?: Position, before?: Before): Prom
   page.body.append(frame);
 
   // 先に出ていた最前面のウィンドウは、閉じる途中でまだ一覧に残っていることがある。一覧は開いた順なので、最後のものが自分
-  current.id = (await chrome.windows.getAll()).filter(({ alwaysOnTop }) => alwaysOnTop).at(-1)?.id;
+  const own = (await chrome.windows.getAll()).filter(({ alwaysOnTop }) => alwaysOnTop).at(-1);
+  current.id = own?.id;
   // はみ出していて動かせない時は、Chrome が出した場所のままにする
-  if (position && current.id !== undefined) await chrome.windows.update(current.id, position).catch(() => undefined);
+  if (bounds && own?.id !== undefined) await chrome.windows.update(own.id, onlyChanged(bounds, own)).catch(() => undefined);
 
   // 読み込んだだけの時は、まだ下地の明るい色しか無い
   await drawn;
   frame.style.visibility = 'visible';
-  if (before) await waitForSwap(opened); // 透けている間にしまうと、しまう動きが見えてしまう
+  if (before) {
+    current.placed = boundsOf(opened);
+    await waitForSwap(opened); // 透けている間にしまうと、しまう動きが見えてしまう
+  }
   if (onTop !== current) return; // 待っている間に、もう切り替えられた
   setPlace('onTop');
   await putAway();
@@ -176,7 +182,7 @@ const moveToTop = async (size: Size, position?: Position, before?: Before): Prom
 
 /**
  * 画面を、このウィンドウに出す。
- * @param bounds 最前面のウィンドウの大きさと場所。
+ * @param bounds 最前面のウィンドウから移す、大きさと場所。
  * @param stateBefore 最前面へ移す前の、このウィンドウの状態（shapeToShow の before）。
  */
 const showHere = async (search: URLSearchParams, bounds: Partial<Size & Position>, stateBefore?: Before['state']): Promise<void> => {
@@ -204,14 +210,14 @@ const showHere = async (search: URLSearchParams, bounds: Partial<Size & Position
  * 最前面のウィンドウに出しているものを控える。閉じた後は読めないので、閉じる前か、閉じた直後に呼ぶ。
  * @returns 控えた続きを、このウィンドウに出す関数。
  */
-const takeOver = ({ window: opened, frame, before }: OnTopWindow): (() => Promise<void>) => {
+const takeOver = ({ window: opened, frame, before, placed }: OnTopWindow): (() => Promise<void>) => {
   const search = new URLSearchParams(frame.contentWindow?.location.search);
   const row: PaneRow | undefined = frame.dataset.row && JSON.parse(frame.dataset.row);
   const bounds = boundsOf(opened);
   return () => {
     handedRow = row && before ? bringBack(row, before.hiddenCount) : row;
     lastMove.place = { left: bounds.left, top: bounds.top };
-    return showHere(search, bounds, before?.state);
+    return showHere(search, onlyChanged(bounds, placed), before?.state);
   };
 };
 
@@ -266,8 +272,8 @@ export const toggleOnTop = async (paneCount: number): Promise<void> => {
   }
   try {
     const { state } = await chrome.windows.getCurrent();
-    // 高さは外側で合わせる。中身で合わせると、枠の太さの差の分だけ、切り替えるたびに縮んでいくことがある
-    const wanted = { width: window.innerWidth, height: window.outerHeight - NEW_WINDOW.ON_TOP_FRAME_PX };
+    const outside = { width: window.outerWidth, height: window.outerHeight };
+    const wanted = { width: outside.width, height: outside.height - NEW_WINDOW.ON_TOP_FRAME_PX };
     const size = onTopSize(wanted, paneCount, window.screen);
     const isWhole = state === 'normal' && size.width === wanted.width && size.height === wanted.height;
     const here = { left: window.screenX, top: window.screenY };
@@ -275,7 +281,8 @@ export const toggleOnTop = async (paneCount: number): Promise<void> => {
     const from = JSON.stringify([size, here]);
     lastMove = { from, place: from === lastMove.from ? lastMove.place : here };
     const hiddenCount = currentRow ? currentRow.panes.length - currentRow.count : 0;
-    await moveToTop(size, lastMove.place, { state: isWhole ? undefined : state, hiddenCount });
+    // 枠の太さは OS で違い、頼んだだけだと少しずれるので、そのまま移せる時は、外側の大きさも渡す
+    await moveToTop(size, { ...lastMove.place, ...(isWhole && outside) }, { state: isWhole ? undefined : state, hiddenCount });
   } catch (error) {
     console.error('最前面に切り替えられませんでした', error);
     setPlace('here');

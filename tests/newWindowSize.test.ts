@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NEW_WINDOW, PANES } from '../src/constants/index.ts';
-import { newWindowSize, onTopSize, shapeToShow, type Size } from '../src/utils/newWindowSize.ts';
+import { newWindowSize, onlyChanged, onTopSize, shapeToShow, type Size } from '../src/utils/newWindowSize.ts';
 
 const MACBOOK: Size = { width: 1470, height: 956 };
 const IPAD: Size = { width: 1116, height: 834 };
@@ -46,6 +46,15 @@ test('最前面: どのディスプレイでも、枠を入れて面積の 4 分
       assert.ok(size.width >= PANES.MIN_ADD_PX && size.height >= 366, `${count} 画面 ${JSON.stringify(size)}`);
     }
   }
+});
+
+test('最前面へ移す・戻す: 大きさと場所は、変わった所だけを渡す', () => {
+  const placed = { left: 200, top: 100, width: 500, height: 700 };
+  assert.deepEqual(onlyChanged(placed, { ...placed }), {}, '触っていなければ、何も渡さない');
+  assert.deepEqual(onlyChanged({ ...placed, left: 0 }, placed), { left: 0 });
+  assert.deepEqual(onlyChanged({ ...placed, width: 460, height: 520 }, placed), { width: 460, height: 520 });
+  assert.deepEqual(onlyChanged({ left: 200, top: 100 }, placed), {}, '場所だけを渡す時は、大きさを見ない');
+  assert.deepEqual(onlyChanged(placed), placed, '出した時の様子が無ければ、全部を渡す');
 });
 
 test('最前面から戻す: 大きさも場所も移せていたウィンドウは、最前面のウィンドウのあった所に出す', () => {
