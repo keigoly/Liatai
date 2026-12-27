@@ -53,6 +53,10 @@ export const RAIL_INFO_URL = 'https://transit.yahoo.co.jp/traininfo/top';
 /** これまでの全部の版の更新内容 */
 export const RELEASES_URL = 'https://github.com/keigoly/Liatai/releases';
 
+// ========== フォルダ ==========
+/** 1 つのフォルダに入るワードの数 */
+export const FOLDER_WORD_LIMIT = 100;
+
 // ========== フォルダカラー ==========
 export const FOLDER_COLORS = [
     '#1d9bf0', // Blue

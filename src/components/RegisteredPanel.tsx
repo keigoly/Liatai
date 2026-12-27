@@ -4,8 +4,9 @@ import type { CSSProperties } from 'react';
 import { useAutoAnimate } from '@formkit/auto-animate/react';
 import type { RegisteredItem, FolderItem } from '../types';
 import { useSyncedStorage } from '../hooks/useSyncedStorage';
-import { STORAGE_KEYS } from '../constants/index';
+import { FOLDER_WORD_LIMIT, STORAGE_KEYS } from '../constants/index';
 import type { TranslationKey } from '../i18n/translations';
+import { moveWords, roomIn } from '../utils/folderWords';
 import { KebabMenu } from './common';
 
 interface Props {
@@ -79,6 +80,100 @@ const SubWave = ({ subColor }: { subColor?: string }) =>
     />
   ) : null;
 
+const countText = (t: Props['t'], key: TranslationKey, n: number): string => t(key).replace('{n}', String(n));
+
+interface MoveDialogProps {
+  t: Props['t'];
+  /** 移すワード。1 つ以上ある。 */
+  words: RegisteredItem[];
+  from: FolderItem;
+  targets: FolderItem[];
+  onMove: (targetId: string) => void;
+  onClose: () => void;
+}
+
+/** ワードを別のフォルダへ移す小窓。移動先を選ぶと、確かめる画面に替わる。 */
+const MoveDialog = ({ t, words, from, targets, onMove, onClose }: MoveDialogProps) => {
+  const [targetId, setTargetId] = useState('');
+  const fits = (folder: FolderItem) => words.length <= roomIn(folder);
+  // 確かめている間に、ほかのデバイスで消えたり、いっぱいになったりした時は、選ぶ画面に戻る
+  const target = targets.find(f => f.id === targetId && fits(f));
+  const isMany = words.length > 1;
+
+  /** 文の {words} の所に、移すワードを入れる。2 件以上の時は、件数を入れて、ワードは下に並べる。 */
+  const sentence = (key: TranslationKey, wordClass: string) => {
+    const [before, after] = t(key).split('{words}');
+    return (
+      <>
+        {before}<span className={`font-bold ${wordClass}`}>{isMany ? countText(t, 'manyWords', words.length) : words[0].text}</span>{after}
+        {isMany && <span className="block mt-1 line-clamp-2">{words.map(w => w.text).join(' / ')}</span>}
+      </>
+    );
+  };
+
+  return (
+    <div className="fixed inset-0 z-[80] bg-black/85 flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in duration-200" onClick={onClose}>
+      <div
+        className="bg-[#16181c] border border-gray-700 rounded-xl p-5 w-full max-w-xs max-h-full overflow-y-auto scrollbar-hide shadow-2xl"
+        onClick={e => e.stopPropagation()}
+        style={{ animation: 'modalPopup 0.25s cubic-bezier(0.16, 1, 0.3, 1)' }}
+      >
+        {!target ? (
+          <>
+            <h3 className="font-bold text-base text-center text-white mb-1">{t('moveWords')}</h3>
+            <p className="text-center text-xs text-gray-400 break-words mb-4">{sentence('chooseMoveTarget', 'text-[var(--theme-color)]')}</p>
+            <div className="max-h-[250px] overflow-y-auto scrollbar-hide mb-4">
+              {targets.map(f => (
+                <button
+                  key={f.id}
+                  onClick={() => setTargetId(f.id)}
+                  disabled={!fits(f)}
+                  className="w-full flex items-center gap-3 px-4 py-3 text-sm text-white enabled:hover:bg-[var(--card-bg-color)] transition-colors border-b border-[var(--border-color)] disabled:opacity-40"
+                >
+                  <span className="w-4 h-4 rounded-full flex-shrink-0" style={{ background: folderDotFill(f.color, f.subColor) }} />
+                  <span className="truncate font-medium">{f.name}</span>
+                  <span className="ml-auto flex-shrink-0 text-[10px] text-gray-500">{fits(f) ? countText(t, 'wordCount', f.items.length) : countText(t, 'roomLeft', roomIn(f))}</span>
+                </button>
+              ))}
+            </div>
+            {!targets.every(fits) && <p className="text-[10px] text-gray-500 text-balance mb-4">{countText(t, 'folderLimit', FOLDER_WORD_LIMIT)}</p>}
+            <button onClick={onClose} className="w-full py-2 rounded-full border border-gray-600 hover:bg-gray-800 transition-colors text-sm font-bold text-white">
+              {t('cancel')}
+            </button>
+          </>
+        ) : (
+          <>
+            <div className="flex justify-center mb-4">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--theme-color)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+              </svg>
+            </div>
+            <h3 className="font-bold text-base text-center text-white mb-3">{t('confirmMove')}</h3>
+            <div className="bg-[#202327] rounded-lg p-3 mb-4 text-sm">
+              <p className="text-gray-400 break-words mb-2">{sentence('movingWords', 'text-white')}</p>
+              <div className="flex items-center gap-2 text-gray-400">
+                <span className="w-3 h-3 rounded-full flex-shrink-0" style={{ background: folderDotFill(from.color, from.subColor) }} />
+                <span className="truncate">{from.name}</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0 text-[var(--theme-color)]"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
+                <span className="w-3 h-3 rounded-full flex-shrink-0" style={{ background: folderDotFill(target.color, target.subColor) }} />
+                <span className="truncate text-white font-bold">{target.name}</span>
+              </div>
+            </div>
+            <div className="flex gap-3">
+              <button onClick={() => setTargetId('')} className="flex-1 py-2 rounded-full border border-gray-600 hover:bg-gray-800 transition-colors text-sm font-bold text-white">
+                {t('back')}
+              </button>
+              <button onClick={() => onMove(target.id)} className="flex-1 py-2 rounded-full bg-[var(--theme-color)] text-white font-bold hover:opacity-90 transition-opacity text-sm">
+                {t('move')}
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+};
+
 export const RegisteredPanel = ({ t, onSearch }: Props) => {
   const [activeTab, setActiveTab] = useState<SubTab>(() => {
     try {
@@ -124,11 +219,13 @@ export const RegisteredPanel = ({ t, onSearch }: Props) => {
   // モーダル内ワード編集
   const [editingWordId, setEditingWordId] = useState<string | null>(null);
   const [editingWordText, setEditingWordText] = useState('');
-  // フォルダ移動確認ポップアップ
-  const [moveConfirm, setMoveConfirm] = useState<{
-    word: RegisteredItem;
-    targetFolder: { id: string; name: string; color: string };
-  } | null>(null);
+  // 「一括で選択」で選んでいるワードの id。選んでいない時（ふだん）は null
+  const [pickedIds, setPickedIds] = useState<string[] | null>(null);
+  // 選んでいる間の、編集画面の高さ。行が低くなる分だけ縮むと、画面ごと上下に動くので、押した時の高さを保つ
+  const modalRef = useRef<HTMLDivElement>(null);
+  const [pickingHeight, setPickingHeight] = useState<number>();
+  // 別のフォルダへ移そうとしているワード
+  const [movingWords, setMovingWords] = useState<RegisteredItem[]>([]);
 
   // アニメーション
   const [listRef] = useAutoAnimate<HTMLDivElement>();
@@ -186,11 +283,15 @@ export const RegisteredPanel = ({ t, onSearch }: Props) => {
   const handleOpenCreateModal = () => {
     setModalData({ id: '', name: '', color: FOLDER_COLORS[0], items: [], isPinned: false });
     setModalWordInput('');
+    setEditingWordId(null);
+    setPickedIds(null);
   };
 
   const handleOpenEditModal = (folder: FolderItem) => {
     setModalData({ ...folder });
     setModalWordInput('');
+    setEditingWordId(null);
+    setPickedIds(null);
   };
 
   // ★修正: フォルダ追加時、固定フォルダの下（通常フォルダの先頭）に追加
@@ -214,8 +315,8 @@ export const RegisteredPanel = ({ t, onSearch }: Props) => {
 
   const addModalWord = () => {
     if (!modalData || !modalWordInput.trim()) return;
-    if (modalData.items.length >= 100) {
-      alert('1つのフォルダに登録できるワードは最大100件までです。');
+    if (modalData.items.length >= FOLDER_WORD_LIMIT) {
+      alert(countText(t, 'folderLimit', FOLDER_WORD_LIMIT));
       return;
     }
     const newWord: RegisteredItem = { id: crypto.randomUUID(), text: modalWordInput.trim() };
@@ -251,42 +352,32 @@ export const RegisteredPanel = ({ t, onSearch }: Props) => {
     setEditingWordText('');
   };
 
-  // 別のフォルダに移動: 移動先選択を表示
-  const startMoveModalWord = (wordId: string) => {
+  // 新しく作っている途中のフォルダからは、まだ移せない
+  const moveTargets = modalData?.id ? folders.filter(f => f.id !== modalData.id) : [];
+  const selectedIds = moveTargets.length > 0 ? pickedIds : null;
+  const selectedWords = modalData?.items.filter(w => selectedIds?.includes(w.id)) ?? [];
+
+  const startPicking = () => {
+    setPickingHeight(modalRef.current?.offsetHeight);
+    setPickedIds([]);
+  };
+
+  const togglePicked = (id: string) => {
+    setPickedIds(prev => prev?.includes(id) ? prev.filter(x => x !== id) : [...(prev ?? []), id]);
+  };
+
+  const moveToFolder = (targetId: string) => {
     if (!modalData) return;
-    const word = modalData.items.find(w => w.id === wordId);
-    if (!word) return;
-    setMoveConfirm({ word, targetFolder: { id: '', name: '', color: '' } });
-  };
-
-  // 別のフォルダに移動: 移動先を選択 → 確認ポップアップ表示
-  const selectMoveTarget = (targetFolder: FolderItem) => {
-    if (!moveConfirm) return;
-    setMoveConfirm({ ...moveConfirm, targetFolder: { id: targetFolder.id, name: targetFolder.name, color: targetFolder.color } });
-  };
-
-  // 別のフォルダに移動: 確定（folders と modalData の両方を同時更新）
-  const confirmMoveWord = () => {
-    if (!moveConfirm || !moveConfirm.targetFolder.id || !modalData) return;
-    const { word, targetFolder } = moveConfirm;
-    // 1. 元フォルダ（保存済み）からワードを削除 & 移動先フォルダに追加（アトミック更新）
-    setFolders(prev => prev.map(f => {
-      if (f.id === modalData.id) return { ...f, items: f.items.filter(w => w.id !== word.id) };
-      if (f.id === targetFolder.id) return { ...f, items: [word, ...f.items] };
-      return f;
-    }));
-    // 2. モーダル（編集中コピー）からもワードを削除
-    setModalData(prev => prev ? { ...prev, items: prev.items.filter(w => w.id !== word.id) } : null);
-    setMoveConfirm(null);
-  };
-
-  // 別のフォルダに移動: キャンセル
-  const cancelMoveWord = () => {
-    setMoveConfirm(null);
+    const movedIds = new Set(movingWords.map(w => w.id));
+    setFolders(prev => moveWords(prev, modalData.id, targetId, movingWords));
+    // 編集中の写しからも外す（残すと、「保存」を押した時に元のフォルダへ戻る）
+    setModalData({ ...modalData, items: modalData.items.filter(w => !movedIds.has(w.id)) });
+    setMovingWords([]);
+    setPickedIds(null);
   };
 
   const removeFolder = (id: string) => {
-    if (confirm('フォルダを削除しますか？')) {
+    if (confirm(t('confirmDeleteFolder'))) {
       setFolders(prev => prev.filter(f => f.id !== id));
       if (selectedFolderId === id) setSelectedFolderId(null);
     }
@@ -376,6 +467,17 @@ export const RegisteredPanel = ({ t, onSearch }: Props) => {
     setTimeout(() => setMovedWordId(null), 400);
   };
 
+  const moveItem = (moving: RegisteredItem[]) => (
+    <button
+      onClick={() => setMovingWords(moving)}
+      disabled={moving.length === 0}
+      className="w-full flex items-center gap-2 px-3 py-2 text-sm text-white enabled:hover:bg-gray-700 transition-colors disabled:opacity-40"
+    >
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
+      {t('moveToFolder')}
+    </button>
+  );
+
   return (
     <div className="flex flex-col h-full text-white relative">
       <style>{`
@@ -404,9 +506,10 @@ export const RegisteredPanel = ({ t, onSearch }: Props) => {
       {modalData && (
         <div className="fixed inset-0 z-[60] bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in duration-300" onClick={() => setModalData(null)}>
           <div
+            ref={modalRef}
             className="bg-[#16181c] border border-gray-700 rounded-xl p-5 w-full max-w-sm shadow-2xl flex flex-col max-h-full"
             onClick={e => e.stopPropagation()}
-            style={{ animation: 'modalPopup 0.3s cubic-bezier(0.16, 1, 0.3, 1)' }}
+            style={{ animation: 'modalPopup 0.3s cubic-bezier(0.16, 1, 0.3, 1)', height: selectedIds ? pickingHeight : undefined }}
           >
             <h3 className="font-bold text-lg mb-4 text-center">
               {modalData.id === '' ? t('createNewFolder') : t('editFolder')}
@@ -486,15 +589,54 @@ export const RegisteredPanel = ({ t, onSearch }: Props) => {
                   ＋
                 </button>
               </div>
-              <p className="text-[10px] text-gray-500 mb-3 text-right">
-                {t('maxWordsNote')}
-              </p>
+              {/* 「一括で選択」を押すと、選んでいる間の操作に替わる */}
+              <div className="flex items-center min-h-[30px] mb-2">
+                {selectedIds ? (
+                  <>
+                    <label className="flex items-center gap-2.5 pl-3 text-xs text-white cursor-pointer">
+                      <input
+                        type="checkbox" aria-label={t('selectAll')} className="accent-[var(--theme-color)] w-4 h-4"
+                        checked={selectedWords.length > 0 && selectedWords.length === modalData.items.length}
+                        ref={el => { if (el) el.indeterminate = selectedWords.length > 0 && selectedWords.length < modalData.items.length; }}
+                        onChange={e => setPickedIds(e.target.checked ? modalData.items.map(w => w.id) : [])}
+                      />
+                      {t('all')}
+                    </label>
+                    <span role="status" className="ml-3 text-xs text-gray-400">{countText(t, 'selectedCount', selectedWords.length)}</span>
+                    <button onClick={() => setPickedIds(null)} className="ml-auto px-2 py-1 text-xs font-bold text-gray-400 hover:text-white transition-colors">
+                      {t('stopSelecting')}
+                    </button>
+                    <KebabMenu
+                      label={t('menu')} iconSize={16}
+                      className="mr-3 p-1 rounded-full text-white hover:bg-gray-700 transition-colors"
+                      menuClassName="bg-[#202327] border border-gray-600 rounded-lg shadow-xl py-1 min-w-[160px]"
+                    >
+                      {moveItem(selectedWords)}
+                      {selectedWords.length === 0 && <p className="px-3 py-2 text-xs text-gray-400">{t('selectWordsFirst')}</p>}
+                    </KebabMenu>
+                  </>
+                ) : (
+                  <>
+                    {moveTargets.length > 0 && modalData.items.length > 0 && (
+                      <button onClick={startPicking} className="flex-shrink-0 mr-2 px-3 py-1 rounded-full border border-gray-600 hover:bg-gray-800 transition-colors text-xs font-bold">
+                        {t('bulkSelect')}
+                      </button>
+                    )}
+                    <p className="flex-1 text-[10px] text-gray-500 text-right break-keep">{t('maxWordsNote')}</p>
+                  </>
+                )}
+              </div>
 
               <div className="flex-1 overflow-y-auto min-h-[150px] scrollbar-hide relative">
                 {modalData.items.length === 0 ? (
                   <div className="text-center text-gray-500 text-xs py-10">{t('noRegisteredWordsShort')}</div>
                 ) : (
-                  modalData.items.map((w, index) => (
+                  modalData.items.map((w, index) => selectedIds ? (
+                    <label key={w.id} className="flex items-center gap-2.5 px-3 py-2.5 border-b border-[var(--border-color)] hover:bg-[var(--card-bg-color)] transition-colors cursor-pointer">
+                      <input type="checkbox" checked={selectedIds.includes(w.id)} onChange={() => togglePicked(w.id)} className="flex-shrink-0 accent-[var(--theme-color)] w-4 h-4" />
+                      <span className="text-sm font-bold truncate">{w.text}</span>
+                    </label>
+                  ) : (
                     <div
                       key={w.id}
                       className={`relative flex justify-between items-center p-3 border-b border-[var(--border-color)] hover:bg-[var(--card-bg-color)] transition-colors ${movedWordId === w.id ? 'animate-word-move' : ''}`}
@@ -554,24 +696,15 @@ export const RegisteredPanel = ({ t, onSearch }: Props) => {
                             className="w-full flex items-center gap-2 px-3 py-2 text-sm text-white hover:bg-gray-700 transition-colors"
                           >
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" /></svg>
-                            ワード変更
+                            {t('editWord')}
                           </button>
-                          {/* 別のフォルダに移動（新規作成中は非表示、移動先がない場合も非表示） */}
-                          {modalData.id !== '' && folders.filter(f => f.id !== modalData.id).length > 0 && (
-                            <button
-                              onClick={() => startMoveModalWord(w.id)}
-                              className="w-full flex items-center gap-2 px-3 py-2 text-sm text-white hover:bg-gray-700 transition-colors"
-                            >
-                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
-                              別のフォルダに移動
-                            </button>
-                          )}
+                          {moveTargets.length > 0 && moveItem([w])}
                           <button
                             onClick={() => removeModalWord(w.id)}
                             className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-400 hover:bg-gray-700 transition-colors"
                           >
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
-                            削除
+                            {t('delete')}
                           </button>
                         </KebabMenu>
                       )}
@@ -589,80 +722,8 @@ export const RegisteredPanel = ({ t, onSearch }: Props) => {
         </div>
       )}
 
-      {/* フォルダ移動確認ポップアップ */}
-      {moveConfirm && modalData && (
-        <div className="fixed inset-0 z-[80] bg-black/85 flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in duration-200" onClick={cancelMoveWord}>
-          <div
-            className="bg-[#16181c] border border-gray-700 rounded-xl p-5 w-full max-w-xs shadow-2xl"
-            onClick={e => e.stopPropagation()}
-            style={{ animation: 'modalPopup 0.25s cubic-bezier(0.16, 1, 0.3, 1)' }}
-          >
-            {!moveConfirm.targetFolder.id ? (
-              <>
-                {/* Step 1: 移動先フォルダを選択 */}
-                <h3 className="font-bold text-base text-center text-white mb-1">ワードを移動</h3>
-                <p className="text-center text-xs text-gray-400 mb-4">
-                  <span className="text-[var(--theme-color)] font-bold">{moveConfirm.word.text}</span> の移動先を選択
-                </p>
-                <div className="max-h-[250px] overflow-y-auto scrollbar-hide mb-4">
-                  {folders.filter(f => f.id !== modalData.id).map(f => (
-                    <button
-                      key={f.id}
-                      onClick={() => selectMoveTarget(f)}
-                      className="w-full flex items-center gap-3 px-4 py-3 text-sm text-white hover:bg-[var(--card-bg-color)] transition-colors border-b border-[var(--border-color)]"
-                    >
-                      <span className="w-4 h-4 rounded-full flex-shrink-0" style={{ background: folderDotFill(f.color, f.subColor) }} />
-                      <span className="truncate font-medium">{f.name}</span>
-                      <span className="ml-auto text-[10px] text-gray-500">{f.items.length}件</span>
-                    </button>
-                  ))}
-                </div>
-                <button
-                  onClick={cancelMoveWord}
-                  className="w-full py-2 rounded-full border border-gray-600 hover:bg-gray-800 transition-colors text-sm font-bold text-white"
-                >
-                  キャンセル
-                </button>
-              </>
-            ) : (
-              <>
-                {/* Step 2: 移動の確認 */}
-                <div className="flex justify-center mb-4">
-                  <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--theme-color)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
-                  </svg>
-                </div>
-                <h3 className="font-bold text-base text-center text-white mb-3">移動の確認</h3>
-                <div className="bg-[#202327] rounded-lg p-3 mb-4 text-sm">
-                  <p className="text-gray-400 mb-2">
-                    <span className="text-white font-bold">{moveConfirm.word.text}</span> を移動します
-                  </p>
-                  <div className="flex items-center gap-2 text-gray-400">
-                    <span className="w-3 h-3 rounded-full flex-shrink-0" style={{ background: folderDotFill(modalData.color, modalData.subColor) }} />
-                    <span className="truncate">{modalData.name}</span>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0 text-[var(--theme-color)]"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
-                    <span className="w-3 h-3 rounded-full flex-shrink-0" style={{ backgroundColor: moveConfirm.targetFolder.color }} />
-                    <span className="truncate text-white font-bold">{moveConfirm.targetFolder.name}</span>
-                  </div>
-                </div>
-                <div className="flex gap-3">
-                  <button
-                    onClick={() => setMoveConfirm({ ...moveConfirm, targetFolder: { id: '', name: '', color: '' } })}
-                    className="flex-1 py-2 rounded-full border border-gray-600 hover:bg-gray-800 transition-colors text-sm font-bold text-white"
-                  >
-                    戻る
-                  </button>
-                  <button
-                    onClick={confirmMoveWord}
-                    className="flex-1 py-2 rounded-full bg-[var(--theme-color)] text-white font-bold hover:opacity-90 transition-opacity text-sm"
-                  >
-                    移動する
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
-        </div>
+      {movingWords.length > 0 && modalData && (
+        <MoveDialog t={t} words={movingWords} from={modalData} targets={moveTargets} onMove={moveToFolder} onClose={() => setMovingWords([])} />
       )}
 
       <div className="flex border-b border-[var(--border-color)]">
@@ -791,7 +852,7 @@ export const RegisteredPanel = ({ t, onSearch }: Props) => {
                         draggable={!folder.isPinned}
                         onDragStart={(e) => handleDragStart(e, index)}
                         onDragEnd={handleDragEnd}
-                        title={folder.isPinned ? "" : "ドラッグして移動"}
+                        title={folder.isPinned ? "" : t('dragToMove')}
                         onClick={(e) => e.stopPropagation()}
                       >
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
