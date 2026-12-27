@@ -276,6 +276,12 @@ export const translations = {
         welcomeSyncFeature: 'Googleアカウントで登録すると、設定やワードを他のデバイスと自動同期できます。',
         welcomeRegisterAccount: 'Googleアカウントを登録',
         welcomeSkip: '今はスキップ',
+
+        // ========== 新しい版の更新内容 ==========
+        whatsNewTitle: '{version} の更新内容',
+        whatsNewBefore: '{version} で入った主な機能',
+        whatsNewAll: 'これまでの更新内容',
+        whatsNewClose: '閉じる',
     },
 
     en: {
@@ -550,6 +556,12 @@ export const translations = {
         welcomeSyncFeature: 'Register with Google to automatically sync settings and words across devices.',
         welcomeRegisterAccount: 'Register Google Account',
         welcomeSkip: 'Skip for now',
+
+        // ========== What's new ==========
+        whatsNewTitle: 'What\'s new in {version}',
+        whatsNewBefore: 'Also new in {version}',
+        whatsNewAll: 'All release notes',
+        whatsNewClose: 'Close',
     },
 } as const;
 

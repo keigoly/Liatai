@@ -49,6 +49,10 @@ export const TOPICS: Record<TopicTab, string[]> = {
 /** 詳しい運行情報のページ。人気ポストなどと同じページの「もっと見る」の行き先 */
 export const RAIL_INFO_URL = 'https://transit.yahoo.co.jp/traininfo/top';
 
+// ========== 更新内容 ==========
+/** これまでの全部の版の更新内容 */
+export const RELEASES_URL = 'https://github.com/keigoly/Liatai/releases';
+
 // ========== フォルダカラー ==========
 export const FOLDER_COLORS = [
     '#1d9bf0', // Blue
@@ -113,6 +117,8 @@ export const STORAGE_KEYS = {
     DEVICE_ID: 'sidestream_device_id',
     AUTH_LAST_SYNC: 'sidestream_auth_last_sync',
     WELCOME_COMPLETED: 'sidestream_welcome_completed',
+    // 更新内容を、どの版まで見たか（このデバイスだけに保存する）
+    SEEN_VERSION: 'sidestream_seen_version',
     // 横に並べた画面と、それぞれの検索ワード（このデバイスだけに保存する）
     PANES: 'sidestream_panes',
 } as const;
