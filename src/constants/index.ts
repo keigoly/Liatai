@@ -209,6 +209,9 @@ export const POST_LOG = {
 /** Yahoo!リアルタイム検索の応答を待つ上限。過ぎたら失敗として扱い、読み込み中の表示を終わらせる。 */
 export const REALTIME_TIMEOUT_MS = 20000;
 
+/** 検索の自動更新が、これより長く続けて取れない時に、知らせを出す。短い途切れは、次の更新で追いつくので出さない。 */
+export const REFRESH_STALLED_MS = 15000;
+
 /** 表示していない間はトレンドを取り直さないので、これより古くなっていたら、次に表示する時に取り直す。 */
 export const TRENDS_STALE_MS = 60000;
 

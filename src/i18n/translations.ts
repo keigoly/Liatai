@@ -30,6 +30,7 @@ export const translations = {
         postCount: '({n}件)',
         loadFailed: '読み込めませんでした。通信の状態を確認してください。',
         retry: '再試行',
+        refreshStalled: '新しいポストを取れていません（最後は {time}）',
 
         // ========== 過去のポスト ==========
         pastPosts: '過去のポスト',
@@ -303,6 +304,7 @@ export const translations = {
         postCount: '({n})',
         loadFailed: 'Could not load. Please check your connection.',
         retry: 'Try again',
+        refreshStalled: 'Could not get new posts (last updated {time})',
 
         // ========== Past posts ==========
         pastPosts: 'Past posts',

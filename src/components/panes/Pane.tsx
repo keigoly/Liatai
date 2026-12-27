@@ -16,7 +16,7 @@ import type { PanePatch } from '../../utils/panes';
 import { toClock } from '../../utils/period';
 import { railSearchWord } from '../../utils/trends';
 import { currentTrendTab } from '../../utils/trendTabs';
-import { PostListSkeleton } from '../common';
+import { PostListSkeleton, RefreshStalled } from '../common';
 import { Header } from '../Header';
 import { RailDelayList, TrendList, TrendPosts, TrendTabs } from '../home';
 import { RegisteredPanel } from '../RegisteredPanel';
@@ -258,6 +258,10 @@ export const Pane = ({
         paneCount={paneCount}
         onClose={onClose}
       />
+
+      {canRefresh && tweetsState.stalledSince > 0 && (
+        <RefreshStalled t={t} since={tweetsState.stalledSince} onRetry={tweetsState.refreshNow} />
+      )}
 
       {view === 'search' && !period && (isScrolled || tweetsState.pendingCount > 0) && (
         <div
