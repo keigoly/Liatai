@@ -70,3 +70,10 @@ export const removePane = (row: PaneRow, id: string): PaneRow => {
 /** 出すのを左から most 個までにする。隠れた画面の中身は残す。 */
 export const hidePanes = (row: PaneRow, most: number): PaneRow =>
   most >= row.count ? row : { ...row, count: Math.max(1, most) };
+
+/**
+ * 最前面のウィンドウから戻ってきた並び。最前面のウィンドウは広く開けないので、入りきらずに隠れた画面がある。それを、また出す。
+ * @param hiddenBefore 最前面へ移す前から隠れていた数。
+ */
+export const bringBack = (row: PaneRow, hiddenBefore: number): PaneRow =>
+  ({ ...row, count: Math.max(row.count, row.panes.length - hiddenBefore) });

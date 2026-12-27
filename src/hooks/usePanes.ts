@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { PANES, STORAGE_KEYS } from '../constants/index';
 import type { PostPeriod } from '../types/index';
 import { addPane, hidePanes, openWithSearch, removePane, restorePanes, toSavedPanes, updatePane, type PanePatch, type PaneRow } from '../utils/panes';
+import { getHandedRow, keepRow } from '../utils/newWindow';
 import { loadStorage, saveStorage } from '../utils/storage';
 
 export interface PanesState extends PaneRow {
@@ -30,13 +31,17 @@ interface UsePanesProps {
 
 export function usePanes({ initialKeyword, initialPeriod, isEmbedded }: UsePanesProps): PanesState {
   const [row, setRow] = useState<PaneRow>(() => {
+    const handed = getHandedRow();
+    if (handed) return handed;
     const restored = restorePanes(isEmbedded ? [] : loadStorage<unknown>(STORAGE_KEYS.PANES, []), PANES.MAX, Date.now());
     return initialKeyword ? openWithSearch(restored, initialKeyword, initialPeriod) : restored;
   });
   const [isFitted, setIsFitted] = useState(false);
 
   useEffect(() => {
-    if (!isEmbedded) saveStorage(STORAGE_KEYS.PANES, toSavedPanes(row));
+    if (isEmbedded) return;
+    saveStorage(STORAGE_KEYS.PANES, toSavedPanes(row));
+    keepRow(row);
   }, [row, isEmbedded]);
 
   const update = useCallback((id: string, patch: PanePatch) => setRow((current) => updatePane(current, id, patch)), []);
