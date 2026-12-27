@@ -17,6 +17,31 @@ export interface ReleaseNote {
 /** 新しい順。 */
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.0.2',
+    items: [
+      {
+        ja: { title: '複数のワードをまとめて移せます', text: 'フォルダの編集画面で「一括で選択」から複数のワードを選び、「⋮」の「別のフォルダに移動」でまとめて移せます。' },
+        en: { title: 'Move multiple words at once', text: 'In the folder editor, use "Select multiple" to pick words, then open "⋮" and choose "Move to another folder".' },
+      },
+      {
+        ja: { title: '「⋮」のメニューが隠れずに出ます', text: 'フォルダの編集画面や登録ワード・フォルダの一覧で、「⋮」のメニューが隠れず一番手前に出るようになりました。' },
+        en: { title: '"⋮" menus no longer get hidden', text: 'In the folder editor and the saved words and folder lists, the "⋮" menu now appears in front without being hidden.' },
+      },
+      {
+        ja: { title: '「保存」「キャンセル」が常に見えます', text: '高さの低い画面でフォルダの編集画面を開いても、下の「保存」と「キャンセル」が画面の外に出ず、いつも見えます。' },
+        en: { title: '"Save" and "Cancel" stay visible', text: 'Even on short screens, "Save" and "Cancel" at the bottom of the folder editor now stay visible instead of going off-screen.' },
+      },
+      {
+        ja: { title: '移したワードが「保存」で消えません', text: 'フォルダの編集画面を開いている間に別のウィンドウでワードを移し、「保存」を押しても、移したワードが消えません。' },
+        en: { title: 'Moved words no longer disappear', text: 'If you move words in another window while the folder editor is open, pressing "Save" no longer makes the moved words disappear.' },
+      },
+      {
+        ja: { title: '英語設定時、残りの表示も英語で出ます', text: '言語が英語の時、ポスト数グラフやポストの時刻、設定の一部、確認の文なども英語で出ます。日本語の画面は変わりません。' },
+        en: { title: 'Remaining Japanese text now in English', text: 'When the language is set to English, the post count graph, post times, parts of settings, and confirmation messages now appear in English.' },
+      },
+    ],
+  },
+  {
     version: '2.0.1',
     items: [
       {

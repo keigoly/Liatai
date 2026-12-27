@@ -322,7 +322,7 @@ export const translations = {
 
         // ========== 新しい版の更新内容 ==========
         whatsNewTitle: '{version} の更新内容',
-        whatsNewBefore: '{version} で入った主な機能',
+        whatsNewBefore: '{version} の更新内容',
         whatsNewAll: 'これまでの更新内容',
         whatsNewClose: '閉じる',
 
