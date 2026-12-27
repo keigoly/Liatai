@@ -14,15 +14,15 @@ interface KebabMenuProps {
   children: ReactNode;
 }
 
-/** ボタンの下に出す。下に入りきらない時は、上に出す。 */
+/** ボタンの下に、右端をそろえて出す。下に入りきらない時は、上に出す。 */
 const placeMenu = (menu: HTMLDialogElement, button: HTMLElement) => {
   const { top, bottom, right } = button.getBoundingClientRect();
-  const { height } = menu.getBoundingClientRect();
+  const { width, height } = menu.getBoundingClientRect();
   const y = bottom + height <= window.innerHeight ? bottom : Math.max(0, top - height);
-  // 画面を横に並べて縮めている時は、指定した長さも縮む。古い Chrome（127 まで）は、測った値の方が合わせてある
+  // 画面を横に並べて縮めている時は、指定した長さも縮む。縮める前の長さに直して渡す（Chrome 127 までは、測った値が、もう縮める前の長さになっている）
   const zoom = menu.currentCSSZoom ?? 1;
+  menu.style.left = `${(right - width) / zoom}px`;
   menu.style.top = `${y / zoom}px`;
-  menu.style.right = `${(window.innerWidth - right) / zoom}px`;
 };
 
 export const KebabMenu = ({ label, iconSize, className, menuClassName, children }: KebabMenuProps) => {
@@ -55,7 +55,7 @@ export const KebabMenu = ({ label, iconSize, className, menuClassName, children 
         <dialog
           ref={menuRef} aria-label={label} onClose={() => setIsOpen(false)}
           onClick={(e) => { e.stopPropagation(); e.currentTarget.close(); }}
-          className={`fixed inset-auto m-0 backdrop:bg-transparent ${menuClassName}`}
+          className={`fixed inset-auto top-0 left-0 m-0 backdrop:bg-transparent ${menuClassName}`}
         >
           {children}
         </dialog>
