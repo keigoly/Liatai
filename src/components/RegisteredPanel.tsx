@@ -6,6 +6,7 @@ import type { RegisteredItem, FolderItem } from '../types';
 import { useSyncedStorage } from '../hooks/useSyncedStorage';
 import { STORAGE_KEYS } from '../constants/index';
 import type { TranslationKey } from '../i18n/translations';
+import { KebabMenu } from './common';
 
 interface Props {
   t: (key: TranslationKey) => string;
@@ -93,8 +94,6 @@ export const RegisteredPanel = ({ t, onSearch }: Props) => {
   const [words, setWords] = useSyncedStorage<RegisteredItem[]>(STORAGE_KEYS.REGISTERED_WORDS, []);
   const [wordInput, setWordInput] = useState('');
 
-  const [openWordMenuId, setOpenWordMenuId] = useState<string | null>(null);
-
   // --- フォルダ ---
   // ダミーフォルダ（テストフォルダ1〜6）は削除した。同期に載せると「フォルダが空の端末」で
   // 既定値として生成され、そのままクラウドへ push されて他デバイスへ流出するため
@@ -113,7 +112,6 @@ export const RegisteredPanel = ({ t, onSearch }: Props) => {
       return next;
     });
   };
-  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
 
   const [modalData, setModalData] = useState<FolderItem | null>(null);
   const [modalWordInput, setModalWordInput] = useState('');
@@ -123,8 +121,6 @@ export const RegisteredPanel = ({ t, onSearch }: Props) => {
 
   // 移動アニメーション用
   const [movedWordId, setMovedWordId] = useState<string | null>(null);
-  // モーダル内ワードの3点メニュー
-  const [modalWordMenuId, setModalWordMenuId] = useState<string | null>(null);
   // モーダル内ワード編集
   const [editingWordId, setEditingWordId] = useState<string | null>(null);
   const [editingWordText, setEditingWordText] = useState('');
@@ -170,7 +166,6 @@ export const RegisteredPanel = ({ t, onSearch }: Props) => {
 
   const removeWord = (id: string) => {
     setWords(prev => prev.filter(w => w.id !== id));
-    setOpenWordMenuId(null);
   };
 
   const toggleWordPin = (id: string) => {
@@ -185,20 +180,17 @@ export const RegisteredPanel = ({ t, onSearch }: Props) => {
       const unpinned = updatedList.filter(w => !w.isPinned);
       return [...pinned, ...unpinned];
     });
-    setOpenWordMenuId(null);
   };
 
   // --- フォルダ操作 ---
   const handleOpenCreateModal = () => {
     setModalData({ id: '', name: '', color: FOLDER_COLORS[0], items: [], isPinned: false });
     setModalWordInput('');
-    setOpenMenuId(null);
   };
 
   const handleOpenEditModal = (folder: FolderItem) => {
     setModalData({ ...folder });
     setModalWordInput('');
-    setOpenMenuId(null);
   };
 
   // ★修正: フォルダ追加時、固定フォルダの下（通常フォルダの先頭）に追加
@@ -234,14 +226,12 @@ export const RegisteredPanel = ({ t, onSearch }: Props) => {
   const removeModalWord = (wordId: string) => {
     if (!modalData) return;
     setModalData(prev => prev ? { ...prev, items: prev.items.filter(w => w.id !== wordId) } : null);
-    setModalWordMenuId(null);
   };
 
   // ワード変更: インライン編集を開始
   const startEditModalWord = (word: RegisteredItem) => {
     setEditingWordId(word.id);
     setEditingWordText(word.text);
-    setModalWordMenuId(null);
   };
 
   // ワード変更: 確定
@@ -266,9 +256,6 @@ export const RegisteredPanel = ({ t, onSearch }: Props) => {
     if (!modalData) return;
     const word = modalData.items.find(w => w.id === wordId);
     if (!word) return;
-    // 3点メニューを閉じて移動先選択リストを直接表示
-    setModalWordMenuId(null);
-    // movingWordId に該当ワードIDをセット（移動先リストの表示に使用）
     setMoveConfirm({ word, targetFolder: { id: '', name: '', color: '' } });
   };
 
@@ -302,7 +289,6 @@ export const RegisteredPanel = ({ t, onSearch }: Props) => {
     if (confirm('フォルダを削除しますか？')) {
       setFolders(prev => prev.filter(f => f.id !== id));
       if (selectedFolderId === id) setSelectedFolderId(null);
-      setOpenMenuId(null);
     }
   };
 
@@ -320,7 +306,6 @@ export const RegisteredPanel = ({ t, onSearch }: Props) => {
       const unpinned = updatedList.filter(f => !f.isPinned);
       return [...pinned, ...unpinned];
     });
-    setOpenMenuId(null);
   };
 
   const toggleFolder = (id: string) => {
@@ -337,7 +322,6 @@ export const RegisteredPanel = ({ t, onSearch }: Props) => {
     }
     setDraggedItemIndex(index);
     e.dataTransfer.effectAllowed = "move";
-    setOpenMenuId(null);
   };
 
   const handleDragEnter = (index: number) => {
@@ -505,10 +489,6 @@ export const RegisteredPanel = ({ t, onSearch }: Props) => {
             </p>
 
             <div className="flex-1 overflow-y-auto mb-4 min-h-[150px] scrollbar-hide relative">
-              {/* モーダル内メニュー閉じる用オーバーレイ */}
-              {modalWordMenuId && (
-                <div className="fixed inset-0 z-[65]" onClick={() => setModalWordMenuId(null)} />
-              )}
               {modalData.items.length === 0 ? (
                 <div className="text-center text-gray-500 text-xs py-10">{t('noRegisteredWordsShort')}</div>
               ) : (
@@ -561,21 +541,12 @@ export const RegisteredPanel = ({ t, onSearch }: Props) => {
                       )}
                     </div>
 
-                    {/* 3点メニュー */}
                     {editingWordId !== w.id && (
-                      <button
-                        onClick={() => setModalWordMenuId(prev => prev === w.id ? null : w.id)}
+                      <KebabMenu
+                        label={t('menu')} iconSize={16}
                         className="text-gray-500 hover:text-white p-1 flex-shrink-0"
+                        menuClassName="bg-[#202327] border border-gray-600 rounded-lg shadow-xl py-1 min-w-[160px]"
                       >
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                          <circle cx="12" cy="5" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="12" cy="19" r="2" />
-                        </svg>
-                      </button>
-                    )}
-
-                    {/* メニューポップアップ（下部のアイテムは上方向に開く） */}
-                    {modalWordMenuId === w.id && (
-                      <div className={`absolute right-2 z-[70] bg-[#202327] border border-gray-600 rounded-lg shadow-xl py-1 min-w-[160px] animate-in fade-in zoom-in-95 duration-150 ${index >= modalData.items.length - 3 ? 'bottom-10' : 'top-10'}`} onClick={e => e.stopPropagation()}>
                         <button
                           onClick={() => startEditModalWord(w)}
                           className="w-full flex items-center gap-2 px-3 py-2 text-sm text-white hover:bg-gray-700 transition-colors"
@@ -600,9 +571,8 @@ export const RegisteredPanel = ({ t, onSearch }: Props) => {
                           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
                           削除
                         </button>
-                      </div>
+                      </KebabMenu>
                     )}
-
                   </div>
                 ))
               )}
@@ -692,11 +662,6 @@ export const RegisteredPanel = ({ t, onSearch }: Props) => {
         </div>
       )}
 
-      {/* メニュー閉じる用 */}
-      {(openMenuId || openWordMenuId) && (
-        <div className="fixed inset-0 z-30 bg-transparent" onClick={() => { setOpenMenuId(null); setOpenWordMenuId(null); }}></div>
-      )}
-
       <div className="flex border-b border-[var(--border-color)]">
         <button
           onClick={() => setActiveTab('words')}
@@ -742,10 +707,7 @@ export const RegisteredPanel = ({ t, onSearch }: Props) => {
                   <div
                     key={item.id}
                     onClick={() => onSearch(item.text)}
-                    className={`
-                      flex justify-between items-center p-4 border-b border-[var(--border-color)] hover:bg-[var(--card-bg-color)] cursor-pointer transition-colors relative
-                      ${openWordMenuId === item.id ? 'z-40' : 'z-0'}
-                    `}
+                    className="flex justify-between items-center p-4 border-b border-[var(--border-color)] hover:bg-[var(--card-bg-color)] cursor-pointer transition-colors"
                   >
                     <div className="flex items-center gap-3">
 
@@ -760,32 +722,24 @@ export const RegisteredPanel = ({ t, onSearch }: Props) => {
                       <span className="font-bold text-[1em]">{item.text}</span>
                     </div>
 
-                    {/* ケバブメニュー */}
-                    <div className="relative">
+                    <KebabMenu
+                      label={t('menu')} iconSize={20}
+                      className="text-gray-500 hover:text-white p-2 rounded-full hover:bg-black/20 transition-colors"
+                      menuClassName="w-28 bg-[#16181c] border border-gray-700 rounded-lg shadow-2xl"
+                    >
                       <button
-                        onClick={(e) => { e.stopPropagation(); setOpenWordMenuId(openWordMenuId === item.id ? null : item.id); }}
-                        className="text-gray-500 hover:text-white p-2 rounded-full hover:bg-black/20 transition-colors"
+                        onClick={() => toggleWordPin(item.id)}
+                        className="w-full text-center px-4 py-2 text-sm text-white hover:bg-[#2f3336] transition-colors font-bold border-b border-gray-800"
                       >
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="2" /><circle cx="12" cy="6" r="2" /><circle cx="12" cy="18" r="2" /></svg>
+                        {item.isPinned ? t('unpin') : t('pin')}
                       </button>
-
-                      {openWordMenuId === item.id && (
-                        <div className="absolute right-0 top-full mt-1 w-28 bg-[#16181c] border border-gray-700 rounded-lg shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-100">
-                          <button
-                            onClick={(e) => { e.stopPropagation(); toggleWordPin(item.id); }}
-                            className="w-full text-center px-4 py-2 text-sm text-white hover:bg-[#2f3336] transition-colors font-bold border-b border-gray-800"
-                          >
-                            {item.isPinned ? t('unpin') : t('pin')}
-                          </button>
-                          <button
-                            onClick={(e) => { e.stopPropagation(); removeWord(item.id); }}
-                            className="w-full text-center px-4 py-2 text-sm text-red-400 hover:bg-[#2f3336] transition-colors font-bold"
-                          >
-                            {t('delete')}
-                          </button>
-                        </div>
-                      )}
-                    </div>
+                      <button
+                        onClick={() => removeWord(item.id)}
+                        className="w-full text-center px-4 py-2 text-sm text-red-400 hover:bg-[#2f3336] transition-colors font-bold"
+                      >
+                        {t('delete')}
+                      </button>
+                    </KebabMenu>
                   </div>
                 ))
               )}
@@ -823,9 +777,8 @@ export const RegisteredPanel = ({ t, onSearch }: Props) => {
                       onClick={() => toggleFolder(folder.id)}
                       style={{ background: folderFill(folder.color) }}
                       className={`
-                        flex justify-between items-center px-4 py-3 cursor-default select-none relative transition-all duration-300
+                        flex justify-between items-center px-4 py-3 cursor-default select-none relative z-10 transition-all duration-300
                         ${selectedFolderId === folder.id ? 'rounded-t-2xl' : 'rounded-2xl'}
-                        ${openMenuId === folder.id ? 'z-[100]' : 'z-10'}
                       `}
                     >
                       <SubWave subColor={folder.subColor} />
@@ -857,39 +810,30 @@ export const RegisteredPanel = ({ t, onSearch }: Props) => {
                           </div>
                         )}
 
-                        <button
-                          onClick={(e) => { e.stopPropagation(); setOpenMenuId(openMenuId === folder.id ? null : folder.id); }}
+                        <KebabMenu
+                          label={t('menu')} iconSize={20}
                           className="text-white/80 hover:text-white p-2 rounded-full hover:bg-black/20 transition-colors"
-                          title="メニュー"
+                          menuClassName="w-28 bg-[#16181c] border border-gray-700 rounded-lg shadow-2xl"
                         >
-                          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="2" /><circle cx="12" cy="6" r="2" /><circle cx="12" cy="18" r="2" /></svg>
-                        </button>
-
-                        {openMenuId === folder.id && (
-                          <div
-                            className="absolute right-0 top-full mt-2 w-28 bg-[#16181c] border border-gray-700 rounded-lg shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-100 origin-top-right"
-                            style={{ zIndex: 999 }}
+                          <button
+                            onClick={() => handleOpenEditModal(folder)}
+                            className="w-full text-center px-4 py-3 text-sm text-white hover:bg-[#2f3336] transition-colors font-bold border-b border-gray-800"
                           >
-                            <button
-                              onClick={(e) => { e.stopPropagation(); handleOpenEditModal(folder); }}
-                              className="w-full text-center px-4 py-3 text-sm text-white hover:bg-[#2f3336] transition-colors font-bold border-b border-gray-800"
-                            >
-                              {t('edit')}
-                            </button>
-                            <button
-                              onClick={(e) => { e.stopPropagation(); togglePin(folder.id); }}
-                              className="w-full text-center px-4 py-3 text-sm text-white hover:bg-[#2f3336] transition-colors font-bold border-b border-gray-800"
-                            >
-                              {folder.isPinned ? t('unpin') : t('pin')}
-                            </button>
-                            <button
-                              onClick={(e) => { e.stopPropagation(); removeFolder(folder.id); }}
-                              className="w-full text-center px-4 py-3 text-sm text-red-400 hover:bg-[#2f3336] transition-colors font-bold"
-                            >
-                              {t('delete')}
-                            </button>
-                          </div>
-                        )}
+                            {t('edit')}
+                          </button>
+                          <button
+                            onClick={() => togglePin(folder.id)}
+                            className="w-full text-center px-4 py-3 text-sm text-white hover:bg-[#2f3336] transition-colors font-bold border-b border-gray-800"
+                          >
+                            {folder.isPinned ? t('unpin') : t('pin')}
+                          </button>
+                          <button
+                            onClick={() => removeFolder(folder.id)}
+                            className="w-full text-center px-4 py-3 text-sm text-red-400 hover:bg-[#2f3336] transition-colors font-bold"
+                          >
+                            {t('delete')}
+                          </button>
+                        </KebabMenu>
                       </div>
                     </div>
 
