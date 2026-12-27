@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NEW_WINDOW, PANES } from '../src/constants/index.ts';
-import { newWindowSize, onTopSize, type Size } from '../src/utils/newWindowSize.ts';
+import { newWindowSize, onlyChanged, onTopSize, shapeToShow, type Size } from '../src/utils/newWindowSize.ts';
 
 const MACBOOK: Size = { width: 1470, height: 956 };
 const IPAD: Size = { width: 1116, height: 834 };
@@ -46,4 +46,27 @@ test('最前面: どのディスプレイでも、枠を入れて面積の 4 分
       assert.ok(size.width >= PANES.MIN_ADD_PX && size.height >= 366, `${count} 画面 ${JSON.stringify(size)}`);
     }
   }
+});
+
+test('最前面へ移す・戻す: 大きさと場所は、変わった所だけを渡す', () => {
+  const placed = { left: 200, top: 100, width: 500, height: 700 };
+  assert.deepEqual(onlyChanged(placed, { ...placed }), {}, '触っていなければ、何も渡さない');
+  assert.deepEqual(onlyChanged({ ...placed, left: 0 }, placed), { left: 0 });
+  assert.deepEqual(onlyChanged({ ...placed, width: 460, height: 520 }, placed), { width: 460, height: 520 });
+  assert.deepEqual(onlyChanged({ left: 200, top: 100 }, placed), {}, '場所だけを渡す時は、大きさを見ない');
+  assert.deepEqual(onlyChanged(placed), placed, '出した時の様子が無ければ、全部を渡す');
+});
+
+test('最前面から戻す: 大きさも場所も移せていたウィンドウは、最前面のウィンドウのあった所に出す', () => {
+  const onTop = { left: 800, top: 100, width: 420, height: 700 };
+  for (const state of ['minimized', 'normal'] as const) assert.deepEqual(shapeToShow(state, undefined, onTop), { state: 'normal', ...onTop });
+  assert.deepEqual(shapeToShow('maximized', undefined, onTop), {}, '利用者が最大化してあれば、そのまま');
+});
+
+test('最前面から戻す: 最大化していた時や、小さく抑えられた時は、元の形へ戻す。大きさには触らない', () => {
+  const onTop = { left: 0, top: 0, width: 1680, height: 548 };
+  for (const before of ['maximized', 'normal', 'fullscreen'] as const) assert.deepEqual(shapeToShow('minimized', before, onTop), { state: before });
+  assert.deepEqual(shapeToShow('maximized', 'maximized', onTop), {}, 'もう出してあれば、そのまま');
+  assert.deepEqual(shapeToShow('normal', 'maximized', onTop), {}, '利用者が形を変えていれば、そのまま');
+  assert.deepEqual(shapeToShow('normal', 'fullscreen', onTop), { state: 'fullscreen' }, '全画面は、しまう時に解けているので、入れ直す');
 });

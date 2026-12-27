@@ -7,7 +7,9 @@ import { STORAGE_KEYS } from './constants/index';
 // フック
 import { usePanes, useSettings, useSearchHistory, useTheme, useTopicPosts, useYahooTrends } from './hooks/index';
 import { useLanguage } from './hooks/useLanguage';
+import { useSyncedStorage } from './hooks/useSyncedStorage';
 import { PANES, REPLAY, TOPICS } from './constants/index';
+import { RELEASE_NOTES, unseenNotes } from './i18n/releaseNotes';
 import type { OpenMenu, PostSource, PostTab, TrendTab } from './types/index';
 import { isNewWindow, keepSearchInUrl, readSearchParams } from './utils/newWindow';
 import { currentTrendTab, shownTrendTabs } from './utils/trendTabs';
@@ -19,6 +21,7 @@ import { useLiveCollector } from './hooks/useLiveCollector';
 // コンポーネント
 import { PaneBoard, type PaneHandle, type SharedState } from './components/panes';
 import { WelcomeScreen } from './components/WelcomeScreen';
+import { WhatsNew } from './components/WhatsNew';
 
 function App() {
   // ========== ウェルカム画面 ==========
@@ -27,6 +30,12 @@ function App() {
     if (window.parent !== window) return false;
     return !localStorage.getItem(STORAGE_KEYS.WELCOME_COMPLETED);
   });
+
+  // ========== 新しい版の更新内容 ==========
+  // どの版まで見たか。閉じると、ほかのウィンドウで出している分も消える
+  const [seenVersion, setSeenVersion] = useSyncedStorage<string | null>(STORAGE_KEYS.SEEN_VERSION, null);
+  const newNotes = bridgeState.isEmbedded ? [] : unseenNotes(RELEASE_NOTES, seenVersion);
+  const markNotesSeen = () => setSeenVersion(RELEASE_NOTES[0].version);
 
   // ========== カスタムフックで状態管理 ==========
   const settings = useSettings();
@@ -147,7 +156,13 @@ function App() {
   if (showWelcome) {
     return (
       <div style={themeStyles}>
-        <WelcomeScreen t={t} onComplete={() => setShowWelcome(false)} />
+        <WelcomeScreen
+          t={t}
+          onComplete={() => {
+            setShowWelcome(false);
+            markNotesSeen(); // 初めて使う人には、何が変わったかを知らせない
+          }}
+        />
       </div>
     );
   }
@@ -180,6 +195,8 @@ function App() {
       {openMenu && <div className="fixed inset-0 z-40 bg-transparent" onClick={() => setOpenMenu(null)}></div>}
 
       <PaneBoard shared={shared} board={board} openMenu={openMenu} setOpenMenu={setOpenMenu} leftPaneRef={leftPaneRef} />
+
+      {newNotes.length > 0 && <WhatsNew t={t} language={language} notes={newNotes} onClose={markNotesSeen} />}
     </div>
   );
 }

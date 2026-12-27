@@ -6,7 +6,7 @@ import { logPosts } from '../lib/postLog';
 import { fetchRealtimeTweets, fetchMoreTweets, fetchOlderTweets, fetchTweetsAtTime } from '../services/realtimeService';
 import { sortNewestFirst, isRelevantToKeyword } from '../utils/helpers';
 import { appendOlder, newestOf, oldestIdOf, prependNewer, restartFrom, withoutKnown } from '../utils/tweetList';
-import { DEFAULTS, LOAD_MORE_COUNT, REALTIME_TIMEOUT_MS } from '../constants/index';
+import { DEFAULTS, LOAD_MORE_COUNT, REALTIME_TIMEOUT_MS, REFRESH_STALLED_MS } from '../constants/index';
 import type { Tweet, TweetList, NgSettings } from '../types/index';
 
 export interface UseTweetsState {
@@ -16,6 +16,8 @@ export interface UseTweetsState {
     isTweetLoading: boolean;
     /** 最初の読み込みに失敗した（0 件だったのとは区別する）。取れたら false に戻る。 */
     loadFailed: boolean;
+    /** 自動更新が続けて取れていない時の、最後に取れた時刻（ミリ秒）。取れていれば 0。 */
+    stalledSince: number;
     isLoadingMore: boolean;
     /** 「もっと見る」の途中で取れなくなった。もう一度呼べば、続きから取る。 */
     loadMoreFailed: boolean;
@@ -23,6 +25,8 @@ export interface UseTweetsState {
     bestPostUpdatedAt: number;
     fullRefreshKey: number;
     loadTweets: (isBackground?: boolean, targetKeyword?: string) => Promise<void>;
+    /** 次の自動更新を待たずに、いま新着を取る。 */
+    refreshNow: () => Promise<void>;
     loadTweetsFromTime: (targetKeyword: string, timestampMs: number) => Promise<void>;
     loadMoreTweets: () => Promise<void>;
     mergePendingTweets: () => void;
@@ -59,14 +63,18 @@ export function useTweets({
     const [pendingCount, setPendingCount] = useState(0);
     const [isTweetLoading, setIsTweetLoading] = useState(false);
     const [loadFailed, setLoadFailed] = useState(false);
+    const [stalledSince, setStalledSince] = useState(0);
     const [isLoadingMore, setIsLoadingMore] = useState(false);
     const [loadMoreFailed, setLoadMoreFailed] = useState(false);
     const [bestPostUpdatedAt, setBestPostUpdatedAt] = useState<number>(0);
     const [fullRefreshKey, setFullRefreshKey] = useState(0);
     const lastBestPostTime = useRef<number>(0);
     const currentPage = useRef<number>(1); // 現在のページ（1 = 最初の20件）
-    // 何回目の検索か。語を変えた後に、前の検索の応答が遅れて届いても混ぜないために使う
-    const searchSeq = useRef(0);
+    // 何回目の取得か。後から頼んだ分や、語を変えた後の分に、前の応答が遅れて届いても混ぜないために使う
+    const loadSeq = useRef(0);
+    const isWaiting = useRef(false); // 応答を待っている
+    const lastLoadedAt = useRef(0);  // 最後に取れた時刻
+    const failingSince = useRef(0);  // 続けて取れていない分の、最初の 1 回を頼んだ時刻。取れていれば 0
     // 一覧に残す件数。「もっと見る」で出した分だけ増やし、新着が届いても、出した分を消さない
     const keepCount = useRef(DEFAULTS.MAX_TWEETS);
     // スクロール中に溜めている新着。画面に出すのは件数だけなので、描き直しを待たずに書き換える
@@ -109,7 +117,7 @@ export function useTweets({
     const addNewer = useCallback((newer: Tweet[], isSplit: boolean) => {
         if (isSplit) resetLoadMore();
         const max = keepCount.current;
-        setList(prev => (isSplit ? restartFrom : prependNewer)(prev, newer, max));
+        setList(prev => (isSplit ? restartFrom(newer, max) : prependNewer(prev, newer, max)));
         clearPending();
     }, [resetLoadMore, clearPending]);
 
@@ -129,14 +137,27 @@ export function useTweets({
     const loadTweets = useCallback(async (isBackground = false, targetKeyword?: string) => {
         const query = targetKeyword || searchKeyword;
         if (!query) return;
-        const seq = isBackground ? searchSeq.current : ++searchSeq.current;
+        // 応答が遅い時に、自動更新で重ねて頼まない（頼んだ分が積み重なり、古い応答が後から入って順番も崩れる）
+        if (isBackground && isWaiting.current) return;
+        const seq = ++loadSeq.current;
+        isWaiting.current = true;
         if (!isBackground) setIsTweetLoading(true);
+        const askedAt = Date.now();
 
         try {
             const { best, timeline, failed = false } = await fetchRealtimeTweets(query);
-            if (seq !== searchSeq.current) return;
-            // 自動更新の失敗は出さない（表示中の一覧はそのまま残り、次の更新で追いつく）
+            if (seq !== loadSeq.current) return;
+            // 自動更新が 1 回取れないだけなら、何も出さない（表示中の一覧はそのまま残り、次の更新で追いつく）
             if (!isBackground || !failed) setLoadFailed(failed);
+            // 前は出ていたのに 0 件で返ったのも、取れていないのと同じ
+            if (failed || (timeline.length === 0 && tweetIdsRef.current.size > 0)) {
+                failingSince.current ||= askedAt;
+                if (Date.now() - failingSince.current >= REFRESH_STALLED_MS) setStalledSince(lastLoadedAt.current);
+            } else {
+                lastLoadedAt.current = Date.now();
+                failingSince.current = 0;
+                setStalledSince(0);
+            }
             const relevantTimeline = timeline.filter(t => isRelevantToKeyword(t.text, query));
             const sortedTimeline = sortNewestFirst([...relevantTimeline]);
 
@@ -188,9 +209,17 @@ export function useTweets({
         } catch (err) {
             console.error(err);
         } finally {
-            if (!isBackground && seq === searchSeq.current) setIsTweetLoading(false);
+            if (seq === loadSeq.current) {
+                isWaiting.current = false;
+                if (!isBackground) setIsTweetLoading(false);
+            }
         }
     }, [searchKeyword, isScrolled, bestPostInterval, isLogging, isKnown, addNewer, queuePending, resetLoadMore, clearPending]);
+
+    const refreshNow = useCallback(() => {
+        isWaiting.current = false; // 返事の来ない取得を、待たない
+        return loadTweets(true);
+    }, [loadTweets]);
 
     // SYNC モード用: Snowflake ID で特定時刻のツイートを直接取得する
     // 放送時間帯にジャンプし、3ページ分（約60件）を連続取得して一括セットする
@@ -267,12 +296,16 @@ export function useTweets({
     }, []);
 
     const resetTweets = useCallback(() => {
-        searchSeq.current++;
+        loadSeq.current++;
+        isWaiting.current = false;
         setIsTweetLoading(false);
         resetLoadMore();
         setList(EMPTY_LIST);
         clearPending();
         setLoadFailed(false);
+        setStalledSince(0);
+        lastLoadedAt.current = 0;
+        failingSince.current = 0;
         lastBestPostTime.current = 0;
         currentPage.current = 1;
     }, [resetLoadMore, clearPending]);
@@ -312,12 +345,14 @@ export function useTweets({
         pendingCount,
         isTweetLoading,
         loadFailed,
+        stalledSince,
         isLoadingMore,
         loadMoreFailed,
         hasMoreTweets,
         bestPostUpdatedAt,
         fullRefreshKey,
         loadTweets,
+        refreshNow,
         loadTweetsFromTime,
         loadMoreTweets,
         mergePendingTweets,

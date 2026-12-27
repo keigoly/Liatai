@@ -30,6 +30,7 @@ export const translations = {
         postCount: '({n}件)',
         loadFailed: '読み込めませんでした。通信の状態を確認してください。',
         retry: '再試行',
+        refreshStalled: '新しいポストを取れていません（最後は {time}）',
 
         // ========== 過去のポスト ==========
         pastPosts: '過去のポスト',
@@ -275,6 +276,12 @@ export const translations = {
         welcomeSyncFeature: 'Googleアカウントで登録すると、設定やワードを他のデバイスと自動同期できます。',
         welcomeRegisterAccount: 'Googleアカウントを登録',
         welcomeSkip: '今はスキップ',
+
+        // ========== 新しい版の更新内容 ==========
+        whatsNewTitle: '{version} の更新内容',
+        whatsNewBefore: '{version} で入った主な機能',
+        whatsNewAll: 'これまでの更新内容',
+        whatsNewClose: '閉じる',
     },
 
     en: {
@@ -303,6 +310,7 @@ export const translations = {
         postCount: '({n})',
         loadFailed: 'Could not load. Please check your connection.',
         retry: 'Try again',
+        refreshStalled: 'Could not get new posts (last updated {time})',
 
         // ========== Past posts ==========
         pastPosts: 'Past posts',
@@ -548,6 +556,12 @@ export const translations = {
         welcomeSyncFeature: 'Register with Google to automatically sync settings and words across devices.',
         welcomeRegisterAccount: 'Register Google Account',
         welcomeSkip: 'Skip for now',
+
+        // ========== What's new ==========
+        whatsNewTitle: 'What\'s new in {version}',
+        whatsNewBefore: 'Also new in {version}',
+        whatsNewAll: 'All release notes',
+        whatsNewClose: 'Close',
     },
 } as const;
 

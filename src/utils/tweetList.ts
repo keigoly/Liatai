@@ -48,11 +48,11 @@ export const prependNewer = (list: TweetList, newer: Tweet[], max: number): Twee
 };
 
 /**
- * 前の一覧と繋がらない新着（出す順）で、一覧を作り直す。前の分を下に残すと、途中が黙って抜けた一覧になり、「もっと見る」でも埋まらない。
- * ベストポストだけは、新着に無ければ前のものを残す。
+ * 前の一覧と繋がらない新着（出す順）だけの一覧。前の分を下に残すと、途中が黙って抜けた一覧になり、「もっと見る」でも埋まらない。
+ * 前のベストポストも残さない。上に残すと、投稿の多い語では作り直しが続くので、ずっと一番上に貼り付いたままになる。
  */
-export const restartFrom = (list: TweetList, newer: Tweet[], max: number): TweetList => {
-  const best = newer.find((t) => t.isBest) ?? list.tweets.find((t) => t.isBest);
+export const restartFrom = (newer: Tweet[], max: number): TweetList => {
+  const best = newer.find((t) => t.isBest);
   const top = best ? [best] : [];
   return { tweets: newestOf([...top, ...withoutKnown(newer, top).map(demoteBest)], max), hasMore: true };
 };

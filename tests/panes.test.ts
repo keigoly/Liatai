@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  addPane, hidePanes, newPane, openWithSearch, removePane, restorePanes, toSavedPanes, updatePane,
+  addPane, bringBack, hidePanes, newPane, openWithSearch, removePane, restorePanes, toSavedPanes, updatePane,
   type PaneRow,
 } from '../src/utils/panes.ts';
 import type { PaneState } from '../src/types/index.ts';
@@ -46,6 +46,15 @@ test('狭めると右端から隠れ、中身は残る。入るなら何も変�
   assert.equal(hidePanes(three, 3), three);
   assert.equal(hidePanes(three, 5), three);
   assert.equal(hidePanes(three, 0).count, 1);
+});
+
+test('最前面のウィンドウから戻ると、入りきらずに隠れていた画面がまた出る。前から隠れていた画面と、閉じた画面は出さない', () => {
+  const six = row([pane('a'), searching('b', '天気'), pane('c'), pane('d'), pane('e'), pane('f')]);
+  assert.deepEqual(bringBack(hidePanes(six, 3), 0), six);
+  assert.equal(bringBack({ ...six, count: 1 }, 2).count, 4, '4 つ出していて、2 つは前から隠れていた');
+  const closed = bringBack(removePane(hidePanes(six, 3), 'b'), 0);
+  assert.deepEqual([ids(closed), closed.count], [['a', 'c', 'd', 'e', 'f'], 5]);
+  assert.equal(bringBack(addPane({ ...six, count: 3 }, 'g', MAX), 4).count, 4, '最前面のウィンドウの中で足した画面は、出したまま');
 });
 
 test('変えるのは指定した画面だけ', () => {

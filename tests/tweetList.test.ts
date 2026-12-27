@@ -57,21 +57,20 @@ test('prependNewer: 後ろに並ぶ新しい返信より先に、古い投稿を
   assert.equal(oldestIdOf(next.tweets), '20');
 });
 
-test('restartFrom: 前の一覧と繋がらない新着は、下に前の分を残さず、新着だけの一覧にする', () => {
-  const next = restartFrom(list([tweet(20), tweet(10)], false), [tweet(90), tweet(80), reply(85)], 50);
+test('restartFrom: 新着だけの一覧にする。その前の分は「もっと見る」で取れる', () => {
+  const next = restartFrom([tweet(90), tweet(80), reply(85)], 50);
   assert.deepEqual(ids(next), [90, 80, 85]);
   assert.equal(next.hasMore, true);
 });
 
-test('restartFrom: ベストポストは一番上に 1 つ。新着に無ければ前のものを残し、重なって届いた分は出さない', () => {
-  assert.deepEqual(ids(restartFrom(list([best(5), tweet(20)]), [tweet(90), tweet(80)], 50)), [5, 90, 80]);
-  const next = restartFrom(list([best(5), tweet(20)]), [tweet(90), best(7), tweet(80), best(6), tweet(7)], 50);
+test('restartFrom: ベストポストが新着にあれば、一番上に 1 つだけ置く。重なって届いた分は出さない', () => {
+  const next = restartFrom([tweet(90), best(7), tweet(80), best(6), tweet(7)], 50);
   assert.deepEqual(ids(next), [7, 90, 80, 6]);
   assert.deepEqual(bests(next), [7]);
 });
 
 test('restartFrom: 上限を超える時は、新しい方から残す', () => {
-  assert.deepEqual(ids(restartFrom(list([best(5), tweet(20)]), [tweet(90), tweet(70), reply(80)], 3)), [5, 90, 80]);
+  assert.deepEqual(ids(restartFrom([tweet(90), tweet(70), reply(80)], 2)), [90, 80]);
 });
 
 test('newestOf: 返信も、ふつうの投稿も、新しい方から残す。並びは変えない', () => {

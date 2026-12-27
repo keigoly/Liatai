@@ -82,8 +82,9 @@ const runLayout = (board: HTMLElement, gap: HTMLElement, firstCount: number, onS
     isMoving = false;
     window.clearTimeout(timer);
     cancelAnimationFrame(animation);
-    // 幅 0 は、閉じるところ。1 つに減ったことにして保存すると、次に開いた時に並びが戻らない
-    if (window.innerWidth === 0) return;
+    // 幅 0 は、閉じるところ。1 つに減ったことにして保存すると、次に開いた時に並びが戻らない。
+    // しまってある間の幅も、出した時の幅とは違うことがある。出てきてから揃える（onShown）
+    if (window.innerWidth === 0 || document.hidden) return;
 
     resting = restingFit();
     const { count, width } = resting;
@@ -136,10 +137,15 @@ const runLayout = (board: HTMLElement, gap: HTMLElement, firstCount: number, onS
     setShown(true);
   };
 
+  const onShown = () => {
+    if (!document.hidden) onResize();
+  };
+
   setShown(false);
   onResize();
   void readLimit();
   window.addEventListener('resize', onResize);
+  document.addEventListener('visibilitychange', onShown);
   const unwatch = watchWindowSize(() => void readLimit());
   return {
     setCount: (count: number) => {
@@ -150,6 +156,7 @@ const runLayout = (board: HTMLElement, gap: HTMLElement, firstCount: number, onS
     stop: () => {
       isStopped = true;
       window.removeEventListener('resize', onResize);
+      document.removeEventListener('visibilitychange', onShown);
       unwatch();
       window.clearTimeout(timer);
       cancelAnimationFrame(animation);
