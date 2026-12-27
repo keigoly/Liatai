@@ -404,7 +404,7 @@ export const RegisteredPanel = ({ t, onSearch }: Props) => {
       {modalData && (
         <div className="fixed inset-0 z-[60] bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in duration-300" onClick={() => setModalData(null)}>
           <div
-            className="bg-[#16181c] border border-gray-700 rounded-xl p-5 w-full max-w-sm shadow-2xl flex flex-col max-h-[90vh]"
+            className="bg-[#16181c] border border-gray-700 rounded-xl p-5 w-full max-w-sm shadow-2xl flex flex-col max-h-full"
             onClick={e => e.stopPropagation()}
             style={{ animation: 'modalPopup 0.3s cubic-bezier(0.16, 1, 0.3, 1)' }}
           >
@@ -412,173 +412,176 @@ export const RegisteredPanel = ({ t, onSearch }: Props) => {
               {modalData.id === '' ? t('createNewFolder') : t('editFolder')}
             </h3>
 
-            <input
-              type="text"
-              value={modalData.name}
-              onChange={(e) => setModalData({ ...modalData, name: e.target.value })}
-              className="w-full bg-[#202327] border border-gray-600 rounded px-3 py-2 text-white mb-4 focus:border-[var(--theme-color)] outline-none"
-              placeholder={t('enterFolderName')}
-            />
-
-            {/* 出来上がりの見本（2 色にすると一覧でどう見えるかを保存前に確認できる） */}
-            <div
-              className="relative flex items-center justify-center h-10 rounded-2xl mb-4 shadow-md"
-              style={{ background: folderFill(modalData.color) }}
-            >
-              <SubWave subColor={modalData.subColor} />
-              <span className="relative z-[1] font-bold text-white text-sm truncate px-4" style={NAME_TEXT}>
-                {modalData.name.trim() || t('enterFolderName')}
-              </span>
-            </div>
-
-            <div className="text-[10.5px] font-bold text-gray-500 mb-1.5 px-1">{t('folderColor')}</div>
-            <div className="grid grid-cols-6 gap-3 mb-4 px-2">
-              {FOLDER_COLORS.map(color => (
-                <button
-                  key={color}
-                  onClick={() => setModalData({ ...modalData, color: color })}
-                  className={`w-8 h-8 rounded-full transition-all mx-auto ${modalData.color === color ? 'ring-2 ring-white scale-110' : 'opacity-60 hover:opacity-100'}`}
-                  style={{ backgroundColor: color }}
-                />
-              ))}
-            </div>
-
-            {/* サブ色（任意）。選ぶとプレートが左右 2 色になる。「なし」で単色へ戻す。 */}
-            <div className="text-[10.5px] font-bold text-gray-500 mb-1.5 px-1">{t('folderSubColor')}</div>
-            <div className="grid grid-cols-6 gap-3 mb-5 px-2">
-              <button
-                onClick={() => setModalData({ ...modalData, subColor: undefined })}
-                title={t('folderSubColorNone')}
-                aria-label={t('folderSubColorNone')}
-                className={`w-8 h-8 rounded-full transition-all mx-auto ring-1 ring-white/25 ${!modalData.subColor ? 'ring-2 ring-white scale-110' : 'opacity-60 hover:opacity-100'}`}
-                style={{
-                  background:
-                    'linear-gradient(135deg,transparent 44%,rgba(255,255,255,.55) 44%,rgba(255,255,255,.55) 56%,transparent 56%),rgba(255,255,255,.10)',
-                }}
-              />
-              {FOLDER_COLORS.filter(c => c !== modalData.color).map(color => (
-                <button
-                  key={color}
-                  onClick={() => setModalData({ ...modalData, subColor: color })}
-                  className={`w-8 h-8 rounded-full transition-all mx-auto ${modalData.subColor === color ? 'ring-2 ring-white scale-110' : 'opacity-60 hover:opacity-100'}`}
-                  style={{ backgroundColor: color }}
-                />
-              ))}
-            </div>
-
-            <hr className="border-gray-700 mb-4" />
-
-            <div className="flex gap-2 mb-1">
+            {/* 低い画面で入りきらない時は、ここだけを動かす（「キャンセル」と「保存」は、いつも見える） */}
+            <div className="flex-1 min-h-0 -mx-5 px-5 flex flex-col overflow-y-auto scrollbar-hide">
               <input
                 type="text"
-                value={modalWordInput}
-                onChange={(e) => setModalWordInput(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && addModalWord()}
-                placeholder={t('addWordOrTag')}
-                className="flex-1 bg-[#202327] border border-gray-600 rounded px-3 py-1.5 text-sm text-white focus:border-[var(--theme-color)] outline-none placeholder-gray-500"
+                value={modalData.name}
+                onChange={(e) => setModalData({ ...modalData, name: e.target.value })}
+                className="w-full bg-[#202327] border border-gray-600 rounded px-3 py-2 text-white mb-4 focus:border-[var(--theme-color)] outline-none"
+                placeholder={t('enterFolderName')}
               />
-              <button
-                onClick={addModalWord}
-                className="bg-gray-700 text-white px-3 py-1 rounded hover:bg-gray-600 text-sm font-bold"
-              >
-                ＋
-              </button>
-            </div>
-            <p className="text-[10px] text-gray-500 mb-3 text-right">
-              {t('maxWordsNote')}
-            </p>
 
-            <div className="flex-1 overflow-y-auto mb-4 min-h-[150px] scrollbar-hide relative">
-              {modalData.items.length === 0 ? (
-                <div className="text-center text-gray-500 text-xs py-10">{t('noRegisteredWordsShort')}</div>
-              ) : (
-                modalData.items.map((w, index) => (
-                  <div
-                    key={w.id}
-                    className={`relative flex justify-between items-center p-3 border-b border-[var(--border-color)] hover:bg-[var(--card-bg-color)] transition-colors ${movedWordId === w.id ? 'animate-word-move' : ''}`}
-                  >
-                    <div className="flex items-center gap-2 flex-1 min-w-0">
-                      {/* 上下移動ボタン */}
-                      <div className="flex flex-col gap-0.5 flex-shrink-0">
-                        <button
-                          onClick={() => moveModalWordUp(index)}
-                          disabled={index === 0}
-                          className={`p-0.5 rounded hover:bg-gray-700 transition-colors ${index === 0 ? 'opacity-30 cursor-not-allowed' : 'text-gray-400 hover:text-white'}`}
-                        >
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M18 15l-6-6-6 6" />
-                          </svg>
-                        </button>
-                        <button
-                          onClick={() => moveModalWordDown(index)}
-                          disabled={index === modalData.items.length - 1}
-                          className={`p-0.5 rounded hover:bg-gray-700 transition-colors ${index === modalData.items.length - 1 ? 'opacity-30 cursor-not-allowed' : 'text-gray-400 hover:text-white'}`}
-                        >
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M6 9l6 6 6-6" />
-                          </svg>
-                        </button>
-                      </div>
-                      {editingWordId === w.id ? (
-                        <div className="flex items-center gap-1 flex-1 min-w-0">
-                          <input
-                            type="text"
-                            value={editingWordText}
-                            onChange={(e) => setEditingWordText(e.target.value)}
-                            onKeyDown={(e) => { if (e.key === 'Enter') confirmEditModalWord(); if (e.key === 'Escape') cancelEditModalWord(); }}
-                            autoFocus
-                            className="flex-1 min-w-0 bg-[#202327] border border-[var(--theme-color)] rounded px-2 py-1 text-sm text-white outline-none"
-                          />
-                          <button onClick={confirmEditModalWord} className="text-green-400 hover:text-green-300 p-1 flex-shrink-0">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
+              {/* 出来上がりの見本（2 色にすると一覧でどう見えるかを保存前に確認できる） */}
+              <div
+                className="relative flex-shrink-0 flex items-center justify-center h-10 rounded-2xl mb-4 shadow-md"
+                style={{ background: folderFill(modalData.color) }}
+              >
+                <SubWave subColor={modalData.subColor} />
+                <span className="relative z-[1] font-bold text-white text-sm truncate px-4" style={NAME_TEXT}>
+                  {modalData.name.trim() || t('enterFolderName')}
+                </span>
+              </div>
+
+              <div className="text-[10.5px] font-bold text-gray-500 mb-1.5 px-1">{t('folderColor')}</div>
+              <div className="grid grid-cols-6 gap-3 mb-4 px-2">
+                {FOLDER_COLORS.map(color => (
+                  <button
+                    key={color}
+                    onClick={() => setModalData({ ...modalData, color: color })}
+                    className={`w-8 h-8 rounded-full transition-all mx-auto ${modalData.color === color ? 'ring-2 ring-white scale-110' : 'opacity-60 hover:opacity-100'}`}
+                    style={{ backgroundColor: color }}
+                  />
+                ))}
+              </div>
+
+              {/* サブ色（任意）。選ぶとプレートが左右 2 色になる。「なし」で単色へ戻す。 */}
+              <div className="text-[10.5px] font-bold text-gray-500 mb-1.5 px-1">{t('folderSubColor')}</div>
+              <div className="grid grid-cols-6 gap-3 mb-5 px-2">
+                <button
+                  onClick={() => setModalData({ ...modalData, subColor: undefined })}
+                  title={t('folderSubColorNone')}
+                  aria-label={t('folderSubColorNone')}
+                  className={`w-8 h-8 rounded-full transition-all mx-auto ring-1 ring-white/25 ${!modalData.subColor ? 'ring-2 ring-white scale-110' : 'opacity-60 hover:opacity-100'}`}
+                  style={{
+                    background:
+                      'linear-gradient(135deg,transparent 44%,rgba(255,255,255,.55) 44%,rgba(255,255,255,.55) 56%,transparent 56%),rgba(255,255,255,.10)',
+                  }}
+                />
+                {FOLDER_COLORS.filter(c => c !== modalData.color).map(color => (
+                  <button
+                    key={color}
+                    onClick={() => setModalData({ ...modalData, subColor: color })}
+                    className={`w-8 h-8 rounded-full transition-all mx-auto ${modalData.subColor === color ? 'ring-2 ring-white scale-110' : 'opacity-60 hover:opacity-100'}`}
+                    style={{ backgroundColor: color }}
+                  />
+                ))}
+              </div>
+
+              <hr className="border-gray-700 mb-4" />
+
+              <div className="flex gap-2 mb-1">
+                <input
+                  type="text"
+                  value={modalWordInput}
+                  onChange={(e) => setModalWordInput(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && addModalWord()}
+                  placeholder={t('addWordOrTag')}
+                  className="flex-1 bg-[#202327] border border-gray-600 rounded px-3 py-1.5 text-sm text-white focus:border-[var(--theme-color)] outline-none placeholder-gray-500"
+                />
+                <button
+                  onClick={addModalWord}
+                  className="bg-gray-700 text-white px-3 py-1 rounded hover:bg-gray-600 text-sm font-bold"
+                >
+                  ＋
+                </button>
+              </div>
+              <p className="text-[10px] text-gray-500 mb-3 text-right">
+                {t('maxWordsNote')}
+              </p>
+
+              <div className="flex-1 overflow-y-auto min-h-[150px] scrollbar-hide relative">
+                {modalData.items.length === 0 ? (
+                  <div className="text-center text-gray-500 text-xs py-10">{t('noRegisteredWordsShort')}</div>
+                ) : (
+                  modalData.items.map((w, index) => (
+                    <div
+                      key={w.id}
+                      className={`relative flex justify-between items-center p-3 border-b border-[var(--border-color)] hover:bg-[var(--card-bg-color)] transition-colors ${movedWordId === w.id ? 'animate-word-move' : ''}`}
+                    >
+                      <div className="flex items-center gap-2 flex-1 min-w-0">
+                        {/* 上下移動ボタン */}
+                        <div className="flex flex-col gap-0.5 flex-shrink-0">
+                          <button
+                            onClick={() => moveModalWordUp(index)}
+                            disabled={index === 0}
+                            className={`p-0.5 rounded hover:bg-gray-700 transition-colors ${index === 0 ? 'opacity-30 cursor-not-allowed' : 'text-gray-400 hover:text-white'}`}
+                          >
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M18 15l-6-6-6 6" />
+                            </svg>
                           </button>
-                          <button onClick={cancelEditModalWord} className="text-gray-500 hover:text-gray-300 p-1 flex-shrink-0">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6L6 18M6 6l12 12" /></svg>
+                          <button
+                            onClick={() => moveModalWordDown(index)}
+                            disabled={index === modalData.items.length - 1}
+                            className={`p-0.5 rounded hover:bg-gray-700 transition-colors ${index === modalData.items.length - 1 ? 'opacity-30 cursor-not-allowed' : 'text-gray-400 hover:text-white'}`}
+                          >
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M6 9l6 6 6-6" />
+                            </svg>
                           </button>
                         </div>
-                      ) : (
-                        <span className="text-sm font-bold truncate">{w.text}</span>
-                      )}
-                    </div>
+                        {editingWordId === w.id ? (
+                          <div className="flex items-center gap-1 flex-1 min-w-0">
+                            <input
+                              type="text"
+                              value={editingWordText}
+                              onChange={(e) => setEditingWordText(e.target.value)}
+                              onKeyDown={(e) => { if (e.key === 'Enter') confirmEditModalWord(); if (e.key === 'Escape') cancelEditModalWord(); }}
+                              autoFocus
+                              className="flex-1 min-w-0 bg-[#202327] border border-[var(--theme-color)] rounded px-2 py-1 text-sm text-white outline-none"
+                            />
+                            <button onClick={confirmEditModalWord} className="text-green-400 hover:text-green-300 p-1 flex-shrink-0">
+                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
+                            </button>
+                            <button onClick={cancelEditModalWord} className="text-gray-500 hover:text-gray-300 p-1 flex-shrink-0">
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6L6 18M6 6l12 12" /></svg>
+                            </button>
+                          </div>
+                        ) : (
+                          <span className="text-sm font-bold truncate">{w.text}</span>
+                        )}
+                      </div>
 
-                    {editingWordId !== w.id && (
-                      <KebabMenu
-                        label={t('menu')} iconSize={16}
-                        className="text-gray-500 hover:text-white p-1 flex-shrink-0"
-                        menuClassName="bg-[#202327] border border-gray-600 rounded-lg shadow-xl py-1 min-w-[160px]"
-                      >
-                        <button
-                          onClick={() => startEditModalWord(w)}
-                          className="w-full flex items-center gap-2 px-3 py-2 text-sm text-white hover:bg-gray-700 transition-colors"
+                      {editingWordId !== w.id && (
+                        <KebabMenu
+                          label={t('menu')} iconSize={16}
+                          className="text-gray-500 hover:text-white p-1 flex-shrink-0"
+                          menuClassName="bg-[#202327] border border-gray-600 rounded-lg shadow-xl py-1 min-w-[160px]"
                         >
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" /></svg>
-                          ワード変更
-                        </button>
-                        {/* 別のフォルダに移動（新規作成中は非表示、移動先がない場合も非表示） */}
-                        {modalData.id !== '' && folders.filter(f => f.id !== modalData.id).length > 0 && (
                           <button
-                            onClick={() => startMoveModalWord(w.id)}
+                            onClick={() => startEditModalWord(w)}
                             className="w-full flex items-center gap-2 px-3 py-2 text-sm text-white hover:bg-gray-700 transition-colors"
                           >
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
-                            別のフォルダに移動
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" /></svg>
+                            ワード変更
                           </button>
-                        )}
-                        <button
-                          onClick={() => removeModalWord(w.id)}
-                          className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-400 hover:bg-gray-700 transition-colors"
-                        >
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
-                          削除
-                        </button>
-                      </KebabMenu>
-                    )}
-                  </div>
-                ))
-              )}
+                          {/* 別のフォルダに移動（新規作成中は非表示、移動先がない場合も非表示） */}
+                          {modalData.id !== '' && folders.filter(f => f.id !== modalData.id).length > 0 && (
+                            <button
+                              onClick={() => startMoveModalWord(w.id)}
+                              className="w-full flex items-center gap-2 px-3 py-2 text-sm text-white hover:bg-gray-700 transition-colors"
+                            >
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
+                              別のフォルダに移動
+                            </button>
+                          )}
+                          <button
+                            onClick={() => removeModalWord(w.id)}
+                            className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-400 hover:bg-gray-700 transition-colors"
+                          >
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
+                            削除
+                          </button>
+                        </KebabMenu>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
             </div>
 
-            <div className="flex gap-3 mt-auto">
+            <div className="flex gap-3 mt-4">
               <button onClick={() => setModalData(null)} className="flex-1 py-2 rounded-full border border-gray-600 hover:bg-gray-800 transition-colors text-sm font-bold">{t('cancel')}</button>
               <button onClick={addFolder} className="flex-1 py-2 rounded-full bg-[var(--theme-color)] text-white font-bold hover:opacity-90 transition-opacity text-sm">{t('save')}</button>
             </div>
