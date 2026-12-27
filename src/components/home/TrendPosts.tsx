@@ -49,7 +49,7 @@ export const TrendPosts = ({ t, tab, posts, isLoading, filter, openMenuId, onRet
       {posts && shown.length === 0 && <p className="text-center py-20 text-gray-500 text-sm">{t('noTweetsFound')}</p>}
       {shown.length > 0 && (
         <>
-          <PostList posts={shown} activeTab="all" openMenuId={openMenuId} {...handlers} />
+          <PostList t={t} posts={shown} activeTab="all" openMenuId={openMenuId} {...handlers} />
           <BackToTop label={t('listToTop')} onClick={onBackToTop} />
         </>
       )}

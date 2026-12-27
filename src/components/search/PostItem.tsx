@@ -2,6 +2,7 @@
 // 一覧の中の投稿 1 件。中身が変わらなければ描き直さない
 
 import { memo, type RefObject } from 'react';
+import type { TranslationKey } from '../../i18n/translations';
 import type { TabType, Tweet } from '../../types/index';
 import { TweetCard } from './TweetCard';
 
@@ -12,6 +13,7 @@ export interface CardHandlers {
 }
 
 interface PostItemProps {
+  t: (key: TranslationKey) => string;
   post: Tweet;
   activeTab: TabType;
   isMenuOpen: boolean;
@@ -19,8 +21,9 @@ interface PostItemProps {
   handlers: RefObject<CardHandlers>;
 }
 
-export const PostItem = memo(({ post, activeTab, isMenuOpen, handlers }: PostItemProps) => (
+export const PostItem = memo(({ t, post, activeTab, isMenuOpen, handlers }: PostItemProps) => (
   <TweetCard
+    t={t}
     tweet={post}
     activeTab={activeTab}
     isMenuOpen={isMenuOpen}

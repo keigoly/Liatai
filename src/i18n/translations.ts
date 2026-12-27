@@ -63,6 +63,15 @@ export const translations = {
         savedNote: 'このデバイスに保存したポストです。内容は保存した時のもので、元のポストは変わったり消えたりしていることがあります。',
         graphPickHint: 'グラフを押すと、その時間帯のポストを表示します。',
         graphFailed: '取得できませんでした',
+        graph: 'ポスト数グラフ',
+        graphTotal: 'のポスト',
+        graphOverTime: 'ポスト数の推移',
+        graphPoint: '{period} {n}件',
+        sentiment: '感情の割合',
+        positive: 'ポジティブ',
+        negative: 'ネガティブ',
+        graphPeriod: 'ポスト数グラフの表示期間',
+        graphPeriodDesc: '検索時にポスト数グラフに表示するデフォルトの期間を選択します。',
 
         // ========== 画面を横に並べる ==========
         paneLabel: '画面 {n}',
@@ -178,6 +187,7 @@ export const translations = {
         noNgUserIds: '登録されたIDはありません',
         addWithPlusButton: '右上の「＋」ボタンで追加できます',
         enterIdStartingWithAt: '@から始まるIDを登録してください',
+        enterNgWord: 'NGワードを入力...',
         regex: '正規表現',
         text: 'テキスト',
 
@@ -228,8 +238,10 @@ export const translations = {
         export: 'エクスポート',
         reset: 'リセット',
         initialize: '初期化',
-        confirmReset: '設定を初期値に戻しますか？\nトレンド間隔、検索間隔、テーマ、NG設定がリセットされます。',
-        confirmInitialize: '全てのデータを削除しますか？\n登録ワード、フォルダ、検索履歴も全て削除されます。',
+        confirmReset: '設定を初期値に戻しますか？\nトレンドのタブ、ランキングの表示数、トレンド間隔、検索間隔、テーマ、NG設定がリセットされます。',
+        confirmResetSynced: '\n同じアカウントでサインインしている、ほかのデバイスの設定も初期値に戻ります。',
+        confirmInitialize: '全てのデータを削除しますか？\n登録ワード、フォルダ、検索履歴、保存したポストも全て削除されます。',
+        confirmInitializeSynced: '\n同じアカウントでサインインしている、ほかのデバイスの分も削除されます。',
         importSuccess: '設定をインポートしました。ページを再読み込みしてください。',
         importFailed: 'インポートに失敗しました。',
 
@@ -242,6 +254,7 @@ export const translations = {
         sourceCodeDesc: 'GitHubでコードを見る',
         supportDeveloper: '開発者を支援する',
         supportDeveloperDesc: 'Amazon 欲しいものリスト',
+        developerExtensions: '開発者が製作した拡張機能一覧',
         developerSite: '開発者のオフィシャルサイト',
         developerSiteDesc: 'KEIGOLY Official',
 
@@ -251,12 +264,20 @@ export const translations = {
         hoursAgo: '時間前',
         daysAgo: '日前',
         now: 'たった今',
+        seconds: '秒',
+        minutes: '分',
+        postedYesterday: '昨日',
 
         // ========== 更新間隔 ==========
         oneMinute: '1分',
         threeMinutes: '3分',
         fiveMinutes: '5分',
         tenMinutes: '10分',
+        thirtyMinutes: '30分',
+        sixHours: '6時間',
+        twentyFourHours: '24時間',
+        sevenDays: '7日',
+        thirtyDays: '30日',
         oneSecond: '1秒',
         threeSeconds: '3秒',
         fiveSeconds: '5秒',
@@ -265,12 +286,14 @@ export const translations = {
         // ========== 検索履歴 ==========
         searchHistory: '検索履歴',
         deleteAll: 'すべて削除',
+        confirmClearHistory: '検索履歴をすべて消去しますか？',
         suggestPermissionNote: '入力候補を表示するには許可が必要です',
         suggestPermissionAllow: '許可する',
         suggestPermissionDismiss: '閉じる',
 
         // ========== ツイートメニュー ==========
-        blockUser: 'このユーザーをNG',
+        blockUser: 'このユーザーをNGにする',
+        replyingTo: '返信先:',
         openOriginal: '元のポストを開く',
 
         // ========== アカウント ==========
@@ -302,6 +325,10 @@ export const translations = {
         whatsNewBefore: '{version} で入った主な機能',
         whatsNewAll: 'これまでの更新内容',
         whatsNewClose: '閉じる',
+
+        // ========== SNSでのシェア ==========
+        shareRequest: 'SNSでのシェアのほどよろしくお願いします！',
+        shareText: 'リアルタイムでX/Twitterの実況をサイドパネルで！Chrome拡張「リアタイ！」\n',
     },
 
     en: {
@@ -363,6 +390,15 @@ export const translations = {
         savedNote: 'These posts were saved on this device. They show what was there at the time; the originals may have changed or been deleted.',
         graphPickHint: 'Click the graph to see the posts from that time.',
         graphFailed: 'Could not load',
+        graph: 'Post count graph',
+        graphTotal: 'in total',
+        graphOverTime: 'Posts over time',
+        graphPoint: '{period} · Posts: {n}',
+        sentiment: 'Sentiment',
+        positive: 'Positive',
+        negative: 'Negative',
+        graphPeriod: 'Post count graph period',
+        graphPeriodDesc: 'The period shown first in the post count graph when you search.',
 
         // ========== Panels side by side ==========
         paneLabel: 'Panel {n}',
@@ -478,6 +514,7 @@ export const translations = {
         noNgUserIds: 'No blocked user IDs',
         addWithPlusButton: 'Tap + to add',
         enterIdStartingWithAt: 'Enter ID starting with @',
+        enterNgWord: 'Enter word...',
         regex: 'Regex',
         text: 'Text',
 
@@ -528,8 +565,10 @@ export const translations = {
         export: 'Export',
         reset: 'Reset',
         initialize: 'Clear',
-        confirmReset: 'Reset settings to defaults?\nThis will reset intervals, theme, and block settings.',
-        confirmInitialize: 'Delete all data?\nThis includes saved words, folders, and search history.',
+        confirmReset: 'Reset settings to defaults?\nThis resets the trend tabs, number of trends, refresh intervals, appearance, and block settings.',
+        confirmResetSynced: '\nSettings on your other devices signed in with the same account will also be reset.',
+        confirmInitialize: 'Delete all data?\nThis includes saved words, folders, search history, and saved posts.',
+        confirmInitializeSynced: '\nData on your other devices signed in with the same account will also be deleted.',
         importSuccess: 'Settings imported. Please reload the page.',
         importFailed: 'Import failed.',
 
@@ -542,6 +581,7 @@ export const translations = {
         sourceCodeDesc: 'View code on GitHub',
         supportDeveloper: 'Support Developer',
         supportDeveloperDesc: 'Amazon Wishlist',
+        developerExtensions: 'Extensions by the Developer',
         developerSite: "Developer's Official Site",
         developerSiteDesc: 'KEIGOLY Official',
 
@@ -551,12 +591,20 @@ export const translations = {
         hoursAgo: 'h ago',
         daysAgo: 'd ago',
         now: 'Just now',
+        seconds: 's ago',
+        minutes: 'm ago',
+        postedYesterday: 'Yesterday',
 
         // ========== Intervals ==========
         oneMinute: '1 min',
         threeMinutes: '3 min',
         fiveMinutes: '5 min',
         tenMinutes: '10 min',
+        thirtyMinutes: '30 min',
+        sixHours: '6 hours',
+        twentyFourHours: '24 hours',
+        sevenDays: '7 days',
+        thirtyDays: '30 days',
         oneSecond: '1 sec',
         threeSeconds: '3 sec',
         fiveSeconds: '5 sec',
@@ -565,12 +613,14 @@ export const translations = {
         // ========== Search History ==========
         searchHistory: 'Search History',
         deleteAll: 'Delete all',
+        confirmClearHistory: 'Clear all search history?',
         suggestPermissionNote: 'Allow access to show search suggestions',
         suggestPermissionAllow: 'Allow',
         suggestPermissionDismiss: 'Close',
 
         // ========== Tweet Menu ==========
         blockUser: 'Block this user',
+        replyingTo: 'Replying to',
         openOriginal: 'Open original post',
 
         // ========== Account ==========
@@ -602,6 +652,10 @@ export const translations = {
         whatsNewBefore: 'Also new in {version}',
         whatsNewAll: 'All release notes',
         whatsNewClose: 'Close',
+
+        // ========== Sharing ==========
+        shareRequest: 'If you like this extension, please share it!',
+        shareText: 'Live X/Twitter reactions in your side panel! Chrome extension "Riatai!"\n',
     },
 } as const;
 

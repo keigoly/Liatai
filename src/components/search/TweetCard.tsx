@@ -3,9 +3,11 @@
 
 import { TweetText } from './TweetText';
 import { RelativeTime } from '../common/RelativeTime';
+import type { TranslationKey } from '../../i18n/translations';
 import type { Tweet } from '../../types/index';
 
 interface TweetCardProps {
+    t: (key: TranslationKey) => string;
     tweet: Tweet;
     activeTab: 'all' | 'text' | 'media';
     isMenuOpen: boolean;
@@ -15,6 +17,7 @@ interface TweetCardProps {
 }
 
 export const TweetCard = ({
+    t,
     tweet,
     activeTab,
     isMenuOpen,
@@ -120,7 +123,7 @@ export const TweetCard = ({
                                         <circle cx="12" cy="12" r="10" />
                                         <line x1="4.93" y1="4.93" x2="19.07" y2="19.07" />
                                     </svg>
-                                    このユーザーをNGにする
+                                    {t('blockUser')}
                                 </button>
                             </div>
                         )}
@@ -129,7 +132,7 @@ export const TweetCard = ({
                     {/* 返信先 */}
                     {tweet.replyTo && (
                         <div className="text-[0.9em] text-gray-500 mb-0.5">
-                            返信先:{' '}
+                            {t('replyingTo')}{' '}
                             <a
                                 href={`https://x.com/${tweet.replyTo.replace(/^@/, '')}`}
                                 target="_blank"
@@ -222,7 +225,7 @@ export const TweetCard = ({
                             {tweet.timestamp === 'Now' ? (
                                 'Now'
                             ) : (
-                                <RelativeTime key={tweet.timestamp} initialText={tweet.timestamp} createdAt={tweet.createdAt} />
+                                <RelativeTime key={tweet.timestamp} t={t} initialText={tweet.timestamp} createdAt={tweet.createdAt} />
                             )}
                         </a>
                     </div>

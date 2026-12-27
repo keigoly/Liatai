@@ -40,7 +40,7 @@ function App() {
   // ========== カスタムフックで状態管理 ==========
   const settings = useSettings();
   const { language, setLanguage, t } = useLanguage();
-  const searchHistoryState = useSearchHistory();
+  const searchHistoryState = useSearchHistory(t);
   const themeStyles = useTheme({
     themeColor: settings.themeColor,
     bgMode: settings.bgMode,

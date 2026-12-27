@@ -1,14 +1,15 @@
 // src/components/SnsShare.tsx
 // SNSシェアセクション
 
-const CWS_URL = 'https://chromewebstore.google.com/detail/indeiidgljnaokghbdogclapjjngmnkb?utm_source=item-share-cb';
-const SHARE_TEXT = 'リアルタイムでX/Twitterの実況をサイドパネルで！Chrome拡張「リアタイ！」\n';
+import type { TranslationKey } from '../i18n/translations';
 
-const buildShareUrls = () => {
-  const full = `${SHARE_TEXT}${CWS_URL}`;
+const CWS_URL = 'https://chromewebstore.google.com/detail/indeiidgljnaokghbdogclapjjngmnkb?utm_source=item-share-cb';
+
+const buildShareUrls = (shareText: string) => {
+  const full = `${shareText}${CWS_URL}`;
   const encodedFull = encodeURIComponent(full);
   const encodedUrl = encodeURIComponent(CWS_URL);
-  const encodedText = encodeURIComponent(SHARE_TEXT);
+  const encodedText = encodeURIComponent(shareText);
   return {
     x: `https://x.com/intent/tweet?text=${encodedFull}`,
     line: `https://social-plugins.line.me/lineit/share?url=${encodedUrl}&text=${encodedFull}`,
@@ -31,12 +32,12 @@ const SnsIcon = ({ href, title, children }: { href: string; title: string; child
   </a>
 );
 
-export const SnsShare = ({ compact = false }: { compact?: boolean }) => {
-  const urls = buildShareUrls();
+export const SnsShare = ({ t, compact = false }: { t: (key: TranslationKey) => string; compact?: boolean }) => {
+  const urls = buildShareUrls(t('shareText'));
 
   return (
     <div className={`flex flex-col items-center gap-2 ${compact ? 'py-3' : 'py-4'}`}>
-      <p className="text-[11px] text-white/40 text-center">SNSでのシェアのほどよろしくお願いします！</p>
+      <p className="text-[11px] text-white/40 text-center">{t('shareRequest')}</p>
       <div className="flex items-center gap-3">
         {/* X */}
         <SnsIcon href={urls.x} title="X (Twitter)">

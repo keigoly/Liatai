@@ -24,44 +24,44 @@ const trends = (updateTime: string, words: string): LoadedTrends => ({
 const shown = ({ updateTime, items }: TrendResult) => [updateTime, ...items.map((i) => `${i.rank}${i.keyword}${{ up: '+', down: '-', keep: '', new: '*' }[i.state]}`)].join(' ');
 
 test('joinTrends: 上下の印が付く一覧はそのまま使い、その下に続きを足す', () => {
-  const page = trends('20:16更新', 'A B- C+');
-  assert.equal(shown(joinTrends(page, trends('20:10更新', 'A+ B C D+ E'))), '20:16更新 1A 2B- 3C+ 4D+ 5E');
-  assert.equal(shown(page), '20:16更新 1A 2B- 3C+');
+  const page = trends('20:16', 'A B- C+');
+  assert.equal(shown(joinTrends(page, trends('20:10', 'A+ B C D+ E'))), '20:16 1A 2B- 3C+ 4D+ 5E');
+  assert.equal(shown(page), '20:16 1A 2B- 3C+');
 });
 
 test('joinTrends: 取った時刻がずれて順位が違っていても、同じ語を 2 度出さず、順位も飛ばさない', () => {
-  assert.equal(shown(joinTrends(trends('20:21更新', 'A X+ B'), trends('20:10更新', 'A B C D X'))), '20:21更新 1A 2X+ 3B 4C 5D');
+  assert.equal(shown(joinTrends(trends('20:21', 'A X+ B'), trends('20:10', 'A B C D X'))), '20:21 1A 2X+ 3B 4C 5D');
 });
 
 test('joinTrends: 順位に抜けのある一覧でも、同じ順位が 2 つ並ばない', () => {
-  const page = trends('20:16更新', 'A B C-');
+  const page = trends('20:16', 'A B C-');
   page.items[2].rank = 4;
-  assert.equal(shown(joinTrends(page, trends('20:10更新', 'A B X C D'))), '20:16更新 1A 2B 3C- 4X 5D');
+  assert.equal(shown(joinTrends(page, trends('20:10', 'A B X C D'))), '20:16 1A 2B 3C- 4X 5D');
 });
 
 test('joinTrends: 片方しか取れていない時は、取れた方だけになる', () => {
-  assert.equal(shown(joinTrends(trends('20:16更新', 'A- B'), NO_TRENDS)), '20:16更新 1A- 2B');
-  assert.equal(shown(joinTrends(NO_TRENDS, trends('20:10更新', 'A B+ C'))), '20:10更新 1A 2B+ 3C');
+  assert.equal(shown(joinTrends(trends('20:16', 'A- B'), NO_TRENDS)), '20:16 1A- 2B');
+  assert.equal(shown(joinTrends(NO_TRENDS, trends('20:10', 'A B+ C'))), '20:10 1A 2B+ 3C');
   assert.equal(shown(joinTrends(NO_TRENDS, NO_TRENDS)), '');
 });
 
 test('keepRecent: 取り直せなかった方は、前の分を使う。古くなり過ぎていたら使わない', () => {
-  const previous = trends('20:10更新', 'A B C');
+  const previous = trends('20:10', 'A B C');
   assert.equal(keepRecent(previous, NO_TRENDS, NOW + TRENDS_KEEP_MS), previous);
   assert.equal(keepRecent(previous, NO_TRENDS, NOW + TRENDS_KEEP_MS + 1), NO_TRENDS);
   assert.equal(keepRecent(NO_TRENDS, NO_TRENDS, NOW), NO_TRENDS);
 });
 
-const PAGE: TrendPage = { ...trends('20:10更新', 'A B'), popularPosts: [{ id: '1' } as Tweet], railDelays: [{ area: '関東', lines: ['山手線'] }] };
+const PAGE: TrendPage = { ...trends('20:10', 'A B'), popularPosts: [{ id: '1' } as Tweet], railDelays: [{ area: '関東', lines: ['山手線'] }] };
 
 test('renewPage: 読めた部分だけが新しくなり、読めなかった部分は、前の物と、その時刻が残る', () => {
   const first = renewPage(NO_PAGE, PAGE, NOW);
   assert.deepEqual([first.top.at, first.popular, first.rail], [NOW, { posts: PAGE.popularPosts, at: NOW }, { areas: PAGE.railDelays, at: NOW }]);
 
   const later = NOW + 60_000;
-  const noPosts = renewPage(first, { ...PAGE, updateTime: '20:11更新', popularPosts: undefined }, later);
+  const noPosts = renewPage(first, { ...PAGE, updateTime: '20:11', popularPosts: undefined }, later);
   assert.equal(noPosts.popular, first.popular);
-  assert.deepEqual([noPosts.top.updateTime, noPosts.top.at, noPosts.rail.at], ['20:11更新', later, later]);
+  assert.deepEqual([noPosts.top.updateTime, noPosts.top.at, noPosts.rail.at], ['20:11', later, later]);
 
   const onlyPosts = renewPage(first, { updateTime: '', items: [], popularPosts: [] }, later);
   assert.equal(onlyPosts.top, first.top);

@@ -31,7 +31,7 @@ export const PostFeed = ({ t, feed, isLoading, activeTab, filter, openMenuId, ..
       {isNothingLoaded && <LoadFailed t={t} onRetry={() => void feed.loadTweets(false)} />}
       {isLoading && <PostListSkeleton label={t('loading')} />}
 
-      <PostList key={feed.fullRefreshKey} posts={posts} activeTab={activeTab} openMenuId={openMenuId} {...handlers} />
+      <PostList key={feed.fullRefreshKey} t={t} posts={posts} activeTab={activeTab} openMenuId={openMenuId} {...handlers} />
 
       {!isLoading && !isNothingLoaded && posts.length === 0 && (
         <p className="text-center py-20 text-gray-500 text-sm">{t('noTweetsFound')}</p>
