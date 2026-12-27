@@ -120,8 +120,17 @@ let onTop: OnTopWindow | null = null;
 /** 前に最前面へ移した時の、頼んだ大きさと元の場所と、最前面のウィンドウを最後に置いていた場所。 */
 let lastMove = { from: '', place: { left: 0, top: 0 } };
 
-/** ウィンドウは、動きながら出てくる。入れ替える時は、片方が出きるまで、もう片方を残しておく。しまってあるページのタイマーは遅れるので、最前面のウィンドウの方で待つ。 */
-const waitForSwap = (page: Window) => new Promise((resolve) => page.setTimeout(resolve, NEW_WINDOW.SWAP_MS));
+/** しまってあるページのタイマーは遅れるので、出ている方のページ（page）で待つ。 */
+const wait = (page: Window, ms: number) => new Promise((resolve) => page.setTimeout(resolve, ms));
+
+/** ウィンドウは、動きながら出てくる。入れ替える時は、片方が出きるまで、もう片方を残しておく。 */
+const waitForSwap = (page: Window) => wait(page, NEW_WINDOW.SWAP_MS);
+
+/** このウィンドウをしまう。もうしまってある時に頼むと、逆に出てきてしまうので、確かめてから頼む。 */
+const putAway = async (): Promise<void> => {
+  const { state } = await chrome.windows.getCurrent();
+  if (state !== 'minimized') await updateThisWindow({ state: 'minimized' });
+};
 
 /** 画面を、最前面のウィンドウへ移す。ボタンなどを押した直後でないと、Chrome が開かせない。 */
 const moveToTop = async (size: Size, position?: Position, before?: Before): Promise<void> => {
@@ -155,15 +164,14 @@ const moveToTop = async (size: Size, position?: Position, before?: Before): Prom
   // 読み込んだだけの時は、まだ下地の明るい色しか無い
   await drawn;
   frame.style.visibility = 'visible';
-  const { state } = await chrome.windows.getCurrent();
-  if (state === 'minimized') {
-    setPlace('onTop'); // もうしまってあるので、しまわない（もう一度頼むと、逆に出てきてしまう）
-    return;
-  }
-  await waitForSwap(opened); // 透けている間にしまうと、しまう動きが見えてしまう
+  if (before) await waitForSwap(opened); // 透けている間にしまうと、しまう動きが見えてしまう
   if (onTop !== current) return; // 待っている間に、もう切り替えられた
   setPlace('onTop');
-  await updateThisWindow({ state: 'minimized' });
+  await putAway();
+  if (before?.state !== 'fullscreen') return;
+  // macOS では、全画面から直にはしまえず、全画面が解けるだけになる。解け終わってから、もう一度頼む
+  await wait(opened, NEW_WINDOW.LEAVE_FULLSCREEN_MS);
+  if (onTop === current) await putAway();
 };
 
 /**
@@ -175,14 +183,21 @@ const showHere = async (search: URLSearchParams, bounds: Partial<Size & Position
   search.delete('onTopId');
   search.delete('onTop');
   window.history.replaceState(null, '', `?${search}`);
-  setPlace('here');
   const { state } = await chrome.windows.getCurrent();
   const { state: nextState, ...nextBounds } = shapeToShow(state, stateBefore, bounds);
-  // しまったまま、大きさと場所を先に合わせる。出しながら変えると、元の大きさから縮んでいく途中が見えてしまう。
-  // Windows では、しまってある間に変えた大きさが効かないので、出す時にもう一度渡す
-  await updateThisWindow(nextBounds).catch(() => undefined);
+  const wasPutAway = state === 'minimized';
+  if (wasPutAway) {
+    // しまったまま、画面を描いて、大きさと場所も合わせておく。出しながら変えると、元の大きさから縮んでいく途中が見えてしまう。
+    // Windows では、しまってある間に変えた大きさが効かないので、出す時にもう一度渡す
+    setPlace('here');
+    await updateThisWindow(nextBounds).catch(() => undefined);
+  }
   await updateThisWindow({ ...nextBounds, ...(nextState && { state: nextState }), focused: true })
     .catch(() => updateThisWindow({ state: 'normal', focused: true }));
+  if (wasPutAway) return;
+  // もう出ていた時は、形が変わってから描く。狭いうちに描くと、入りきらない画面を隠してしまう
+  await waitForSwap(window);
+  setPlace('here');
 };
 
 /**

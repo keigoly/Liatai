@@ -256,6 +256,7 @@ export const NEW_WINDOW = {
     ON_TOP_HEIGHT_PX: 640,    // 面積が足りない時に、幅を譲ってでも残す高さ
     ON_TOP_MIN_HEIGHT_PX: 400, // 並べた画面が入りきらなくなっても残す高さ
     SWAP_MS: 300,             // 最前面のウィンドウとふつうのウィンドウを入れ替える時に、出てくる方が出きるのを待つ時間
+    LEAVE_FULLSCREEN_MS: 1000, // macOS で、全画面が解け終わるのを待つ時間
 } as const;
 
 // ========== ランクカラー ==========
