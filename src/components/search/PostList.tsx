@@ -3,16 +3,18 @@
 
 import { useEffect, useRef } from 'react';
 import { useAutoAnimate } from '@formkit/auto-animate/react';
+import type { TranslationKey } from '../../i18n/translations';
 import type { TabType, Tweet } from '../../types/index';
 import { PostItem, type CardHandlers } from './PostItem';
 
 interface PostListProps extends CardHandlers {
+  t: (key: TranslationKey) => string;
   posts: Tweet[];
   activeTab: TabType;
   openMenuId: string | null;
 }
 
-export const PostList = ({ posts, activeTab, openMenuId, ...handlers }: PostListProps) => {
+export const PostList = ({ t, posts, activeTab, openMenuId, ...handlers }: PostListProps) => {
   const [listRef] = useAutoAnimate<HTMLDivElement>({ duration: 500, easing: 'ease-out' });
   const latestHandlers = useRef<CardHandlers>(handlers);
   useEffect(() => {
@@ -22,7 +24,7 @@ export const PostList = ({ posts, activeTab, openMenuId, ...handlers }: PostList
   return (
     <div ref={listRef} className="flex flex-col" style={{ animation: 'tweet-list-in 0.5s ease-out' }}>
       {posts.map((post) => (
-        <PostItem key={post.id} post={post} activeTab={activeTab} isMenuOpen={openMenuId === post.id} handlers={latestHandlers} />
+        <PostItem key={post.id} t={t} post={post} activeTab={activeTab} isMenuOpen={openMenuId === post.id} handlers={latestHandlers} />
       ))}
     </div>
   );

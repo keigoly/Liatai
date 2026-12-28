@@ -12,6 +12,7 @@ import { LoadMore } from './LoadMore';
 import { PostItem, type CardHandlers } from './PostItem';
 
 interface PastBlockProps {
+  t: (key: TranslationKey) => string;
   posts: Tweet[];
   filter: (posts: Tweet[]) => Tweet[];
   activeTab: TabType;
@@ -24,7 +25,7 @@ interface PastBlockProps {
 }
 
 /** 投稿の束。何万件にもなるので、中身の変わらない束は描き直さず、見えている所から遠い束は、中身を外して高さだけを残す。 */
-const PastBlock = memo(({ posts, filter, activeTab, isFirst, openMenuId, handlers, scrollRef }: PastBlockProps) => {
+const PastBlock = memo(({ t, posts, filter, activeTab, isFirst, openMenuId, handlers, scrollRef }: PastBlockProps) => {
   const shown = filter(posts);
   const blockRef = useRef<HTMLDivElement>(null);
   // postHeight は、1 件あたりの高さ。中身を外す時に測り、まだ 1 度も出していなければ、画像のある投稿と無い投稿の間くらいとみなす
@@ -45,7 +46,7 @@ const PastBlock = memo(({ posts, filter, activeTab, isFirst, openMenuId, handler
   return (
     <div ref={blockRef} style={isNear ? undefined : { height: shown.length * postHeight }}>
       {isNear && shown.map((post) => (
-        <PostItem key={post.id} post={post} activeTab={activeTab} isMenuOpen={openMenuId === post.id} handlers={handlers} />
+        <PostItem key={post.id} t={t} post={post} activeTab={activeTab} isMenuOpen={openMenuId === post.id} handlers={handlers} />
       ))}
     </div>
   );
@@ -129,6 +130,7 @@ export const PastFeed = ({
             {blocks.map((posts, index) => (
               <PastBlock
                 key={posts[0].id}
+                t={t}
                 isFirst={index === 0}
                 posts={posts}
                 filter={filter}

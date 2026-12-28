@@ -158,9 +158,9 @@ export const Pane = ({
 
   /** トレンドの画面に出す、更新した時刻。ランキングは Yahoo! が順位を出した時刻で、ほかは取れた時刻。 */
   const trendUpdateTime = () => {
-    if (trendTab === 'ranking') return yahooTrends.updateTime;
     const { at } = trendTab === 'railway' ? yahooTrends.rail : loadedPosts;
-    return at > 0 ? t('updatedAt').replace('{time}', toClock(new Date(at))) : '';
+    const time = trendTab === 'ranking' ? yahooTrends.updateTime : at > 0 ? toClock(new Date(at)) : '';
+    return time && t('updatedAt').replace('{time}', time);
   };
 
   // ========== 操作 ==========
@@ -419,6 +419,7 @@ export const Pane = ({
                 {tweetsState.isTweetLoading && <PostListSkeleton label={t('loading')} />}
                 <PostList
                   key={tweetsState.fullRefreshKey}
+                  t={t}
                   posts={replayState.visibleTweets}
                   activeTab={activeTab}
                   openMenuId={openMenuId}
@@ -468,7 +469,7 @@ export const Pane = ({
       {/* ホーム画面の固定フッター: SNSシェア */}
       {view === 'home' && (
         <div className="flex-shrink-0 border-t border-[var(--border-color)] bg-[var(--bg-color)]">
-          <SnsShare compact />
+          <SnsShare t={t} compact />
         </div>
       )}
     </section>

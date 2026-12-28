@@ -598,7 +598,7 @@ export const fetchRealtimeTrends = async (): Promise<TrendPage> => {
     let updateTime = "";
     const pageText = doc.body.textContent || "";
     const timeMatch = pageText.match(/(\d{1,2}:\d{2})\s*更新/);
-    if (timeMatch) updateTime = timeMatch[1] + "更新";
+    if (timeMatch) updateTime = timeMatch[1];
 
     const trends: TrendItem[] = [];
     const mobileItems = doc.querySelectorAll('[class*="TrendItem_BuzzWord"]');
@@ -669,7 +669,7 @@ export const fetchTrendRanking = async (): Promise<TrendResult> => {
 
     const { time, items } = (await response.json()).response as { time?: string; items: { rank: number; title: string; hotBuzz?: number }[] };
     return {
-      updateTime: time ? `${time}更新` : '',
+      updateTime: time ?? '',
       items: items.map(({ rank, title, hotBuzz }) => ({ rank, keyword: title, state: Number(hotBuzz) > 0 ? 'up' : 'keep' })),
     };
   } catch {

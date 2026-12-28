@@ -380,17 +380,16 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
             localStorage.setItem(key, isPlainText ? String(value) : JSON.stringify(value));
           }
         }
-        alert('設定をインポートしました。ページを再読み込みしてください。');
+        alert(t('importSuccess'));
         location.reload();
-      } catch { alert('インポートに失敗しました。'); }
+      } catch { alert(t('importFailed')); }
     };
     input.click();
   };
 
   // 設定をリセット（初期値に戻す）
   const resetSettings = () => {
-    const others = isSignedIn ? '\n同じアカウントでサインインしている、ほかのデバイスの設定も初期値に戻ります。' : '';
-    if (!confirm(`設定を初期値に戻しますか？\nトレンドのタブ、ランキングの表示数、トレンド間隔、検索間隔、テーマ、NG設定がリセットされます。${others}`)) return;
+    if (!confirm(t('confirmReset') + (isSignedIn ? t('confirmResetSynced') : ''))) return;
     const settingsKeysToReset = [
       STORAGE_KEYS.TREND_TABS,
       STORAGE_KEYS.TREND_COUNT,
@@ -408,8 +407,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
 
   // ストレージを初期化（全データ削除）
   const clearAllStorage = async () => {
-    const others = isSignedIn ? '\n同じアカウントでサインインしている、ほかのデバイスの分も削除されます。' : '';
-    if (!confirm(`全てのデータを削除しますか？\n登録ワード、フォルダ、検索履歴、保存したポストも全て削除されます。${others}`)) return;
+    if (!confirm(t('confirmInitialize') + (isSignedIn ? t('confirmInitializeSynced') : ''))) return;
     localStorage.removeItem(STORAGE_KEYS.SAVE_POSTS); // 消している間に届いたポストを、また保存しない
     try {
       await clearLog();
@@ -529,6 +527,8 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
     { label: t('tenSeconds'), value: 10000 },
   ];
 
+  const bestPostOption = BEST_POST_INTERVAL_OPTIONS.find(o => o.value === bestPostInterval);
+
   const colors: ThemeColor[] = ['#1d9bf0', '#ffd400', '#f91880', '#7856ff', '#ff7a00', '#00ba7c'];
   const fontSizes: FontSize[] = [13, 14, 15, 16, 18];
 
@@ -565,7 +565,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                   type="text"
                   value={word.text}
                   onChange={(e) => updateNgWord(word.id, { text: e.target.value })}
-                  placeholder={ngEditMode === 'userIds' ? "@user_id" : "NGワードを入力..."}
+                  placeholder={ngEditMode === 'userIds' ? "@user_id" : t('enterNgWord')}
                   autoFocus={!word.text || word.text === '@'}
                   className="flex-1 bg-transparent border-none focus:outline-none text-white text-sm placeholder-gray-600 px-2"
                 />
@@ -662,7 +662,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
         {/* 最新のアップデート情報（GitHub連動） */}
         <SettingsAccordion
           title={t('latestUpdate')}
-          currentValueLabel={releaseInfo ? releaseInfo.tag_name : '読み込み中...'}
+          currentValueLabel={releaseInfo ? releaseInfo.tag_name : t('loading')}
           currentLabelText={t('currentLabel')}
           isOpen={isUpdateInfoOpen}
           onToggle={() => setIsUpdateInfoOpen(!isUpdateInfoOpen)}
@@ -787,8 +787,8 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
 
         {/* グラフ表示期間のデフォルト設定 */}
         <SettingsAccordion
-          title="ポスト数グラフの表示期間"
-          currentValueLabel={GRAPH_PERIOD_OPTIONS.find(o => o.value === graphDefaultPeriod)?.label || '6時間'}
+          title={t('graphPeriod')}
+          currentValueLabel={t(GRAPH_PERIOD_OPTIONS.find(o => o.value === graphDefaultPeriod)?.labelKey ?? 'sixHours')}
           currentLabelText={t('currentLabel')}
           isOpen={isGraphPeriodOpen}
           onToggle={() => setIsGraphPeriodOpen(!isGraphPeriodOpen)}
@@ -798,18 +798,18 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
               <label key={option.value} className="flex items-center justify-between p-3 rounded-lg cursor-pointer border border-[var(--border-color)] hover:bg-[var(--card-bg-color)] transition-colors">
                 <div className="flex items-center gap-3">
                   <input type="radio" name={`${groupId}-graphDefaultPeriod`} value={option.value} checked={graphDefaultPeriod === option.value} onChange={() => setGraphDefaultPeriod(option.value)} className="accent-[var(--theme-color)] w-4 h-4" />
-                  <span className="text-sm text-white">{option.label}</span>
+                  <span className="text-sm text-white">{t(option.labelKey)}</span>
                 </div>
               </label>
             ))}
           </div>
-          <p className="text-xs text-gray-500 mt-3 px-1">検索時にポスト数グラフに表示するデフォルトの期間を選択します。</p>
+          <p className="text-xs text-gray-500 mt-3 px-1">{t('graphPeriodDesc')}</p>
         </SettingsAccordion>
 
         {/* ベストポスト更新間隔 */}
         <SettingsAccordion
           title={language === 'ja' ? 'ベストポスト更新間隔' : 'Best Post Refresh Interval'}
-          currentValueLabel={BEST_POST_INTERVAL_OPTIONS.find(o => o.value === bestPostInterval)?.label || `${bestPostInterval / 60000}${language === 'ja' ? '分' : ' min'}`}
+          currentValueLabel={bestPostOption ? t(bestPostOption.labelKey) : `${bestPostInterval / 60000}${language === 'ja' ? '分' : ' min'}`}
           currentLabelText={t('currentLabel')}
           isOpen={isBestPostOpen}
           onToggle={() => setIsBestPostOpen(!isBestPostOpen)}
@@ -819,7 +819,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
               <label key={`best-${option.value}-${idx}`} className="flex items-center justify-between p-3 rounded-lg cursor-pointer border border-[var(--border-color)] hover:bg-[var(--card-bg-color)] transition-colors">
                 <div className="flex items-center gap-3">
                   <input type="radio" name={`${groupId}-bestPostInterval`} value={option.value} checked={bestPostInterval === option.value} onChange={() => setBestPostInterval(option.value)} className="accent-[var(--theme-color)] w-4 h-4" />
-                  <span className="text-sm text-white">{option.label}</span>
+                  <span className="text-sm text-white">{t(option.labelKey)}</span>
                 </div>
               </label>
             ))}
@@ -829,7 +829,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
 
         <SettingsAccordion
           title={t('ngSettings')}
-          currentValueLabel={`${ngSettings.comments.length + ngSettings.userIds.length}件`}
+          currentValueLabel={`${ngSettings.comments.length + ngSettings.userIds.length}${t('items')}`}
           currentLabelText={t('currentLabel')}
           isOpen={isNgSettingOpen}
           onToggle={() => setIsNgSettingOpen(!isNgSettingOpen)}
@@ -1081,7 +1081,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                 <img src="/chrome-webstore-icon.png" alt="" width="20" height="20" className="object-contain" />
               </div>
               <div className="flex-1">
-                <div className="text-sm font-bold text-white">開発者が製作した拡張機能一覧</div>
+                <div className="text-sm font-bold text-white">{t('developerExtensions')}</div>
                 <div className="text-xs text-gray-500">keigoly.jp/apps</div>
               </div>
               <svg className="text-gray-500" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /><polyline points="15 3 21 3 21 9" /><line x1="10" y1="14" x2="21" y2="3" /></svg>

@@ -2,6 +2,7 @@
 // アプリケーション全体で使用する定数を集約
 
 import type { ThemeColor, FontSize, NgSettings, GraphPeriod, TopicTab, TrendTabItem } from '../types/index';
+import type { TranslationKey } from '../i18n/translations';
 
 // ========== テーマカラー ==========
 export const THEME_COLORS: ThemeColor[] = [
@@ -53,6 +54,10 @@ export const RAIL_INFO_URL = 'https://transit.yahoo.co.jp/traininfo/top';
 /** これまでの全部の版の更新内容 */
 export const RELEASES_URL = 'https://github.com/keigoly/Liatai/releases';
 
+// ========== フォルダ ==========
+/** 1 つのフォルダに入るワードの数 */
+export const FOLDER_WORD_LIMIT = 100;
+
 // ========== フォルダカラー ==========
 export const FOLDER_COLORS = [
     '#1d9bf0', // Blue
@@ -71,18 +76,18 @@ export const FOLDER_COLORS = [
 
 // ========== ベストポスト更新間隔 ==========
 export const BEST_POST_INTERVAL_OPTIONS = [
-    { label: '1分', value: 60000 },
-    { label: '5分', value: 300000 },
-    { label: '10分', value: 600000 },
-    { label: '30分', value: 1800000 },
+    { labelKey: 'oneMinute', value: 60000 },
+    { labelKey: 'fiveMinutes', value: 300000 },
+    { labelKey: 'tenMinutes', value: 600000 },
+    { labelKey: 'thirtyMinutes', value: 1800000 },
 ] as const;
 
 // ========== グラフデフォルト期間 ==========
-export const GRAPH_PERIOD_OPTIONS: { label: string; value: GraphPeriod }[] = [
-    { label: '6時間', value: '6h' },
-    { label: '24時間', value: '24h' },
-    { label: '7日', value: '7d' },
-    { label: '30日', value: '30d' },
+export const GRAPH_PERIOD_OPTIONS: { labelKey: TranslationKey; value: GraphPeriod }[] = [
+    { labelKey: 'sixHours', value: '6h' },
+    { labelKey: 'twentyFourHours', value: '24h' },
+    { labelKey: 'sevenDays', value: '7d' },
+    { labelKey: 'thirtyDays', value: '30d' },
 ];
 
 // ========== 背景モード ==========

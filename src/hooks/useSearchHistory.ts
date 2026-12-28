@@ -3,6 +3,7 @@
 
 import { useSyncedStorage } from './useSyncedStorage';
 import { STORAGE_KEYS, DEFAULTS } from '../constants/index';
+import type { TranslationKey } from '../i18n/translations';
 
 export interface SearchHistoryState {
     searchHistory: string[];
@@ -14,7 +15,7 @@ export interface SearchHistoryState {
 /**
  * 検索履歴を管理するフック
  */
-export function useSearchHistory(): SearchHistoryState {
+export function useSearchHistory(t: (key: TranslationKey) => string): SearchHistoryState {
     const [searchHistory, setSearchHistory] = useSyncedStorage<string[]>(
         STORAGE_KEYS.SEARCH_HISTORY,
         DEFAULTS.SEARCH_HISTORY
@@ -33,7 +34,7 @@ export function useSearchHistory(): SearchHistoryState {
     };
 
     const clearAllHistory = () => {
-        if (window.confirm('検索履歴をすべて消去しますか？')) {
+        if (window.confirm(t('confirmClearHistory'))) {
             setSearchHistory([]);
         }
     };

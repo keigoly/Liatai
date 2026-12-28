@@ -2,13 +2,18 @@
 // 相対時間表示コンポーネント（既存ファイルを移動）
 
 import { useState, useEffect } from 'react';
+import type { TranslationKey } from '../../i18n/translations';
 
 interface Props {
+    t: (key: TranslationKey) => string;
     initialText: string;
     createdAt: number;
 }
 
-export const RelativeTime = ({ initialText, createdAt }: Props) => {
+/** 「3分前」や「昨日 20:57」の中の、表示の言語に合わせる言葉。長い方から探す */
+const WORDS: Record<string, TranslationKey> = { 秒前: 'secondsAgo', 分前: 'minutesAgo', 時間前: 'hoursAgo', 日前: 'daysAgo', 秒: 'seconds', 分: 'minutes', 昨日: 'postedYesterday' };
+
+export const RelativeTime = ({ t, initialText, createdAt }: Props) => {
     const [displayTime, setDisplayTime] = useState(initialText);
 
     useEffect(() => {
@@ -43,5 +48,5 @@ export const RelativeTime = ({ initialText, createdAt }: Props) => {
         return () => clearInterval(intervalId);
     }, [initialText, createdAt]);
 
-    return <span>{displayTime}</span>;
+    return <span>{displayTime.replace(/(?:秒|分|時間|日)前|秒|分|昨日/, (word) => t(WORDS[word]))}</span>;
 };
