@@ -10,6 +10,7 @@ import { LoadFailed } from '../common/Notice';
 import { PostListSkeleton } from '../common/Skeleton';
 import { LoadMore } from './LoadMore';
 import { PostItem, type CardHandlers } from './PostItem';
+import { ShareLink } from './ShareLink';
 
 interface PastBlockProps {
   t: (key: TranslationKey) => string;
@@ -71,6 +72,7 @@ interface PastFeedProps extends CardHandlers {
 }
 
 const ROW_BUTTON = 'flex-shrink-0 px-2.5 py-1 rounded-full border border-[var(--border-color)] text-white hover:bg-[var(--bg-color)] transition-colors';
+const ICON_BUTTON = 'flex-shrink-0 -mr-2 p-1.5 rounded-full hover:text-white hover:bg-[var(--bg-color)] transition-colors';
 
 export const PastFeed = ({
   t, language, keyword, period, isReady, savesPosts, activeTab, filter, openMenuId, isScrolled, scrollRef, onMenuToggle, onHashtagClick, onAddNgUser,
@@ -79,6 +81,7 @@ export const PastFeed = ({
   const isLoading = status === 'loading';
   const total = count + left;
   const hasShown = blocks.some((posts) => filter(posts).length > 0);
+  const [isSharing, setIsSharing] = useState(false);
   const fill = (key: TranslationKey, n: number) =>
     t(key).replace('{total}', total.toLocaleString(language)).replace('{n}', n.toLocaleString(language));
 
@@ -107,8 +110,13 @@ export const PastFeed = ({
               {status === 'failed' ? t('retry') : left > PAST.BULK_COUNT ? fill('loadBulk', PAST.BULK_COUNT) : t('loadRest')}
             </button>
           )}
+          {hasShown && (
+            <button type="button" onClick={() => setIsSharing(true)} title={t('shareLink')} aria-label={t('shareLink')} aria-haspopup="dialog" className={ICON_BUTTON}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" /></svg>
+            </button>
+          )}
           {isScrolled && (
-            <button type="button" onClick={scrollToTop} title={t('toTop')} aria-label={t('toTop')} className="flex-shrink-0 -mr-2 p-1.5 rounded-full hover:text-white hover:bg-[var(--bg-color)] transition-colors">
+            <button type="button" onClick={scrollToTop} title={t('toTop')} aria-label={t('toTop')} className={ICON_BUTTON}>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
             </button>
           )}
@@ -116,6 +124,10 @@ export const PastFeed = ({
             <div className="absolute left-0 bottom-0 h-0.5 bg-[var(--theme-color)] transition-[width]" style={{ width: `${(count / total) * 100}%` }} />
           )}
         </div>
+      )}
+
+      {isSharing && hasShown && (
+        <ShareLink t={t} language={language} posts={blocks.flatMap((posts) => filter(posts))} left={left} status={status} onLoadMore={loadMore} onClose={() => setIsSharing(false)} />
       )}
 
       {total === 0 && isLoading && <PostListSkeleton label={t('loading')} />}
