@@ -207,6 +207,12 @@ export const PAST = {
     REQUEST_SPACING_MS: 200,  // 続けて取る時に、これより詰めて頼まない
 } as const;
 
+// ========== リンクで共有 ==========
+export const SHARE = {
+    URL: 'https://apps.keigoly.jp/liatai/#', // 受け取るページ。この後ろに、ポストの番号を詰めた文字を付ける
+    MAX_POSTS: 200,           // 1 本に入れる件数の上限（これなら、長くても Discord の 2,000 文字に収まる）
+} as const;
+
 // ========== 表示したポストの保存 ==========
 export const POST_LOG = {
     FORMAT: 'riatai-posts',   // 書き出したファイルの 1 行目に入れる、形式の名前
