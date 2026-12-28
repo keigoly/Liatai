@@ -17,6 +17,15 @@ export interface ReleaseNote {
 /** 新しい順。 */
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.1.0',
+    items: [
+      {
+        ja: { title: 'ポストの一覧をリンクで共有できます', text: '「過去のポスト」の一覧のすぐ上にある共有ボタンを押すと、リンクをコピーして渡せます。受け取る人は拡張機能が要りません。' },
+        en: { title: 'Share post lists with one link', text: 'In "Past posts", press the share button just above the list to copy a link. Recipients do not need the extension.' },
+      },
+    ],
+  },
+  {
     version: '2.0.2',
     items: [
       {
